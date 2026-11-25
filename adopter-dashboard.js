@@ -1309,32 +1309,10 @@ function openAdoptTreeModal() {
             </div>
           </div>
 
-          <!-- 3. Floating State Notice & Preferred Watershed Sector -->
-          <div style="background:#fbfbee;border:1.5px solid #bbf7d0;border-radius:12px;padding:12px 14px;">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-              <span style="font-size:16px;">☁️</span>
-              <strong style="font-size:12.5px;color:#064e3b;">Floating State Assignment Workflow</strong>
-            </div>
-            <p style="margin:0 0 10px;font-size:11.5px;color:#475569;line-height:1.45;">
-              Newly adopted trees enter the <strong>Floating Tree Pool</strong> without pre-assigned planting coordinates or caretaker. When an on-ground Field Caretaker claims the tree and records exact GPS coordinates, you will receive an in-app alert to review and formally approve the stewardship assignment before the 30-day care &amp; GCash payout cycle begins.
-            </p>
-            <div>
-              <label style="display:block;font-size:12px;font-weight:700;color:#1e293b;margin-bottom:4px;">
-                Preferred Watershed Sector / Barangay (Optional)
-              </label>
-              <select id="adoptLocSelect" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #cbd5e1;padding:0 10px;font-size:12.5px;color:#0f172a;background:#ffffff;outline:none;font-family:inherit;cursor:pointer;">
-                <option value="Unassigned (Open to All Sectors)" selected>🌐 Unassigned (Open to Any Samar Watershed Sector)</option>
-                ${locationOptions.map(loc => `
-                  <option value="${loc.name}">${loc.name} (${loc.sector.split(' - ')[0]})</option>
-                `).join('')}
-              </select>
-            </div>
-          </div>
-
-          <!-- 5. Dedication Message (Optional) -->
+          <!-- 3. Personal Dedication / Message (Optional) -->
           <div>
             <label style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:4px;">
-              5. Personal Dedication / Message (Optional)
+              3. Personal Dedication / Message (Optional)
             </label>
             <input type="text" id="adoptDedication" placeholder="e.g. In honor of our family / Samar Green Legacy"
               style="width:100%;height:40px;border-radius:10px;border:1.5px solid #cbd5e1;padding:0 12px;font-size:13px;outline:none;font-family:inherit;box-sizing:border-box;" />
@@ -1514,7 +1492,7 @@ function openAdoptTreeModal() {
           const chosenTreeId = speciesRadio?.dataset?.treeId;
           const chosenSpeciesObj = speciesOptions.find(s => (chosenTreeId && String(s.adminTreeId) === String(chosenTreeId)) || s.name === chosenSpeciesName) || speciesOptions[0];
 
-          const chosenLocName = modal.querySelector('#adoptLocSelect')?.value || 'Brgy. Canlapwas';
+          const chosenLocName = modal.querySelector('#adoptLocSelect')?.value || 'Unassigned (Floating – Awaiting Caretaker)';
           const locObj = locationOptions.find(l => l.name === chosenLocName) || locationOptions[0];
 
           const caretakerDropdown = modal.querySelector('#adoptCaretakerSelect');
