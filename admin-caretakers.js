@@ -27,7 +27,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const cached = localStorage.getItem('ATAMAN_caretakers_cache');
     if (cached && cached !== '[]') {
       const parsed = JSON.parse(cached);
-      if (Array.isArray(parsed) && parsed.length > 0) caretakersList = parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        caretakersList = parsed.filter(c => {
+          if (!c) return false;
+          const n = (c.name || c.fullName || '').toLowerCase().trim();
+          const em = (c.email || c.userEmail || '').toLowerCase().trim();
+          const id = String(c.id || c.empId || '').trim();
+          return !n.includes('dodong') && !em.includes('zetadodong') && id !== 'CT-101';
+        });
+      }
     }
   } catch (e) {
     caretakersList = [];
@@ -3075,8 +3083,8 @@ function renderClaimedPayoutsTable(trees) {
 
   tbody.innerHTML = filtered.map(t => {
     const sp = (typeof t.species === 'object' && t.species ? t.species.common : t.species) || t.speciesCommon || 'Tree';
-    const ctName = t.caretaker || 'Dodong Zeta';
-    const ctId = t.caretakerId || 'CT-101';
+    const ctName = t.caretaker && t.caretaker !== 'None' ? t.caretaker : 'Assigned Caretaker';
+    const ctId = t.caretakerId || '';
     const adopterName = t.adopter || t.sponsorName || 'Community Adopter';
     const adopterId = t.adopterId || 'ADP-101';
     const amount = Number(t.payoutAmount || t.fundingAmount || 500);
@@ -3263,8 +3271,8 @@ function openReleasePayoutModal(treeId) {
   if (!tree) return;
 
   const sp = (typeof tree.species === 'object' && tree.species ? tree.species.common : tree.species) || tree.speciesCommon || 'Tree';
-  const ctName = tree.caretaker || 'Dodong Zeta';
-  const ctId = tree.caretakerId || 'CT-101';
+  const ctName = tree.caretaker && tree.caretaker !== 'None' ? tree.caretaker : 'Assigned Caretaker';
+  const ctId = tree.caretakerId || '';
   const adopterName = tree.adopter || tree.sponsorName || 'Community Adopter';
   const adopterId = tree.adopterId || 'ADP-101';
   const amount = Number(tree.fundingAmount || 500);
@@ -3314,8 +3322,8 @@ function submitAdminReleasePayout() {
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
   const amount = Number(tree.fundingAmount || 500);
-  const ctName = tree.caretaker || 'Dodong Zeta';
-  const ctId = tree.caretakerId || 'CT-101';
+  const ctName = tree.caretaker && tree.caretaker !== 'None' ? tree.caretaker : 'Assigned Caretaker';
+  const ctId = tree.caretakerId || '';
 
   tree.fundState = 'Released to Caretaker';
   tree.payoutStatus = 'Released';

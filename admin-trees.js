@@ -550,8 +550,10 @@ function harmonizeAdopterTreeLocations(trees) {
     if (!t.caretaker || t.caretaker === 'Pedro Reyes') {
       t.caretaker = 'Unassigned';
       changed = true;
-    } else if (t.caretaker === 'Dodong Zeta' && (parseInt(t.takenCount, 10) || 0) === 0 && !t.adopter && !t.sponsorName && !t.customAssignedCaretaker) {
+    } else if (t.caretaker === 'Dodong Zeta' || t.caretakerId === 'CT-101') {
       t.caretaker = 'Unassigned';
+      t.caretakerId = '';
+      t.caretakerStatus = 'awaiting_claim';
       changed = true;
     }
     t.customCaretaker = true;
@@ -2963,8 +2965,8 @@ async function saveExistingTreeRecord() {
   const ctSelect = document.getElementById('exTreeCaretaker');
   const chosenCtOpt = ctSelect?.options ? ctSelect.options[ctSelect.selectedIndex] : null;
   const caretakerName = ctSelect?.value || 'Awaiting Caretaker';
-  const caretakerId = chosenCtOpt?.dataset?.id || (caretakerName.includes('Dodong') ? 'CT-101' : (caretakerName.includes('June') ? 'CT-102' : ''));
-  const caretakerEmail = chosenCtOpt?.dataset?.email || (caretakerId === 'CT-101' ? 'zetadodong@gmail.com' : '');
+  const caretakerId = chosenCtOpt?.dataset?.id || (caretakerName.includes('Maria') ? 'EMP-002' : '');
+  const caretakerEmail = chosenCtOpt?.dataset?.email || (caretakerName.includes('Maria') ? 'mariacaretaker1@ataman.local' : '');
   const isAwaiting = !caretakerName || caretakerName === 'Awaiting Caretaker' || !caretakerId;
 
   const adopterName = document.getElementById('exTreeAdopter')?.value?.trim() || '';

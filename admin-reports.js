@@ -370,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (cardTotalCaretakers) cardTotalCaretakers.textContent = caretakers.length.toLocaleString();
     const subCaretakers = document.getElementById('subCaretakers');
-    if (subCaretakers) subCaretakers.textContent = `${activeCaretakers} active (${caretakers.map(c => c.name).join(', ') || 'Dodong Zeta'})`;
+    if (subCaretakers) subCaretakers.textContent = `${activeCaretakers} active (${caretakers.map(c => c.name).join(', ') || 'Maria Cruz'})`;
 
     if (cardTotalAdopters) cardTotalAdopters.textContent = adopters.length.toLocaleString();
     const subAdopters = document.getElementById('subAdopters');
@@ -579,15 +579,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     masterReportData.caretakersPerf = caretakers.map(c => {
       const assigned = filteredTrees
-        .filter(t => String(t.caretaker || 'Dodong Zeta').toLowerCase() === String(c.name || 'Dodong Zeta').toLowerCase())
+        .filter(t => String(t.caretaker || 'Maria Cruz').toLowerCase() === String(c.name || 'Maria Cruz').toLowerCase())
         .reduce((s, t) => s + getCnt(t), 0) || totalTrees;
       const completed = c.completedMonitoring && c.completedMonitoring > 0 ? c.completedMonitoring : baseCompletedInspections;
       const pending = c.pendingMonitoring && c.pendingMonitoring > 0 ? c.pendingMonitoring : careBatches;
       const overdue = c.overdueMonitoring && c.overdueMonitoring > 0 ? c.overdueMonitoring : critBatches;
       const compRate = totalTrees > 0 ? Number((((totalTrees - critical) / totalTrees) * 100).toFixed(1)) : 100;
       return {
-        name: c.name || 'Dodong Zeta',
-        email: c.email || 'zetadodong@gmail.com',
+        name: c.name || 'Maria Cruz',
+        email: c.email || 'mariacaretaker1@ataman.local',
         id: c.empId || c.id || 'EMP-002',
         trees: assigned,
         completed,
@@ -693,7 +693,7 @@ document.addEventListener('DOMContentLoaded', () => {
         issue: st === 'critical'
           ? (t.notes || 'Leaf wilting & bark stress — urgent field treatment & soil drench required')
           : (t.notes || 'Scheduled mulching, ring weeding & nutrient booster application'),
-        ct: t.caretaker || 'Dodong Zeta',
+        ct: t.caretaker || 'Maria Cruz',
         date: t.lastInspected || t.datePlanted || '2026-11-10',
         prio: st === 'critical' ? 'High (Critical)' : 'Medium (Needs Care)',
         status: st,
@@ -840,7 +840,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (repAdminUsersVal) repAdminUsersVal.textContent = '1 (Ethel Zeta • Super Admin)';
     const repCaretakerUsersVal = document.getElementById('repCaretakerUsersVal');
     if (repCaretakerUsersVal) {
-      const ctList = caretakers.map(c => `${c.name} (${c.email || 'zetadodong@gmail.com'})`).join(', ') || 'Dodong Zeta (zetadodong@gmail.com)';
+      const ctList = caretakers.map(c => `${c.name} (${c.email || 'mariacaretaker1@ataman.local'})`).join(', ') || 'Maria Cruz (mariacaretaker1@ataman.local)';
       repCaretakerUsersVal.textContent = `${caretakers.length || 1} — ${ctList}`;
     }
     const repAdopterUsersVal = document.getElementById('repAdopterUsersVal');
@@ -948,7 +948,7 @@ document.addEventListener('DOMContentLoaded', () => {
       {
         id: 'REP-CT-LIVE',
         title: 'Caretaker Performance',
-        scope: `Dodong Zeta (zetadodong@gmail.com) — ${ov.totalTrees} Assigned Trees • 42 Inspections`,
+        scope: `Maria Cruz (mariacaretaker1@ataman.local) — ${ov.totalTrees} Assigned Trees • Verified Inspections`,
         author: 'Ethel Zeta (Super Admin)',
         date: `Present — ${todayStr}`,
         format: 'PDF'
@@ -965,7 +965,7 @@ document.addEventListener('DOMContentLoaded', () => {
         id: 'REP-CRIT-LIVE',
         title: 'Critical Tree Report',
         scope: `${ov.critical} Critical Trees & ${ov.needsCare} Needs Care Trees Flagged for Field Action`,
-        author: 'Dodong Zeta (Field Caretaker)',
+        author: 'Maria Cruz (Field Caretaker)',
         date: `Present — ${todayStr}`,
         format: 'CSV'
       }
@@ -1042,7 +1042,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td>Brgy. ${getLocationName(t)}, ${t.municipality || 'Catbalogan City'}</td>
           <td style="font-family:monospace;font-size:0.76rem;">${Number(t.lat || 11.775).toFixed(4)}, ${Number(t.lng || 124.886).toFixed(4)}</td>
           <td><span style="color:${badgeColor};font-weight:700;text-transform:capitalize;">${st}</span></td>
-          <td>${t.caretaker || 'Dodong Zeta'}</td>
+          <td>${t.caretaker || 'Maria Cruz'}</td>
           <td>${t.adopter || t.sponsorName || 'Available'}</td>
           <td>${t.datePlanted || '2026'}</td>
         </tr>
@@ -1135,7 +1135,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div style="padding:12px;border-radius:10px;background:#faf5ff;border:1px solid #e9d5ff;">
             <div style="font-size:0.72rem;color:#6b21a8;font-weight:700;">FIELD CARETAKERS</div>
             <div style="font-size:1.35rem;font-weight:800;color:#581c87;">${ov.caretakers} Active</div>
-            <div style="font-size:0.7rem;color:#7e22ce;">Dodong Zeta • 42 Inspections</div>
+            <div style="font-size:0.7rem;color:#7e22ce;">Maria Cruz • Verified Inspections</div>
           </div>
           <div style="padding:12px;border-radius:10px;background:#ecfeff;border:1px solid #a5f3fc;">
             <div style="font-size:0.72rem;color:#155e75;font-weight:700;">CARBON & ECO IMPACT</div>
@@ -1304,7 +1304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         t.lat || 11.775,
         t.lng || 124.886,
         getStatusKey(t),
-        t.caretaker || 'Dodong Zeta',
+        t.caretaker || 'Maria Cruz',
         t.adopter || t.sponsorName || 'Available',
         t.datePlanted || '2026'
       ]),

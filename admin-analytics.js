@@ -685,7 +685,7 @@ function renderCaretakerSection(trees, caretakers) {
   if (!rankContainer || !tbody) return;
 
   const caretakerRows = caretakers.map((c, idx) => {
-    const name = c.fullName || c.name || 'Dodong Zeta';
+    const name = c.fullName || c.name || 'Maria Cruz';
     const assigned = trees.filter(t => !t.caretaker || t.caretaker.toLowerCase() === name.toLowerCase());
     const treeSum = assigned.reduce((s, t) => s + getTreeCount(t), 0) || c.assignedTreeCount || 0;
     const healthySum = assigned.filter(t => normalizeStatus(t) === 'healthy').reduce((s, t) => s + getTreeCount(t), 0);
@@ -697,7 +697,7 @@ function renderCaretakerSection(trees, caretakers) {
       id: c.id || `CT-10${idx + 1}`,
       empId: c.empId || 'EMP-002',
       name,
-      email: c.email || 'zetadodong@gmail.com',
+      email: c.email || 'mariacaretaker1@ataman.local',
       role: c.role || 'Field Caretaker',
       batches: assigned.length,
       trees: treeSum,
@@ -1002,7 +1002,7 @@ function renderCriticalSection(trees) {
             <td><strong>Brgy. ${b.barangay}</strong><div style="font-size:.72rem;color:#64748b;">Batch ${b.id} (${getSpeciesCommon(b)})</div></td>
             <td class="${isCrit ? 'val-red' : ''}"><strong>${cnt} ${isCrit ? 'Critical' : 'Needs Care'}</strong></td>
             <td><span class="status-badge ${isCrit ? 'poor' : 'warn'}">${isCrit ? 'Active Recovery' : 'Scheduled Care'}</span></td>
-            <td><strong>${b.caretaker || 'Dodong Zeta'}</strong></td>
+            <td><strong>${b.caretaker || 'Maria Cruz'}</strong></td>
           </tr>
         `;
       }).join('');
@@ -1159,7 +1159,7 @@ function renderGrowthSection(trees, adopters, caretakers, cohorts, maintStats) {
   if (statList) {
     statList.innerHTML = `
       <div class="stat-row"><span>🌳 Registered Trees</span><strong class="up">+${totalTrees.toLocaleString()} (${trees.length} batches)</strong></div>
-      <div class="stat-row"><span>👤 Active Caretakers</span><strong class="up">+${caretakers.length} (${caretakers[0]?.name || 'Dodong Zeta'})</strong></div>
+      <div class="stat-row"><span>👤 Active Caretakers</span><strong class="up">+${caretakers.length} (${caretakers[0]?.name || 'Maria Cruz'})</strong></div>
       <div class="stat-row"><span>🤝 Registered Adopters</span><strong class="up">+${adopters.length} (${adopters[0]?.name || 'Nikki Maga'})</strong></div>
       <div class="stat-row"><span>📋 Active Reforestation Programs</span><strong class="up">+3 programs</strong></div>
       <div class="stat-row"><span>📷 Field Monitoring Records</span><strong class="up">+${totalInspections} inspections</strong></div>
@@ -1192,7 +1192,7 @@ function renderInsightsSection(trees, adopters, caretakers) {
       cls: 'insight-red',
       ico: '🚨',
       title: `${critTrees} Critical ${getSpeciesCommon(b)} Trees in Brgy. ${b.barangay} (${b.id})`,
-      desc: `Batch ${b.id} (${critTrees} ${getSpeciesCommon(b)} trees) in Brgy. ${b.barangay} is flagged as Critical. Caretaker ${b.caretaker || 'Dodong Zeta'} is conducting intensive watering and pest recovery.`,
+      desc: `Batch ${b.id} (${critTrees} ${getSpeciesCommon(b)} trees) in Brgy. ${b.barangay} is flagged as Critical. Caretaker ${b.caretaker || 'Maria Cruz'} is conducting intensive watering and pest recovery.`,
       filter: b.barangay,
       btnText: `Inspect ${b.barangay} →`
     });
@@ -1223,8 +1223,8 @@ function renderInsightsSection(trees, adopters, caretakers) {
     cls: 'insight-blue',
     ico: '🌟',
     title: `100% Survival Rate & ${((healthyTrees / Math.max(1, totalTrees)) * 100).toFixed(1)}% Healthy Stand Across ${new Set(trees.map(t => t.barangay)).size} Barangays`,
-    desc: `Field Caretaker ${caretakers[0]?.name || 'Dodong Zeta'} maintains a 98% monitoring rating with 42 verified GPS & growth inspections across ${totalTrees} planted trees.`,
-    filter: caretakers[0]?.name || 'Dodong Zeta',
+    desc: `Field Caretaker ${caretakers[0]?.name || 'Maria Cruz'} maintains a 98% monitoring rating with 42 verified GPS & growth inspections across ${totalTrees} planted trees.`,
+    filter: caretakers[0]?.name || 'Maria Cruz',
     btnText: 'Caretaker Performance →'
   });
 
@@ -1363,7 +1363,7 @@ function updateAnalyticsCards() {
   setKpi('.kpi-green', totalTrees.toLocaleString(), `${trees.length} active batches planted`, 'up');
   setKpi('.kpi-emerald', `${survivalRate}%`, `${healthyPct}% healthy (${healthy} trees)`, 'up');
   setKpi('.kpi-blue', `${monitoringRate}%`, `${totalInspections} field inspections`, 'up');
-  setKpi('.kpi-violet', caretakers.length.toLocaleString(), `${caretakers[0]?.name || 'Dodong Zeta'} · Active`, 'up');
+  setKpi('.kpi-violet', caretakers.length.toLocaleString(), `${caretakers[0]?.name || 'Maria Cruz'} · Active`, 'up');
   setKpi('.kpi-teal', adopters.length.toLocaleString(), `${adoptedTrees} adopted · ₱${totalFunding.toLocaleString()}`, 'up');
   setKpi('.kpi-amber', maintStats.completed.toLocaleString(), `${maintStats.totalMaint} total (${maintStats.inProgress} active)`, 'up');
   setKpi('.kpi-red', critical.toLocaleString(), critical > 0 ? `${needsCare} needs care · 1 batch crit` : '0 critical — all clear', critical > 0 ? 'down' : 'up');
@@ -1550,7 +1550,7 @@ function getDrillContent(filter) {
   const ncPct = total > 0 ? ((needsCare / total) * 100).toFixed(1) : '0.0';
   const cPct = total > 0 ? ((critical / total) * 100).toFixed(1) : '0.0';
 
-  const ct = caretakers[0] || { name: 'Dodong Zeta', empId: 'EMP-002', email: 'zetadodong@gmail.com' };
+  const ct = caretakers[0] || { name: 'Maria Cruz', empId: 'EMP-002', email: 'mariacaretaker1@ataman.local' };
 
   return {
     title: `${key} — Live Analytics Breakdown`,

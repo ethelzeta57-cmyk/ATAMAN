@@ -310,7 +310,7 @@ function syncCaretakerStats(treesList = null) {
   }
 
   const userEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
-  const userName = (localStorage.getItem('ATAMAN_user_name') || 'Dodong Zeta').toLowerCase().trim();
+  const userName = (localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz').toLowerCase().trim();
   // Strictly filter for trees assigned to this specific caretaker in real time
   trees = (Array.isArray(trees) ? trees : []).filter(t => {
     if (!t) return false;
@@ -318,7 +318,7 @@ function syncCaretakerStats(treesList = null) {
     const ctEmail = (t.caretakerEmail || '').toLowerCase().trim();
     return (ctName && (ctName.includes(userName) || userName.includes(ctName))) ||
            (userEmail && ctEmail === userEmail) ||
-           (t.caretakerId === 'CT-101');
+           (activeCt.id && t.caretakerId === activeCt.id);
   });
 
   const getCnt = (t) => Math.max(1, parseInt(t.treeCount || t.count) || 1);
@@ -1770,8 +1770,8 @@ const SEED_AWAITING_ADOPTED_TREES = [];
 
 
 function getActiveUnifiedCaretaker() {
-  const currentName = localStorage.getItem('ATAMAN_user_name') || 'Dodong Zeta';
-  const currentEmail = (localStorage.getItem('ATAMAN_user_email') || 'zetadodong@gmail.com').toLowerCase().trim();
+  const currentName = localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz';
+  const currentEmail = (localStorage.getItem('ATAMAN_user_email') || 'mariacaretaker1@ataman.local').toLowerCase().trim();
   let currentId = localStorage.getItem('ATAMAN_caretaker_id') || localStorage.getItem('ATAMAN_user_id') || '';
   let empId = 'EMP-002';
   let phone = '+63 918 333 4455';
@@ -1787,10 +1787,10 @@ function getActiveUnifiedCaretaker() {
         const cName = (c.name || c.fullName || '').toLowerCase().trim();
         return (currentEmail && cEmail === currentEmail) ||
                (currentName && cName.includes(currentName.toLowerCase().trim())) ||
-               (c.id === 'CT-101' || c.empId === 'EMP-002');
+               (c.empId === 'EMP-002');
       });
       if (match) {
-        currentId = match.id || currentId || 'CT-101';
+        currentId = match.id || currentId || 'EMP-002';
         empId = match.empId || empId;
         phone = match.phone || phone;
         address = match.address || match.primaryArea || address;
@@ -1798,7 +1798,7 @@ function getActiveUnifiedCaretaker() {
     }
   } catch (_) {}
 
-  if (!currentId) currentId = 'CT-101';
+  if (!currentId) currentId = 'EMP-002';
 
   return {
     id: currentId,
@@ -2085,7 +2085,7 @@ function renderZonePlotMatrix(treesList = null) {
 
     const isAwaiting = isTreeAwaitingCaretaker(t);
     const ctAssignedName = t.caretaker && t.caretaker !== 'Awaiting Caretaker' && t.caretaker !== 'Unassigned' ? t.caretaker : '';
-    const ctAssignedId = t.caretakerId || (ctAssignedName ? 'CT-101' : '');
+    const ctAssignedId = t.caretakerId || '';
 
     let ctStatusHtml = '';
     let actionHtml = '';
@@ -2312,7 +2312,7 @@ async function executeClaimTree(treeId) {
 
   // 1. Attach tree directly to the logged-in Caretaker's single unified Caretaker ID and lock in real location
   tree.caretaker = ct.name;
-  tree.caretakerId = ct.id; // Single unified ID: 'CT-101'
+  tree.caretakerId = ct.id;
   tree.caretakerEmail = ct.email;
   tree.caretakerStatus = 'pending_approval';
   tree.approvalStatus = 'pending_approval';

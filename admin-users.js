@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Registration forms do not ask for location; if unassigned, do not default to dummy 'Brgy. San Isidro'
     let userLocation = (raw.location || '').trim();
-    if (userLocation === 'Brgy. San Isidro' && email !== 'zetadodong@gmail.com') {
+    if (userLocation === 'Brgy. San Isidro') {
       userLocation = '';
     }
 

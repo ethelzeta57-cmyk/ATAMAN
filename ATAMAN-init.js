@@ -153,7 +153,7 @@
     } else {
       let modified = false;
       trees.forEach(t => {
-        if (t && t.caretaker === 'Dodong Zeta' && (parseInt(t.takenCount, 10) || 0) === 0 && !t.adopter && !t.sponsorName && !t.customAssignedCaretaker) {
+        if (t && (t.caretaker === 'Dodong Zeta' || t.caretakerId === 'CT-101')) {
           t.caretaker = 'Unassigned';
           modified = true;
         }
@@ -1063,7 +1063,7 @@
               treeId: t.id,
               monthKey: monthKey,
               monthLabel: getCurrentMonthLabel(),
-              caretaker: t.caretaker || 'Dodong Zeta',
+              caretaker: t.caretaker && t.caretaker !== 'None' ? t.caretaker : 'Awaiting Caretaker Claim',
               status: isDead ? 'dead' : (st.includes('crit') ? 'critical' : (st.includes('need') ? 'needs-care' : 'healthy')),
               totalBatchTrees: count,
               survivingCount: Math.max(0, count - deadCnt),
@@ -1191,7 +1191,7 @@
       const monthlyLogs = getMonthlyLogs();
       const monthKey = getCurrentMonthKey();
 
-      const q = String(caretakerNameOrEmail || localStorage.getItem('ATAMAN_user_name') || 'Dodong Zeta').toLowerCase().trim();
+      const q = String(caretakerNameOrEmail || localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz').toLowerCase().trim();
       let ct = caretakers.find(c =>
         (c.name && c.name.toLowerCase().trim() === q) ||
         (c.fullName && c.fullName.toLowerCase().trim() === q) ||
@@ -1199,13 +1199,13 @@
       );
       if (!ct && caretakers.length > 0) ct = caretakers[0];
 
-      const ctName = ct ? (ct.name || ct.fullName || 'Dodong Zeta') : 'Dodong Zeta';
+      const ctName = ct ? (ct.name || ct.fullName || 'Maria Cruz') : 'Maria Cruz';
       const ctLower = ctName.toLowerCase().trim();
 
       const assignedBatches = trees.filter(t => {
         if (!t) return false;
         const cName = String(t.caretaker || '').toLowerCase().trim();
-        if (cName === ctLower || (ctLower.includes('dodong') && cName.includes('dodong'))) return true;
+        if (cName === ctLower) return true;
         return Boolean(cName && cName !== 'unassigned' && cName !== 'none' && caretakers.length === 1);
       });
 
@@ -1275,9 +1275,9 @@
       const survivalRatePct = totalAssignedTrees > 0 ? ((survivingTreesCount / totalAssignedTrees) * 100).toFixed(1) : '100.0';
 
       return {
-        caretakerId: ct?.id || 'CT-101',
+        caretakerId: ct?.id || (ct?.employeeId || ''),
         caretakerName: ctName,
-        caretakerEmail: ct?.email || 'zetadodong@gmail.com',
+        caretakerEmail: ct?.email || 'mariacaretaker1@ataman.local',
         ratePerTreePhp: RATE_PER_TREE,
         monthKey: monthKey,
         monthLabel: getCurrentMonthLabel(),
@@ -1349,7 +1349,7 @@
         treeId: tree.id,
         monthKey: monthKey,
         monthLabel: getCurrentMonthLabel(),
-        caretaker: payload.caretakerName || tree.caretaker || 'Dodong Zeta',
+        caretaker: payload.caretakerName || tree.caretaker || 'Awaiting Caretaker Claim',
         status: effectiveStatus,
         totalBatchTrees: batchCount,
         survivingCount: Math.max(0, batchCount - deadCount),
@@ -1712,7 +1712,7 @@
 
       const card3Label = isAdopter ? 'CARETAKER ASSIGNED' : 'NET EARNED INCENTIVE';
       const card3Value = isAdopter
-        ? (adopterData.caretakersAssigned.join(', ') || 'Dodong Zeta')
+        ? (adopterData.caretakersAssigned.join(', ') || 'Maria Cruz')
         : `₱${caretakerData.netReceivableIncentivePhp.toLocaleString()} PHP`;
 
       const citationSvgLines = isAdopter
@@ -2006,7 +2006,7 @@
         const sp = (typeof tree.species === 'object' && tree.species ? tree.species.common : tree.species) || 'Narra';
         const count = Math.max(1, parseInt(tree.treeCount || tree.count) || 1);
         const adopter = tree.adopter || tree.sponsorName || 'Available for Adoption';
-        const caretaker = tree.caretaker || 'Dodong Zeta';
+        const caretaker = tree.caretaker || 'Awaiting Caretaker Claim';
         const { traceUrl, googleMapsUrl, lat, lng, id, brgy } = getTreeQrUrls(tree);
         const activeUrl = qrMode === 'gmaps' ? googleMapsUrl : traceUrl;
         const qrSvg = QRGenerator.renderToSvg(activeUrl, 210);
@@ -2468,7 +2468,7 @@
           incBtn.id = 'adminCaretakerIncentiveBtn';
           incBtn.className = 'btn btn-outline';
           incBtn.innerHTML = '🏆 Incentives & Monthly Logs';
-          incBtn.addEventListener('click', () => openCaretakerIncentivesModal('Dodong Zeta'));
+          incBtn.addEventListener('click', () => openCaretakerIncentivesModal('Maria Cruz'));
           navActions.insertBefore(incBtn, navActions.firstChild);
 
           const certBtn = document.createElement('button');

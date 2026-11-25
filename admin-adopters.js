@@ -597,13 +597,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4. Default Samar caretaker representation
     const defaultCt = {
-      id: isGuinsorongan ? 'CT-2026-001' : 'CT-101',
-      name: isGuinsorongan ? 'Amara Yes' : 'Dodong Zeta',
-      empId: isGuinsorongan ? 'CT-2026-001' : 'EMP-101',
+      id: isGuinsorongan ? 'CT-2026-001' : '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1',
+      name: isGuinsorongan ? 'Amara Yes' : 'Maria Cruz',
+      empId: isGuinsorongan ? 'CT-2026-001' : 'EMP-002',
       role: 'Field Caretaker',
       primaryArea: isGuinsorongan ? 'Brgy. Guinsorongan' : 'Catbalogan City',
       phone: '+63 917 888 1234',
-      email: isGuinsorongan ? 'amara.yes@ataman.org' : 'zetadodong@gmail.com',
+      email: isGuinsorongan ? 'amara.yes@ataman.org' : 'mariacaretaker1@ataman.local',
       status: 'Active',
       schedule: []
     };

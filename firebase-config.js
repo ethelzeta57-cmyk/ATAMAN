@@ -71,6 +71,57 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
     localStorage.setItem(INIT_VERSION, 'done');
   }
 
+  // Always sanitize Dodong Zeta from local caches and session
+  try {
+    ['ATAMAN_caretakers_cache', 'saplink_caretakers_cache'].forEach(function(k) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const filtered = parsed.filter(function(c) {
+            const n = (c && (c.name || c.fullName) ? (c.name || c.fullName) : '').toLowerCase();
+            const em = (c && c.email ? c.email : '').toLowerCase();
+            const id = String(c && (c.id || c.empId) ? (c.id || c.empId) : '');
+            return !n.includes('dodong') && !em.includes('zetadodong') && id !== 'CT-101';
+          });
+          localStorage.setItem(k, JSON.stringify(filtered));
+        }
+      }
+    });
+
+    ['ATAMAN_trees_cache', 'saplink_trees_cache'].forEach(function(k) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          let ch = false;
+          parsed.forEach(function(t) {
+            if (t && (t.caretaker === 'Dodong Zeta' || t.caretakerId === 'CT-101')) {
+              t.caretaker = 'Awaiting Caretaker Claim';
+              t.caretakerId = '';
+              t.caretakerStatus = 'awaiting_claim';
+              ch = true;
+            }
+          });
+          if (ch) localStorage.setItem(k, JSON.stringify(parsed));
+        }
+      }
+    });
+
+    const activeUserEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
+    const activeUserName = (localStorage.getItem('ATAMAN_user_name') || '').toLowerCase().trim();
+    if (activeUserEmail.includes('zetadodong') || activeUserName.includes('dodong zeta')) {
+      localStorage.removeItem('ATAMAN_logged_in');
+      localStorage.removeItem('ATAMAN_current_user');
+      localStorage.removeItem('ATAMAN_user_email');
+      localStorage.removeItem('ATAMAN_user_role');
+      localStorage.removeItem('ATAMAN_user_id');
+      localStorage.removeItem('ATAMAN_user_name');
+      localStorage.removeItem('ATAMANUser');
+      localStorage.removeItem('saplink_user');
+    }
+  } catch (_) {}
+
   // Web app's Firebase configuration
   const firebaseConfig = {
     apiKey: "AIzaSyCHM8wh0o0GxwUHJ1OxT34g5foKqZRyN1w",
@@ -1208,6 +1259,15 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
       rawList.forEach(item => {
         if (!item || item.name === 'Pedro Reyes') return;
+        const normName = (item.name || item.fullName || '').toLowerCase().trim();
+        const normEmail = (item.email || item.userEmail || '').toLowerCase().trim();
+        const normId = String(item.id || item.empId || '').trim();
+        if (normName.includes('dodong') || normEmail.includes('zetadodong') || normId === 'CT-101') {
+          if (cleanCloudDuplicates && item.id && firestoreDb) {
+            firestoreDb.collection('caretakers').doc(item.id).delete().catch(() => {});
+          }
+          return;
+        }
         const c = { ...item };
         c.name = c.name || c.fullName || c.displayName || 'Field Caretaker';
         c.empId = c.empId || c.employeeId || 'EMP-001';

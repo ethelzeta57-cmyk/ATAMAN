@@ -1036,7 +1036,12 @@
         if (!t.caretaker || t.caretaker === 'Pedro Reyes') {
           t.caretaker = 'Unassigned';
           treesModified = true;
-        } else if (t.caretaker === 'Dodong Zeta' && (parseInt(t.takenCount, 10) || 0) === 0 && !t.adopter && !t.sponsorName && !t.customAssignedCaretaker) {
+        } else if (t.caretaker === 'Dodong Zeta' || t.caretakerId === 'CT-101') {
+          t.caretaker = 'Awaiting Caretaker Claim';
+          t.caretakerId = '';
+          t.caretakerStatus = 'awaiting_claim';
+          t.assignedDate = null;
+          changed = true;
           t.caretaker = 'Unassigned';
           treesModified = true;
         }

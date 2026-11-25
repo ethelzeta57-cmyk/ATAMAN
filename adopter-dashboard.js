@@ -240,7 +240,7 @@ const SAMAR_LOCATION_COORDINATES = {
 
 const CARETAKER_STATION_COORDINATES = {
   'june luna': { lat: 11.7450, lng: 124.8761, barangay: 'Darahuway Daco', sector: 'Marine & Mangrove Forest Sanctuary' },
-  'dodong zeta': { lat: 11.7820, lng: 124.8875, barangay: 'Canlapwas', sector: 'Sector A - Central Watershed Reserve' }
+  'maria cruz': { lat: 11.7820, lng: 124.8875, barangay: 'Canlapwas', sector: 'Sector A - Central Watershed Reserve' }
 };
 
 const ADOPTER_HOME_COORDINATES = {
@@ -1118,7 +1118,7 @@ function getAdminAvailableTreesAndSpecies() {
         totalTrees: totalCount,
         availableCount: availableCount,
         location: t.barangay || t.municipality || 'Brgy. Canlapwas',
-        caretaker: t.caretaker || 'Dodong Zeta'
+        caretaker: t.caretaker || 'Awaiting Caretaker Claim'
       });
     });
 
@@ -1188,10 +1188,7 @@ function getAvailableCaretakersList() {
     }
   } catch (_) {}
 
-  // 3. Include default system Caretaker account from User Management (Dodong Zeta) if not yet added
-  if (!seen.has('dodong zeta')) {
-    add('Dodong Zeta', 'Brgy. Canlapwas', 'EMP-002', 'zetadodong@gmail.com', 'Active');
-  }
+  // 3. Registered caretakers are loaded dynamically from Firestore database
 
   return list;
 }
@@ -1215,13 +1212,13 @@ function openAdoptTreeModal() {
   const speciesOptions = getAdminAvailableTreesAndSpecies();
 
   const locationOptions = [
-    { name: 'Brgy. Canlapwas', sector: 'Sector A - Central Watershed Reserve', lat: 11.7820, lng: 124.8875, defaultCaretaker: 'Dodong Zeta' },
-    { name: 'Brgy. Guinsorongan', sector: 'Sector B - Coastal Green Buffer', lat: 11.7598, lng: 124.8861, defaultCaretaker: 'Dodong Zeta' },
-    { name: 'Brgy. San Isidro', sector: 'Sector C - Ridge & Highland Reserve', lat: 11.7710, lng: 124.8910, defaultCaretaker: 'Dodong Zeta' },
-    { name: 'Brgy. Bunuanan', sector: 'Sector D - Biodiversity Forest Corridor', lat: 11.7885, lng: 124.8890, defaultCaretaker: 'Dodong Zeta' },
-    { name: 'Brgy. Mabini', sector: 'Sector E - Upland Conservation Sector', lat: 11.7740, lng: 124.9030, defaultCaretaker: 'Dodong Zeta' },
+    { name: 'Brgy. Canlapwas', sector: 'Sector A - Central Watershed Reserve', lat: 11.7820, lng: 124.8875, defaultCaretaker: 'Awaiting Caretaker Claim' },
+    { name: 'Brgy. Guinsorongan', sector: 'Sector B - Coastal Green Buffer', lat: 11.7598, lng: 124.8861, defaultCaretaker: 'Awaiting Caretaker Claim' },
+    { name: 'Brgy. San Isidro', sector: 'Sector C - Ridge & Highland Reserve', lat: 11.7710, lng: 124.8910, defaultCaretaker: 'Awaiting Caretaker Claim' },
+    { name: 'Brgy. Bunuanan', sector: 'Sector D - Biodiversity Forest Corridor', lat: 11.7885, lng: 124.8890, defaultCaretaker: 'Awaiting Caretaker Claim' },
+    { name: 'Brgy. Mabini', sector: 'Sector E - Upland Conservation Sector', lat: 11.7740, lng: 124.9030, defaultCaretaker: 'Awaiting Caretaker Claim' },
     { name: 'Darahuway Daco', sector: 'Marine & Mangrove Forest Sanctuary', lat: 11.7450, lng: 124.8761, defaultCaretaker: 'June Luna' },
-    { name: 'Poblacion 4', sector: 'Urban Forestry & Green Belt', lat: 11.7774, lng: 124.8876, defaultCaretaker: 'Dodong Zeta' }
+    { name: 'Poblacion 4', sector: 'Urban Forestry & Green Belt', lat: 11.7774, lng: 124.8876, defaultCaretaker: 'Awaiting Caretaker Claim' }
   ];
 
   const caretakerOptions = getAvailableCaretakersList();
@@ -1377,7 +1374,7 @@ function openAdoptTreeModal() {
           if (selectedLoc.includes('darahuway') && (optVal.includes('june') || optText.includes('june'))) {
             ctSelect.selectedIndex = i;
             break;
-          } else if (!selectedLoc.includes('darahuway') && (optVal.includes('dodong') || optText.includes('dodong'))) {
+          } else if (!selectedLoc.includes('darahuway') && (optVal.includes('maria') || optText.includes('maria'))) {
             ctSelect.selectedIndex = i;
             break;
           }
@@ -2311,8 +2308,8 @@ function renderAdoptedTreesRoster() {
     if (pendingCount > 0) {
       banner.classList.remove('hide');
       const pendingTree = myTrees.find(t => t.approvalStatus === 'pending_approval');
-      const ctName = pendingTree?.caretaker || 'Dodong Zeta';
-      const ctId = pendingTree?.caretakerId || 'CT-101';
+      const ctName = pendingTree?.caretaker || 'Awaiting Caretaker Claim';
+      const ctId = pendingTree?.caretakerId || '';
       if (bannerDesc) {
         bannerDesc.innerHTML = `You have <strong>${pendingCount} tree(s)</strong> claimed by Caretaker <strong>${ctName} (${ctId})</strong> awaiting your formal approval. Approving stewardship formalizes the on-ground care assignment, locks in GPS coordinates, and begins the 30-day performance evaluation window for direct GCash payout.`;
       }
@@ -2365,12 +2362,12 @@ function renderAdoptedTreesRoster() {
       statusBadge = '<span class="badge-stew-floating">☁️ Floating State</span>';
       locationDisplay = '<span style="color:#64748b;font-style:italic;">Unassigned (Floating)</span>';
     } else if (isPending) {
-      ctDisplay = `<strong>🧑‍🌾 ${t.caretaker || 'Dodong Zeta'}</strong> <span style="font-size:10.5px;color:#166534;font-weight:700;">(${t.caretakerId || 'CT-101'})</span>`;
+      ctDisplay = `<strong>🧑‍🌾 ${t.caretaker || 'Awaiting Caretaker Claim'}</strong> <span style="font-size:10.5px;color:#166534;font-weight:700;">(${t.caretakerId || ''})</span>`;
       statusBadge = '<span class="badge-stew-pending">⏳ Pending Adopter Approval</span>';
       const coords = t.lat && t.lng ? `${Number(t.lat).toFixed(4)}°, ${Number(t.lng).toFixed(4)}°` : '';
       locationDisplay = `<strong>${t.barangay || 'San Isidro'}</strong> ${coords ? `<div style="font-size:10.5px;color:#64748b;">${coords}</div>` : ''}`;
     } else {
-      ctDisplay = `<strong>🧑‍🌾 ${t.caretaker || 'Dodong Zeta'}</strong> <span style="font-size:10.5px;color:#166534;font-weight:700;">(${t.caretakerId || 'CT-101'})</span>`;
+      ctDisplay = `<strong>🧑‍🌾 ${t.caretaker || 'Awaiting Caretaker Claim'}</strong> <span style="font-size:10.5px;color:#166534;font-weight:700;">(${t.caretakerId || ''})</span>`;
       statusBadge = '<span class="badge-stew-approved">🌿 Approved Stewardship</span>';
       const coords = t.lat && t.lng ? `${Number(t.lat).toFixed(4)}°, ${Number(t.lng).toFixed(4)}°` : '';
       locationDisplay = `<strong>${t.barangay || 'San Isidro'}</strong> ${coords ? `<div style="font-size:10.5px;color:#64748b;">${coords}</div>` : ''}`;
@@ -2407,7 +2404,7 @@ function renderAdoptedTreesRoster() {
             ✅ ₱50.00 GCash Paid
           </span>
           <div style="font-size:10px;color:#64748b;margin-top:2px;font-family:monospace;">Ref: ${t.payoutRef || 'GCASH-OUT'}</div>
-          <div style="font-size:9.5px;color:#475569;">To: ${t.payoutRecipient || t.caretaker || 'Dodong Zeta'}</div>
+          <div style="font-size:9.5px;color:#475569;">To: ${t.payoutRecipient || t.caretaker || 'Awaiting Caretaker Claim'}</div>
         </div>
       `;
     } else if (isApproved) {
@@ -2496,8 +2493,8 @@ function openApproveCaretakerModal(treeId) {
   } catch (_) { allTrees = []; }
   const tree = allTrees.find(t => String(t.id) === String(treeId)) || {};
 
-  const ctName = tree.caretaker || 'Dodong Zeta';
-  const ctId = tree.caretakerId || 'CT-101';
+  const ctName = tree.caretaker || 'Awaiting Caretaker Claim';
+  const ctId = tree.caretakerId || '';
   const ctGcash = '0918-333-4455';
   const species = tree.commonName || tree.speciesCommon || (typeof tree.species === 'object' && tree.species ? tree.species.common : tree.species) || 'Tree';
   const loc = tree.location || `${tree.barangay || 'San Isidro'}, Catbalogan City`;
@@ -2641,8 +2638,8 @@ function evaluate30DayPerformanceAndPayout(treeId, forceDemo = false) {
 
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-  const ctName = tree.caretaker || 'Dodong Zeta';
-  const ctId = tree.caretakerId || 'CT-101';
+  const ctName = tree.caretaker || 'Awaiting Caretaker Claim';
+  const ctId = tree.caretakerId || '';
   const ctGcash = '0918-333-4455';
   const gcashRef = 'GCASH-PAY-' + Math.floor(100000 + Math.random() * 900000);
 

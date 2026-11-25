@@ -1454,10 +1454,10 @@ window.openReassignModal = function (treeId) {
     let caretakers = [];
     try { caretakers = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]'); } catch (_) {}
     if (!Array.isArray(caretakers) || caretakers.length === 0) {
-      caretakers = [{ name: 'Dodong Zeta' }];
+      caretakers = [{ name: 'Maria Cruz' }];
     }
     sel.innerHTML = caretakers.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
-    sel.value = tree.caretaker || caretakers[0]?.name || 'Dodong Zeta';
+    sel.value = tree.caretaker || caretakers[0]?.name || 'Maria Cruz';
   }
 
   openAdminModal('modalReassignCaretaker');
@@ -1558,7 +1558,7 @@ CRITICAL HOTSPOT AREAS:
 - Payao Mangrove Sanctuary (9 Critical Cases)
 
 OPERATIONAL CARETAKERS:
-- Dodong Zeta: 310 Trees (Catbalogan Hub)
+- Maria Cruz: Verified Active Steward
 - Roberto Cruz: 521 Trees (North Ridge)
 - Elena Gomez: 392 Trees (East Sector)
 =====================================================
