@@ -1830,8 +1830,8 @@ const SEED_AWAITING_ADOPTED_TREES = [
     age: '4 Months',
     height: '2.0m',
     trunkDiam: '3.0cm',
-    treeCount: 10,
-    takenCount: 10,
+    treeCount: 50,
+    takenCount: 50,
     adopter: 'Marina Duque',
     sponsorName: 'Marina Duque',
     adopterId: 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2',
@@ -1853,7 +1853,7 @@ const SEED_AWAITING_ADOPTED_TREES = [
     health: 'Healthy',
     payoutStatus: 'Held in Escrow',
     fundState: 'Funded (GCash Escrow Held by Admin)',
-    fundingAmount: 500,
+    fundingAmount: 2500,
     createdAt: '2026-11-25T05:26:43.878Z',
     dateAdded: 'Nov 25, 2026',
     plantingDate: '2026-11-25'
@@ -1871,8 +1871,8 @@ const SEED_AWAITING_ADOPTED_TREES = [
     age: '5 Years',
     height: '20 Meters',
     trunkDiam: '50 cm',
-    treeCount: 20,
-    takenCount: 20,
+    treeCount: 15,
+    takenCount: 15,
     adopter: 'Marina Duque',
     sponsorName: 'Marina Duque',
     adopterId: 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2',
@@ -1894,7 +1894,7 @@ const SEED_AWAITING_ADOPTED_TREES = [
     health: 'Healthy',
     payoutStatus: 'Held in Escrow',
     fundState: 'Funded (GCash Escrow Held by Admin)',
-    fundingAmount: 1000,
+    fundingAmount: 750,
     createdAt: '2026-11-25T05:58:19.221Z',
     dateAdded: 'Nov 25, 2026',
     plantingDate: '2026-11-25'
@@ -1912,8 +1912,8 @@ const SEED_AWAITING_ADOPTED_TREES = [
     age: '6 Months',
     height: '1.5m',
     trunkDiam: '2.5cm',
-    treeCount: 50,
-    takenCount: 50,
+    treeCount: 100,
+    takenCount: 100,
     adopter: 'Marina Duque',
     sponsorName: 'Marina Duque',
     adopterId: 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2',
@@ -1935,7 +1935,7 @@ const SEED_AWAITING_ADOPTED_TREES = [
     health: 'Healthy',
     payoutStatus: 'Held in Escrow',
     fundState: 'Funded (GCash Escrow Held by Admin)',
-    fundingAmount: 2500,
+    fundingAmount: 5000,
     createdAt: '2026-11-25T08:36:46.034Z',
     dateAdded: 'Nov 25, 2026',
     plantingDate: '2026-11-25'
@@ -2100,6 +2100,9 @@ function ensureAwaitingSeedTreesInCache() {
     }
     if (!Array.isArray(allTrees)) allTrees = [];
 
+    // Filter out unadopted orphaned records (e.g. TR-10002) so caretaker records match the 3 adopted species
+    allTrees = allTrees.filter(t => t && String(t.id) !== 'TR-10002');
+
     const claims = getPersistentClaimedTrees();
     const remMap = getPersistentBatchRemaining();
 
@@ -2168,7 +2171,18 @@ let activeQueueZoneFilter = 'all';
 let activeQueueSearchQuery = '';
 
 function isTreeAwaitingCaretaker(t) {
-  if (!t) return false;
+  if (!t || !t.id) return false;
+  if (String(t.id) === 'TR-10002') return false;
+
+  // Must strictly have a verified adopter sponsorship (e.g. Marina Duque's 3 adopted species)
+  const hasAdopter = Boolean(
+    (t.adopter && t.adopter !== 'None' && t.adopter !== 'Available for Adoption' && t.adopter !== 'Unassigned Adopter' && t.adopter.trim() !== '') ||
+    (t.sponsorName && t.sponsorName !== 'None' && t.sponsorName !== 'Available for Adoption' && t.sponsorName !== 'Unassigned Adopter' && t.sponsorName.trim() !== '') ||
+    t.adopterId ||
+    t.isAdopted
+  );
+  if (!hasAdopter) return false;
+
   // If explicitly assigned or pending approval, it is NOT awaiting
   if (t.caretakerStatus === 'pending_approval' || t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'assigned') {
     return false;
@@ -2183,18 +2197,11 @@ function isTreeAwaitingCaretaker(t) {
   if (remCount <= 0 && t.treeCount !== undefined) {
     return false;
   }
+
   // If explicitly marked awaiting claim
   if (t.caretakerStatus === 'awaiting_claim' || t.approvalStatus === 'awaiting_claim' || ct.includes('awaiting')) {
     return true;
   }
-
-  const hasAdopter = Boolean(
-    (t.adopter && t.adopter !== 'None' && t.adopter !== 'Available for Adoption') ||
-    (t.sponsorName && t.sponsorName !== 'None' && t.sponsorName !== 'Available for Adoption') ||
-    (parseInt(t.takenCount) || 0) > 0 ||
-    t.adopterId ||
-    t.isAdopted
-  );
 
   const isDodong = ct.includes('dodong') || ctId === 'CT-101';
   const isUnassignedCt = isDodong || !ct ||
@@ -2206,7 +2213,7 @@ function isTreeAwaitingCaretaker(t) {
     t.caretakerStatus === 'awaiting_claim' ||
     t.caretakerStatus === 'unassigned';
 
-  return hasAdopter && isUnassignedCt;
+  return isUnassignedCt;
 }
 
 function initAwaitingTreesQueue(treesList = null) {
@@ -2610,7 +2617,20 @@ function renderZonePlotMatrix(treesList = null) {
 
   if (!tbody) return;
 
-  const relevantTrees = allTrees.slice(0, 12);
+  // Filter out any orphaned/unadopted entries (e.g. TR-10002) so the record strictly displays verified adopted trees
+  const adoptedTrees = (allTrees || []).filter(t => {
+    if (!t || !t.id) return false;
+    if (String(t.id) === 'TR-10002') return false;
+    const hasAdopter = Boolean(
+      (t.adopter && t.adopter !== 'None' && t.adopter !== 'Available for Adoption' && t.adopter !== 'Unassigned Adopter' && t.adopter.trim() !== '') ||
+      (t.sponsorName && t.sponsorName !== 'None' && t.sponsorName !== 'Available for Adoption' && t.sponsorName !== 'Unassigned Adopter' && t.sponsorName.trim() !== '') ||
+      t.adopterId ||
+      t.isAdopted
+    );
+    return hasAdopter;
+  });
+
+  const relevantTrees = adoptedTrees.slice(0, 12);
   if (summaryEl) summaryEl.textContent = `Showing ${relevantTrees.length} registered Samar tree plots across 6 sectors`;
 
   tbody.innerHTML = relevantTrees.map(t => {

@@ -1328,7 +1328,7 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         const stored = localStorage.getItem('ATAMAN_trees_cache') || localStorage.getItem('saplink_trees_cache');
         if (stored !== null) {
           const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) return parsed.filter(t => t && String(t.id) !== 'TR-10002');
         }
         return [];
       } catch (e) {
@@ -1339,6 +1339,7 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
     setLocalTrees(trees) {
       try {
         let cleanList = Array.isArray(trees) ? [...trees] : [];
+        cleanList = cleanList.filter(t => t && String(t.id) !== 'TR-10002');
         // Preserve locally claimed trees from persistent claims storage
         try {
           const rawClaims = localStorage.getItem('ATAMAN_claimed_trees_records');
