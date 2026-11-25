@@ -2283,11 +2283,13 @@ function getAdopterAdoptedTreesDetailed() {
 
 function isTreeFloating(t) {
   if (!t) return false;
+  if (t.approvalStatus === 'approved' || t.caretakerStatus === 'approved') return false;
+  if (t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval') return false;
   const isFloatStatus = t.status === 'floating-awaiting-caretaker' || t.state === 'floating-awaiting-caretaker' || t.status === 'adopted-floating' || t.state === 'awaiting-claim';
   const ct = (t.caretaker || '').toLowerCase();
   const ctId = (t.caretakerId || '').trim();
   const noCt = !ct || ct === 'awaiting caretaker claim' || ct === 'unassigned' || !ctId;
-  return isFloatStatus || (t.approvalStatus === 'awaiting_claim' && noCt);
+  return isFloatStatus || (t.approvalStatus === 'awaiting_claim' && noCt) || noCt;
 }
 
 function renderAdoptedTreesRoster() {
@@ -2357,8 +2359,8 @@ function renderAdoptedTreesRoster() {
     const rawSp = t.speciesCommon || (typeof t.species === 'object' && t.species ? t.species.common : t.species) || t.commonName || 'Narra';
 
     const isFloating = isTreeFloating(t);
-    const isPending = t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval';
-    const isApproved = (t.approvalStatus === 'approved' || t.caretakerStatus === 'approved') && !isPending;
+    const isPending = (t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval') && !isFloating;
+    const isApproved = (t.approvalStatus === 'approved' || t.caretakerStatus === 'approved' || t.approvalStatus === 'assigned' || t.caretakerStatus === 'assigned') && !isPending && !isFloating;
     const isPaid = t.payoutStatus === 'Released' || String(t.fundState || '').includes('Released');
 
     let ctDisplay = '';
@@ -2578,6 +2580,11 @@ function closeApproveCaretakerModal() {
     modal.classList.add('hide');
     modal.style.display = 'none';
   }
+  const confirmBtn = document.getElementById('btnConfirmApproveStewardship');
+  if (confirmBtn) {
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = '✅ Formally Approve Stewardship Assignment';
+  }
   activeApproveTreeId = null;
 }
 window.closeApproveCaretakerModal = closeApproveCaretakerModal;
@@ -2686,7 +2693,7 @@ async function approveCaretakerStewardship(treeId) {
       let claims = JSON.parse(rawClaims);
       if (Array.isArray(claims)) {
         claims.forEach(c => {
-          if (c && String(c.id) === String(targetId)) {
+          if (c && (String(c.id) === String(targetId) || String(c.id).startsWith(String(targetId)) || String(targetId).startsWith(String(c.id)) || c.parentBatchId === targetId)) {
             c.approvalStatus = 'approved';
             c.caretakerStatus = 'approved';
             c.state = 'active';

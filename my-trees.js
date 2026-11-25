@@ -44,8 +44,8 @@ function mapRawTreeToMyTree(t) {
 
 function isTreeAssignedToCaretakerOrAdopter(t) {
   if (!t) return false;
-  const hasAdopter = Boolean((t.adopter && t.adopter !== 'None' && t.adopter !== 'Not yet adopted' && t.adopter !== 'Available for Adoption') || (t.sponsorName && t.sponsorName !== 'None' && t.sponsorName !== 'Available for Adoption') || (parseInt(t.takenCount) || 0) > 0);
-  const hasCaretaker = Boolean(t.caretaker && t.caretaker !== 'Unassigned' && t.caretaker !== 'None');
+  const hasAdopter = Boolean((t.adopter && t.adopter !== 'None' && t.adopter !== 'Not yet adopted' && t.adopter !== 'Available for Adoption' && !t.adopter.toLowerCase().includes('awaiting')) || (t.sponsorName && t.sponsorName !== 'None' && t.sponsorName !== 'Available for Adoption' && !t.sponsorName.toLowerCase().includes('awaiting')) || (parseInt(t.takenCount) || 0) > 0);
+  const hasCaretaker = Boolean(t.caretaker && t.caretaker !== 'Unassigned' && t.caretaker !== 'None' && !t.caretaker.toLowerCase().includes('awaiting'));
   return hasAdopter || hasCaretaker;
 }
 

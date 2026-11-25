@@ -2645,7 +2645,7 @@ function renderZonePlotMatrix(treesList = null) {
     const stageBadge = isSapling ? `<span class="ct-queue-stage-badge stage-badge-sapling">🌱 Sapling${countBadge}</span>` : `<span class="ct-queue-stage-badge stage-badge-existing">🌳 Existing${countBadge}</span>`;
     const adopter = t.adopter || t.sponsorName || 'Unassigned Adopter';
 
-    const ctAssignedName = t.caretaker && t.caretaker !== 'Awaiting Caretaker' && t.caretaker !== 'Unassigned' ? t.caretaker : '';
+    const ctAssignedName = t.caretaker && !t.caretaker.toLowerCase().includes('awaiting') && t.caretaker !== 'Unassigned' && t.caretaker !== 'None' ? t.caretaker : '';
     const ctAssignedId = t.caretakerId || '';
 
     let ctStatusHtml = '';
@@ -2660,10 +2660,13 @@ function renderZonePlotMatrix(treesList = null) {
     } else if (t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval') {
       ctStatusHtml = `<span class="status-badge-claimed" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">⏳ Pending Adopter Approval (${ctAssignedName || ct.name})</span>`;
       actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;white-space:nowrap;">View Profile</button>`;
-    } else {
+    } else if (t.approvalStatus === 'approved' || t.caretakerStatus === 'approved' || (ctAssignedName && !t.caretaker.toLowerCase().includes('awaiting'))) {
       const isPaid = t.payoutStatus === 'Released' || String(t.fundState || '').includes('Released');
       ctStatusHtml = `<span class="status-badge-claimed">✅ ${ctAssignedName || ct.name} (${ctAssignedId || ct.empId || ct.id})</span>${isPaid ? `<span style="display:block;font-size:10px;font-weight:700;color:#15803d;margin-top:2px;">💰 ₱50 GCash Disbursed</span>` : ''}`;
       actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;white-space:nowrap;">View Profile</button>`;
+    } else {
+      ctStatusHtml = `<span class="status-badge-awaiting">⏳ Awaiting Caretaker Claim${batchTotal > 1 ? ` &bull; <strong>${batchTotal} ${isSapling ? 'Saplings' : 'Trees'}</strong>` : ''}</span>`;
+      actionHtml = `<button type="button" class="btn-claim-tree" data-claim-tree="${t.id}" style="padding:5px 11px;font-size:11.5px;white-space:nowrap;">🤝 Take (${availCount || batchTotal})</button>`;
     }
 
     return `

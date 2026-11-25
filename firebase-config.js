@@ -1371,8 +1371,8 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
                 if (idx !== -1) {
                   if (remQty <= 0) {
                     if (cleanList[idx].caretakerStatus === 'awaiting_claim' || cleanList[idx].approvalStatus === 'awaiting_claim') {
-                      cleanList[idx].caretakerStatus = 'assigned';
-                      cleanList[idx].approvalStatus = 'assigned';
+                      cleanList[idx].caretakerStatus = 'pending_approval';
+                      cleanList[idx].approvalStatus = 'pending_approval';
                     }
                   } else {
                     cleanList[idx].treeCount = remQty;

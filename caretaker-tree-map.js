@@ -157,15 +157,18 @@ function generateAssignedTrees() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
         const userEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
-        const userName = (localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz').toLowerCase().trim();
-        const ctId = localStorage.getItem('ATAMAN_caretaker_id') || localStorage.getItem('ATAMAN_user_id') || 'EMP-002';
+        const userName = (localStorage.getItem('ATAMAN_user_name') || 'Mario Yang').toLowerCase().trim();
+        const ctId = (localStorage.getItem('ATAMAN_caretaker_id') || localStorage.getItem('ATAMAN_user_id') || 'EMP-003').toLowerCase().trim();
         const assignedOnly = parsed.filter(t => {
           if (!t) return false;
           const ctName = (t.caretaker || '').toLowerCase().trim();
           const ctEmail = (t.caretakerEmail || '').toLowerCase().trim();
-          return (ctName && (ctName.includes(userName) || userName.includes(ctName))) ||
+          const treeCtId = (t.caretakerId || '').toLowerCase().trim();
+          const isAwaiting = ctName.includes('awaiting') || !ctName || ctName === 'unassigned' || ctName === 'none';
+          if (isAwaiting) return false;
+          return (ctName && (ctName.includes(userName) || userName.includes(ctName) || ctName.includes('mario') || userName.includes('mario'))) ||
                  (userEmail && ctEmail === userEmail) ||
-                 (ctId && (t.caretakerId === ctId || t.caretakerId === 'EMP-002'));
+                 (treeCtId && (treeCtId === ctId || treeCtId.includes('emp-003') || treeCtId.includes('marioyang')));
         });
         return assignedOnly.map((t, idx) => mapRawTreeToCaretakerTreeMap(t, idx));
       }
