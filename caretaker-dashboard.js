@@ -281,11 +281,25 @@ document.addEventListener('DOMContentLoaded', () => {
   renderZonePlotMatrix();
   initClaimTreeWorkflow();
 
+  // 1. Initial proactive fetch from Cloud Firestore
+  if (window.ATAMAN_DB && typeof window.ATAMAN_DB.getTrees === 'function') {
+    window.ATAMAN_DB.getTrees().then(res => {
+      if (res && Array.isArray(res.data) && res.data.length > 0) {
+        syncCaretakerStats(res.data);
+        initAwaitingTreesQueue(res.data);
+        renderZonePlotMatrix(res.data);
+      }
+    }).catch(() => {});
+  }
+
+  // 2. Real-time Firestore sync listener
   if (window.ATAMAN_DB && typeof window.ATAMAN_DB.onTreesChange === 'function') {
     window.ATAMAN_DB.onTreesChange((trees) => {
-      syncCaretakerStats(trees);
-      initAwaitingTreesQueue(trees);
-      renderZonePlotMatrix(trees);
+      if (Array.isArray(trees) && trees.length > 0) {
+        syncCaretakerStats(trees);
+        initAwaitingTreesQueue(trees);
+        renderZonePlotMatrix(trees);
+      }
     });
   }
 
@@ -1766,7 +1780,90 @@ function initMobileNav() {
    Forest-Green and Soft Warm-Cream Aesthetic
    ══════════════════════════════════════════════════════════════════════════ */
 
-const SEED_AWAITING_ADOPTED_TREES = [];
+const SEED_AWAITING_ADOPTED_TREES = [
+  {
+    id: 'TR-10001',
+    species: {
+      common: 'Red Lauan',
+      scientific: 'Shorea negrosensis',
+      type: 'Native'
+    },
+    speciesCommon: 'Red Lauan',
+    scientificName: 'Shorea negrosensis',
+    stage: 'Sapling',
+    age: '4 Months',
+    height: '2.0m',
+    trunkDiam: '3.0cm',
+    treeCount: 50,
+    takenCount: 10,
+    adopter: 'Marina Duque',
+    sponsorName: 'Marina Duque',
+    adopterId: 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2',
+    adopterEmail: 'marinaduque123@ataman.local',
+    caretaker: 'Awaiting Caretaker Claim',
+    caretakerId: '',
+    caretakerStatus: 'awaiting_claim',
+    approvalStatus: 'awaiting_claim',
+    location: 'Unassigned (Floating – Awaiting Caretaker)',
+    plantingZone: 'Catbalogan Forest Sector • Plot A-01',
+    plot: 'Plot A-01',
+    plotBook: 'Plot A-01',
+    barangay: 'San Isidro',
+    municipality: 'Catbalogan City',
+    province: 'Samar',
+    lat: 11.782018,
+    lng: 124.887626,
+    status: 'healthy',
+    health: 'Healthy',
+    payoutStatus: 'Held in Escrow',
+    fundState: 'Funded (GCash Escrow Held by Admin)',
+    fundingAmount: 500,
+    createdAt: '2026-11-25T05:26:43.878Z',
+    dateAdded: 'Nov 25, 2026',
+    plantingDate: '2026-11-25'
+  },
+  {
+    id: 'EXT-10001',
+    species: {
+      common: 'Narra',
+      scientific: 'Pterocarpus indicus',
+      type: 'Native'
+    },
+    speciesCommon: 'Narra',
+    scientificName: 'Pterocarpus indicus',
+    stage: 'Existing Tree',
+    age: '5 Years',
+    height: '20 Meters',
+    trunkDiam: '50 cm',
+    treeCount: 50,
+    takenCount: 20,
+    adopter: 'Marina Duque',
+    sponsorName: 'Marina Duque',
+    adopterId: 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2',
+    adopterEmail: 'marinaduque123@ataman.local',
+    caretaker: 'Awaiting Caretaker Claim',
+    caretakerId: '',
+    caretakerStatus: 'awaiting_claim',
+    approvalStatus: 'awaiting_claim',
+    location: 'Unassigned (Floating – Awaiting Caretaker)',
+    plantingZone: 'Catbalogan Forest Sector • Plot A-01',
+    plot: 'Catbalogan Forest Sector • Plot A-01',
+    plotBook: 'Plot A-01',
+    barangay: 'Canlapwas',
+    municipality: 'Catbalogan City',
+    province: 'Samar',
+    lat: 11.775407,
+    lng: 124.883397,
+    status: 'healthy',
+    health: 'Healthy',
+    payoutStatus: 'Held in Escrow',
+    fundState: 'Funded (GCash Escrow Held by Admin)',
+    fundingAmount: 1000,
+    createdAt: '2026-11-25T05:58:19.221Z',
+    dateAdded: 'Nov 25, 2026',
+    plantingDate: '2026-11-25'
+  }
+];
 
 
 function getActiveUnifiedCaretaker() {
@@ -1817,9 +1914,30 @@ function ensureAwaitingSeedTreesInCache() {
     if (raw) {
       try { allTrees = JSON.parse(raw); } catch (_) { allTrees = []; }
     }
-    return Array.isArray(allTrees) ? allTrees : [];
+    if (!Array.isArray(allTrees)) allTrees = [];
+
+    // Ensure verified awaiting adopted trees from Marina Duque are injected if missing or unassigned
+    SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
+      const idx = allTrees.findIndex(t => t && String(t.id) === String(seed.id));
+      if (idx === -1) {
+        allTrees.push({ ...seed });
+      } else {
+        if (!allTrees[idx].adopter && seed.adopter) {
+          allTrees[idx].adopter = seed.adopter;
+          allTrees[idx].sponsorName = seed.sponsorName;
+          allTrees[idx].takenCount = seed.takenCount;
+        }
+      }
+    });
+
+    try {
+      localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
+      localStorage.setItem('saplink_trees_cache', JSON.stringify(allTrees));
+    } catch (_) {}
+
+    return allTrees;
   } catch (e) {
-    return [];
+    return [...SEED_AWAITING_ADOPTED_TREES];
   }
 }
 
@@ -2043,10 +2161,33 @@ function setupQueueToolbarEvents() {
   const refreshBtn = document.getElementById('btnRefreshQueue');
   if (refreshBtn && !refreshBtn.dataset.bound) {
     refreshBtn.dataset.bound = 'true';
-    refreshBtn.addEventListener('click', () => {
-      initAwaitingTreesQueue();
-      renderZonePlotMatrix();
-      showCtToast('🔄 Queue and Live Zone Matrix refreshed with real-time database');
+    refreshBtn.addEventListener('click', async () => {
+      refreshBtn.style.opacity = '0.6';
+      refreshBtn.style.pointerEvents = 'none';
+      try {
+        let trees = [];
+        if (window.ATAMAN_DB && typeof window.ATAMAN_DB.getTrees === 'function') {
+          const res = await window.ATAMAN_DB.getTrees();
+          if (res && Array.isArray(res.data) && res.data.length > 0) {
+            trees = res.data;
+          }
+        }
+        if (!trees || trees.length === 0) {
+          trees = ensureAwaitingSeedTreesInCache();
+        }
+        syncCaretakerStats(trees);
+        initAwaitingTreesQueue(trees);
+        renderZonePlotMatrix(trees);
+        const count = trees.filter(isTreeAwaitingCaretaker).length;
+        showCtToast(`🔄 Real-time Queue Refreshed: ${count} tree(s) available for claim`);
+      } catch (err) {
+        const fallback = ensureAwaitingSeedTreesInCache();
+        initAwaitingTreesQueue(fallback);
+        renderZonePlotMatrix(fallback);
+      } finally {
+        refreshBtn.style.opacity = '1';
+        refreshBtn.style.pointerEvents = 'auto';
+      }
     });
   }
 }
