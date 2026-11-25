@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.13-firebase-config-syntax-fix';
+const CACHE_NAME = 'ataman-pwa-v2.3.14-mario-yang-credentials';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [

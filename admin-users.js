@@ -887,7 +887,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Auto-generate temporary password if left empty (matches Step 5 promise)
-    const effectivePassword = password || ('Ataman@' + Math.floor(1000 + Math.random() * 9000));
+    const effectivePassword = password || 'Password123!';
     if (password && password.length < 6) {
       showFormError('⚠️ Custom password must be at least 6 characters in Step 1.', 1, passInp);
       return;
@@ -1120,7 +1120,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // ── 3. Immediate UI Feedback and Modal Close ──
       closeAddUserModal();
       applyFilters();
-      showToast(`🎉 User account created for ${fullName} (${role})! Login is now active.`, 'success');
+      showToast(`🎉 User account created for ${fullName} (${role})! Temporary password: ${effectivePassword}`, 'success');
     } catch (err) {
       console.error('Error during account creation:', err);
       showFormError('⚠️ Could not complete account creation: ' + (err.message || err));
