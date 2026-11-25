@@ -56,7 +56,7 @@ function setRegistryMode(mode) {
 
   if (searchInp) {
     if (mode === 'existing') {
-      searchInp.placeholder = '🔍  Search Existing Tree ID (EXT-...), Species, Sector, Plot...';
+      searchInp.placeholder = '🔍  Search Existing Tree ID (EXT-...), Species, DBH, Age...';
     } else if (mode === 'all') {
       searchInp.placeholder = '🔍  Search Sapling or Tree ID, Species, Caretaker, Location...';
     } else {
@@ -685,7 +685,6 @@ function renderTable() {
           <th style="min-width:140px;">Number of Trees Exist</th>
           <th style="min-width:130px;">Estimated Age &amp; Stage</th>
           <th style="min-width:130px;">Trunk DBH &amp; Height</th>
-          <th style="min-width:150px;">Watershed Sector &amp; Plot</th>
           <th style="min-width:100px;">Health</th>
           <th style="min-width:80px; text-align:right;">Actions</th>
         </tr>
@@ -795,10 +794,6 @@ function renderTable() {
           <td style="font-size:12px; color:#334155; line-height:1.4;">
             <div>DBH: <strong style="color:#0f172a;">${t.trunkDiam || '—'}</strong></div>
             <div style="color:#64748b;">Height: <strong>${t.height || '—'}</strong></div>
-          </td>
-          <td>
-            <span style="font-weight:700; font-size:12.5px; color:#166534;">📍 ${t.barangay || 'San Isidro'}</span>
-            <div style="font-size:11px; color:#64748b;">${t.plot || t.plotBook || 'Plot C-04'}</div>
           </td>
           <td>
             ${statusBadgeHTML(t.status || 'healthy')}
