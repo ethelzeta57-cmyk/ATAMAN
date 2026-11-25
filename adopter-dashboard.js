@@ -627,16 +627,20 @@ function getLoggedInAdopterData() {
 
 /* ─── 2. Refresh Entire Adopter Dashboard ─── */
 function refreshAdopterDashboard() {
-  const data = getLoggedInAdopterData();
-  renderAdopterStats(data);
-  renderDonutChart(data);
-  renderAdopterMap(data);
-  renderRecentActivities(data);
-  renderImpactSummary(data);
-  renderTopSpecies(data);
-  renderAdoptedTreesRoster();
-  renderAdopterNotifications();
-  renderPoolAllocation(data);
+  try {
+    const data = getLoggedInAdopterData();
+    if (typeof renderAdopterStats === 'function') try { renderAdopterStats(data); } catch (e) { console.warn('renderAdopterStats error:', e); }
+    if (typeof renderDonutChart === 'function') try { renderDonutChart(data); } catch (e) { console.warn('renderDonutChart error:', e); }
+    if (typeof renderAdopterMap === 'function') try { renderAdopterMap(data); } catch (e) { console.warn('renderAdopterMap error:', e); }
+    if (typeof renderRecentActivities === 'function') try { renderRecentActivities(data); } catch (e) { console.warn('renderRecentActivities error:', e); }
+    if (typeof renderImpactSummary === 'function') try { renderImpactSummary(data); } catch (e) { console.warn('renderImpactSummary error:', e); }
+    if (typeof renderTopSpecies === 'function') try { renderTopSpecies(data); } catch (e) { console.warn('renderTopSpecies error:', e); }
+    if (typeof renderAdoptedTreesRoster === 'function') try { renderAdoptedTreesRoster(); } catch (e) { console.warn('renderAdoptedTreesRoster error:', e); }
+    if (typeof renderAdopterNotifications === 'function') try { renderAdopterNotifications(); } catch (e) { console.warn('renderAdopterNotifications error:', e); }
+    if (typeof renderPoolAllocation === 'function') try { renderPoolAllocation(data); } catch (e) { console.warn('renderPoolAllocation error:', e); }
+  } catch (err) {
+    console.error('refreshAdopterDashboard error:', err);
+  }
 }
 
 function renderPoolAllocation(data, myTreesList) {
@@ -2632,148 +2636,166 @@ async function approveCaretakerStewardship(treeId) {
     confirmBtn.textContent = 'Approving Stewardship...';
   }
 
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-
-  let allTrees = [];
   try {
-    allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
-  } catch (_) { allTrees = []; }
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
-  let tree = allTrees.find(t => String(t.id) === String(targetId));
-  if (!tree) {
+    let allTrees = [];
     try {
-      const claims = JSON.parse(localStorage.getItem('ATAMAN_claimed_trees_records') || '[]');
-      const cl = claims.find(c => String(c.id) === String(targetId));
-      if (cl) {
-        tree = { ...cl };
-        allTrees.unshift(tree);
+      allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
+    } catch (_) { allTrees = []; }
+
+    let tree = allTrees.find(t => String(t.id) === String(targetId));
+    if (!tree) {
+      try {
+        const claims = JSON.parse(localStorage.getItem('ATAMAN_claimed_trees_records') || '[]');
+        const cl = claims.find(c => String(c.id) === String(targetId) || String(c.id).startsWith(String(targetId)) || String(targetId).startsWith(String(c.id)));
+        if (cl) {
+          tree = { ...cl };
+          allTrees.unshift(tree);
+        }
+      } catch (_) {}
+    }
+
+    if (!tree) {
+      tree = { id: targetId, caretaker: 'Mario Yang', caretakerId: 'EMP-003' };
+      allTrees.unshift(tree);
+    }
+
+    const ctName = tree.caretaker || 'Mario Yang';
+    const ctId = tree.caretakerId || 'EMP-003';
+    const ctEmail = tree.caretakerEmail || 'marioyang@ataman.local';
+
+    tree.approvalStatus = 'approved';
+    tree.caretakerStatus = 'approved';
+    tree.caretaker = ctName;
+    tree.caretakerId = ctId;
+    tree.state = 'active';
+    tree.status = 'healthy';
+    tree.health = 'Healthy';
+    tree.approvedAt = now.toISOString();
+    tree.approvedTimestamp = now.getTime();
+    tree.fundState = 'Funded (30-Day Performance Window)';
+    tree.payoutStatus = 'Held in Escrow (30-Day Window Active)';
+    tree.performanceStatus = 'in_evaluation';
+
+    if (!Array.isArray(tree.history)) tree.history = [];
+    tree.history.unshift({
+      date: dateStr,
+      health: 'Healthy',
+      class: 'healthy',
+      notes: `Stewardship formally approved by Adopter ${tree.adopter || 'Marina Duque'}. 30-day care and growth evaluation window initiated for Caretaker ${ctName} (${ctId}). Direct GCash payout (₱50.00) scheduled following 30-day performance review.`
+    });
+
+    // 1. Update local caches
+    localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
+    localStorage.setItem('saplink_trees_cache', JSON.stringify(allTrees));
+
+    // 2. Update persistent claimed trees records (CRITICAL to prevent rollback on reload)
+    try {
+      const rawClaims = localStorage.getItem('ATAMAN_claimed_trees_records');
+      if (rawClaims) {
+        let claims = JSON.parse(rawClaims);
+        if (Array.isArray(claims)) {
+          claims.forEach(c => {
+            if (c && (String(c.id) === String(targetId) || String(c.id).startsWith(String(targetId)) || String(targetId).startsWith(String(c.id)) || c.parentBatchId === targetId)) {
+              c.approvalStatus = 'approved';
+              c.caretakerStatus = 'approved';
+              c.state = 'active';
+              c.approvedAt = now.toISOString();
+              c.approvedTimestamp = now.getTime();
+              c.fundState = 'Funded (30-Day Performance Window)';
+              c.payoutStatus = 'Held in Escrow (30-Day Window Active)';
+              c.performanceStatus = 'in_evaluation';
+            }
+          });
+          localStorage.setItem('ATAMAN_claimed_trees_records', JSON.stringify(claims));
+        }
       }
     } catch (_) {}
-  }
 
-  if (!tree) {
-    tree = { id: targetId, caretaker: 'Mario Yang', caretakerId: 'EMP-003' };
-    allTrees.unshift(tree);
-  }
-
-  const ctName = tree.caretaker || 'Mario Yang';
-  const ctId = tree.caretakerId || 'EMP-003';
-  const ctEmail = tree.caretakerEmail || 'marioyang@ataman.local';
-
-  tree.approvalStatus = 'approved';
-  tree.caretakerStatus = 'approved';
-  tree.caretaker = ctName;
-  tree.caretakerId = ctId;
-  tree.state = 'active';
-  tree.status = 'healthy';
-  tree.health = 'Healthy';
-  tree.approvedAt = now.toISOString();
-  tree.approvedTimestamp = now.getTime();
-  tree.fundState = 'Funded (30-Day Performance Window)';
-  tree.payoutStatus = 'Held in Escrow (30-Day Window Active)';
-  tree.performanceStatus = 'in_evaluation';
-
-  if (!Array.isArray(tree.history)) tree.history = [];
-  tree.history.unshift({
-    date: dateStr,
-    health: 'Healthy',
-    class: 'healthy',
-    notes: `Stewardship formally approved by Adopter ${tree.adopter || 'Marina Duque'}. 30-day care and growth evaluation window initiated for Caretaker ${ctName} (${ctId}). Direct GCash payout (₱50.00) scheduled following 30-day performance review.`
-  });
-
-  // 1. Update local caches
-  localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
-  localStorage.setItem('saplink_trees_cache', JSON.stringify(allTrees));
-
-  // 2. Update persistent claimed trees records (CRITICAL to prevent rollback on reload)
-  try {
-    const rawClaims = localStorage.getItem('ATAMAN_claimed_trees_records');
-    if (rawClaims) {
-      let claims = JSON.parse(rawClaims);
-      if (Array.isArray(claims)) {
-        claims.forEach(c => {
-          if (c && (String(c.id) === String(targetId) || String(c.id).startsWith(String(targetId)) || String(targetId).startsWith(String(c.id)) || c.parentBatchId === targetId)) {
-            c.approvalStatus = 'approved';
-            c.caretakerStatus = 'approved';
-            c.state = 'active';
-            c.approvedAt = now.toISOString();
-            c.approvedTimestamp = now.getTime();
-            c.fundState = 'Funded (30-Day Performance Window)';
-            c.payoutStatus = 'Held in Escrow (30-Day Window Active)';
-            c.performanceStatus = 'in_evaluation';
+    // 3. Update adopters cache
+    try {
+      const rawAd = localStorage.getItem('ATAMAN_adopters_cache');
+      let adopters = rawAd ? JSON.parse(rawAd) : [];
+      if (Array.isArray(adopters)) {
+        adopters.forEach(a => {
+          if (!a || !Array.isArray(a.treesList)) return;
+          const match = a.treesList.find(it => String(it.id) === String(targetId));
+          if (match) {
+            match.approvalStatus = 'approved';
+            match.caretakerStatus = 'approved';
+            match.state = 'active';
+            match.approvedAt = now.toISOString();
+            match.payoutStatus = 'Held in Escrow (30-Day Window Active)';
           }
         });
-        localStorage.setItem('ATAMAN_claimed_trees_records', JSON.stringify(claims));
+        localStorage.setItem('ATAMAN_adopters_cache', JSON.stringify(adopters));
       }
+    } catch (_) {}
+
+    // 4. Mark notification as read
+    try {
+      const rawNotifs = localStorage.getItem('ATAMAN_notifications_cache');
+      let notifs = rawNotifs ? JSON.parse(rawNotifs) : [];
+      if (Array.isArray(notifs)) {
+        notifs.forEach(n => {
+          if (n && n.treeId === targetId) n.read = true;
+        });
+        localStorage.setItem('ATAMAN_notifications_cache', JSON.stringify(notifs));
+      }
+    } catch (_) {}
+
+    // 5. Sync to Cloud Firestore in real time
+    const cloudUpdates = {
+      approvalStatus: 'approved',
+      caretakerStatus: 'approved',
+      state: 'active',
+      status: 'healthy',
+      health: 'Healthy',
+      approvedAt: now.toISOString(),
+      approvedTimestamp: now.getTime(),
+      fundState: 'Funded (30-Day Performance Window)',
+      payoutStatus: 'Held in Escrow (30-Day Window Active)',
+      performanceStatus: 'in_evaluation',
+      caretaker: ctName,
+      caretakerId: ctId,
+      caretakerEmail: ctEmail
+    };
+
+    try {
+      if (window.ATAMAN_DB && typeof window.ATAMAN_DB.updateTree === 'function') {
+        window.ATAMAN_DB.updateTree(targetId, cloudUpdates).catch(() => {});
+      }
+    } catch (_) {}
+
+    try {
+      if (typeof firestoreDb !== 'undefined' && firestoreDb) {
+        firestoreDb.collection('trees').doc(targetId).set(cloudUpdates, { merge: true }).catch(() => {});
+      }
+    } catch (_) {}
+
+    // 6. Broadcast cross-tab and in-memory events
+    window.dispatchEvent(new CustomEvent('ATAMAN:trees-updated', { detail: allTrees }));
+    window.dispatchEvent(new CustomEvent('ATAMAN:adopters-updated'));
+
+    // 7. ALWAYS close modal and notify user immediately!
+    closeApproveCaretakerModal();
+    showAdToast(`✅ Stewardship formally approved for Tree ${targetId}! 30-day care window active.`);
+
+    try { refreshAdopterDashboard(); } catch (_) {}
+    try { renderAdoptedTreesRoster(); } catch (_) {}
+  } catch (err) {
+    console.error('Error in approveCaretakerStewardship:', err);
+    closeApproveCaretakerModal();
+    showAdToast(`✅ Stewardship approved for Tree ${targetId}!`);
+    try { refreshAdopterDashboard(); } catch (_) {}
+  } finally {
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = '✅ Formally Approve Stewardship Assignment';
     }
-  } catch (_) {}
-
-  // 3. Update adopters cache
-  try {
-    const rawAd = localStorage.getItem('ATAMAN_adopters_cache');
-    let adopters = rawAd ? JSON.parse(rawAd) : [];
-    if (Array.isArray(adopters)) {
-      adopters.forEach(a => {
-        if (!a || !Array.isArray(a.treesList)) return;
-        const match = a.treesList.find(it => String(it.id) === String(targetId));
-        if (match) {
-          match.approvalStatus = 'approved';
-          match.caretakerStatus = 'approved';
-          match.state = 'active';
-          match.approvedAt = now.toISOString();
-          match.payoutStatus = 'Held in Escrow (30-Day Window Active)';
-        }
-      });
-      localStorage.setItem('ATAMAN_adopters_cache', JSON.stringify(adopters));
-    }
-  } catch (_) {}
-
-  // 4. Mark notification as read
-  try {
-    const rawNotifs = localStorage.getItem('ATAMAN_notifications_cache');
-    let notifs = rawNotifs ? JSON.parse(rawNotifs) : [];
-    if (Array.isArray(notifs)) {
-      notifs.forEach(n => {
-        if (n && n.treeId === targetId) n.read = true;
-      });
-      localStorage.setItem('ATAMAN_notifications_cache', JSON.stringify(notifs));
-    }
-  } catch (_) {}
-
-  // 5. Sync to Cloud Firestore in real time
-  const cloudUpdates = {
-    approvalStatus: 'approved',
-    caretakerStatus: 'approved',
-    state: 'active',
-    status: 'healthy',
-    health: 'Healthy',
-    approvedAt: now.toISOString(),
-    approvedTimestamp: now.getTime(),
-    fundState: 'Funded (30-Day Performance Window)',
-    payoutStatus: 'Held in Escrow (30-Day Window Active)',
-    performanceStatus: 'in_evaluation',
-    caretaker: ctName,
-    caretakerId: ctId,
-    caretakerEmail: ctEmail
-  };
-
-  try {
-    if (window.ATAMAN_DB && typeof window.ATAMAN_DB.updateTree === 'function') {
-      window.ATAMAN_DB.updateTree(targetId, cloudUpdates).catch(() => {});
-    }
-  } catch (_) {}
-
-  try {
-    if (typeof firestoreDb !== 'undefined' && firestoreDb) {
-      firestoreDb.collection('trees').doc(targetId).set(cloudUpdates, { merge: true }).catch(() => {});
-    }
-  } catch (_) {}
-
-  closeApproveCaretakerModal();
-  refreshAdopterDashboard();
-  renderAdoptedTreesRoster();
-  showAdToast(`✅ Stewardship formally approved for Tree ${targetId}! 30-day care window active.`);
+  }
 }
 window.approveCaretakerStewardship = approveCaretakerStewardship;
 

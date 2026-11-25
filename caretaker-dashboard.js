@@ -2741,7 +2741,8 @@ function initClaimTreeWorkflow() {
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
   if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
 
-  if (confirmBtn) {
+  if (confirmBtn && !confirmBtn.dataset.bound) {
+    confirmBtn.dataset.bound = 'true';
     confirmBtn.addEventListener('click', window.confirmTakeTreeAction);
   }
 
@@ -2756,13 +2757,7 @@ function initClaimTreeWorkflow() {
       return;
     }
 
-    // 2. Direct Confirm button delegation
-    if (e.target.closest('#confirmTakeTreeBtn')) {
-      window.confirmTakeTreeAction(e);
-      return;
-    }
-
-    // 3. Direct Cancel / Close buttons delegation
+    // 2. Direct Cancel / Close buttons delegation
     if (e.target.closest('#closeClaimModalBtn') || e.target.closest('#cancelClaimModalBtn')) {
       closeModal();
       return;
