@@ -1961,6 +1961,43 @@ function getActiveUnifiedCaretaker() {
   };
 }
 
+function getPersistentClaimedTrees() {
+  try {
+    const raw = localStorage.getItem('ATAMAN_claimed_trees_records');
+    return raw ? JSON.parse(raw) : [];
+  } catch (_) { return []; }
+}
+
+function savePersistentClaimedTree(claimedRecord) {
+  try {
+    if (!claimedRecord || !claimedRecord.id) return;
+    const current = getPersistentClaimedTrees();
+    const idx = current.findIndex(c => c && String(c.id) === String(claimedRecord.id));
+    if (idx !== -1) {
+      current[idx] = claimedRecord;
+    } else {
+      current.unshift(claimedRecord);
+    }
+    localStorage.setItem('ATAMAN_claimed_trees_records', JSON.stringify(current));
+  } catch (_) {}
+}
+
+function getPersistentBatchRemaining() {
+  try {
+    const raw = localStorage.getItem('ATAMAN_batch_remaining_counts');
+    return raw ? JSON.parse(raw) : {};
+  } catch (_) { return {}; }
+}
+
+function savePersistentBatchRemaining(batchId, remCount) {
+  try {
+    if (!batchId) return;
+    const map = getPersistentBatchRemaining();
+    map[batchId] = remCount;
+    localStorage.setItem('ATAMAN_batch_remaining_counts', JSON.stringify(map));
+  } catch (_) {}
+}
+
 function ensureAwaitingSeedTreesInCache() {
   try {
     let allTrees = [];
@@ -1970,24 +2007,52 @@ function ensureAwaitingSeedTreesInCache() {
     }
     if (!Array.isArray(allTrees)) allTrees = [];
 
-    // Ensure verified awaiting adopted trees from Marina Duque are injected if missing or unassigned
+    const claims = getPersistentClaimedTrees();
+    const remMap = getPersistentBatchRemaining();
+
+    // Ensure verified awaiting adopted trees from Marina Duque are injected if NOT claimed and NOT depleted
     SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
+      const isClaimed = claims.some(c => c && String(c.id) === String(seed.id) && c.caretaker && !c.caretaker.toLowerCase().includes('awaiting'));
+      const isDepleted = remMap[seed.id] !== undefined && parseInt(remMap[seed.id]) <= 0;
+
       const idx = allTrees.findIndex(t => t && String(t.id) === String(seed.id));
       if (idx === -1) {
-        allTrees.unshift({ ...seed });
+        if (!isClaimed && !isDepleted) {
+          const toAdd = { ...seed };
+          if (remMap[seed.id] !== undefined && parseInt(remMap[seed.id]) > 0) {
+            toAdd.treeCount = parseInt(remMap[seed.id]);
+            toAdd.takenCount = parseInt(remMap[seed.id]);
+          }
+          allTrees.unshift(toAdd);
+        }
       } else {
         const t = allTrees[idx];
-        t.adopter = seed.adopter;
-        t.sponsorName = seed.sponsorName;
-        t.adopterId = seed.adopterId;
-        t.takenCount = seed.takenCount;
         const curCt = (t.caretaker || '').trim().toLowerCase();
-        if (!curCt || curCt === 'none' || curCt === 'unassigned' || curCt.includes('dodong') || curCt.includes('awaiting') || !t.caretakerId || t.caretakerId === 'CT-101') {
+        const hasRealCaretaker = curCt && !curCt.includes('awaiting') && curCt !== 'none' && curCt !== 'unassigned';
+        if (!hasRealCaretaker && !isClaimed && !isDepleted) {
+          t.adopter = seed.adopter;
+          t.sponsorName = seed.sponsorName;
+          t.adopterId = seed.adopterId;
+          if (remMap[seed.id] !== undefined && parseInt(remMap[seed.id]) > 0) {
+            t.treeCount = parseInt(remMap[seed.id]);
+            t.takenCount = parseInt(remMap[seed.id]);
+          }
           t.caretaker = seed.caretaker;
           t.caretakerId = seed.caretakerId;
           t.caretakerStatus = seed.caretakerStatus;
           t.approvalStatus = seed.approvalStatus;
         }
+      }
+    });
+
+    // Merge persistent claimed trees so they are never lost on refresh
+    claims.forEach(cl => {
+      if (!cl || !cl.id) return;
+      const idx = allTrees.findIndex(t => t && String(t.id) === String(cl.id));
+      if (idx !== -1) {
+        allTrees[idx] = { ...allTrees[idx], ...cl };
+      } else {
+        allTrees.unshift(cl);
       }
     });
 
@@ -2008,13 +2073,22 @@ let activeQueueSearchQuery = '';
 
 function isTreeAwaitingCaretaker(t) {
   if (!t) return false;
-  // If explicitly marked awaiting claim
-  if (t.caretakerStatus === 'awaiting_claim' || t.approvalStatus === 'awaiting_claim') {
-    return true;
+  // If explicitly assigned or pending approval, it is NOT awaiting
+  if (t.caretakerStatus === 'pending_approval' || t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'assigned') {
+    return false;
   }
   const ct = (t.caretaker || '').trim().toLowerCase();
   const ctId = (t.caretakerId || '').trim();
-  if (ct === 'awaiting caretaker claim' || ct === 'awaiting caretaker' || ct.includes('awaiting')) {
+  if (ct && !ct.includes('awaiting') && ct !== 'none' && ct !== 'unassigned') {
+    return false;
+  }
+  // Check if remaining quantity is 0
+  const remCount = (parseInt(t.treeCount || t.count) || 0) - (parseInt(t.claimedCount) || 0);
+  if (remCount <= 0 && t.treeCount !== undefined) {
+    return false;
+  }
+  // If explicitly marked awaiting claim
+  if (t.caretakerStatus === 'awaiting_claim' || t.approvalStatus === 'awaiting_claim' || ct.includes('awaiting')) {
     return true;
   }
 
@@ -2044,46 +2118,54 @@ function initAwaitingTreesQueue(treesList = null) {
   if (!Array.isArray(allTrees) || allTrees.length === 0) {
     allTrees = ensureAwaitingSeedTreesInCache();
   } else {
-    // If treesList was provided, also ensure Marina Duque's seed trees are present
+    const claims = getPersistentClaimedTrees();
+    const remMap = getPersistentBatchRemaining();
+
     SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
+      const isClaimed = claims.some(c => c && String(c.id) === String(seed.id) && c.caretaker && !c.caretaker.toLowerCase().includes('awaiting'));
+      const isDepleted = remMap[seed.id] !== undefined && parseInt(remMap[seed.id]) <= 0;
+
       const idx = allTrees.findIndex(t => t && String(t.id) === String(seed.id));
       if (idx === -1) {
-        allTrees.unshift({ ...seed });
+        if (!isClaimed && !isDepleted) {
+          const toAdd = { ...seed };
+          if (remMap[seed.id] !== undefined && parseInt(remMap[seed.id]) > 0) {
+            toAdd.treeCount = parseInt(remMap[seed.id]);
+            toAdd.takenCount = parseInt(remMap[seed.id]);
+          }
+          allTrees.unshift(toAdd);
+        }
       } else {
         const t = allTrees[idx];
         const curCt = (t.caretaker || '').trim().toLowerCase();
-        if (!curCt || curCt === 'none' || curCt === 'unassigned' || curCt.includes('dodong') || curCt.includes('awaiting') || !t.caretakerId || t.caretakerId === 'CT-101') {
-          t.caretaker = seed.caretaker;
-          t.caretakerId = seed.caretakerId;
-          t.caretakerStatus = seed.caretakerStatus;
-          t.approvalStatus = seed.approvalStatus;
+        const hasRealCaretaker = curCt && !curCt.includes('awaiting') && curCt !== 'none' && curCt !== 'unassigned';
+        if (!hasRealCaretaker && !isClaimed && !isDepleted) {
+          if (remMap[seed.id] !== undefined && parseInt(remMap[seed.id]) > 0) {
+            t.treeCount = parseInt(remMap[seed.id]);
+            t.takenCount = parseInt(remMap[seed.id]);
+          }
+          if (!t.adopter || t.adopter === 'None') {
+            t.adopter = seed.adopter;
+            t.sponsorName = seed.sponsorName;
+            t.takenCount = seed.takenCount;
+          }
         }
-        if (!t.adopter || t.adopter === 'None') {
-          t.adopter = seed.adopter;
-          t.sponsorName = seed.sponsorName;
-          t.takenCount = seed.takenCount;
-        }
+      }
+    });
+
+    // Merge persistent claimed trees
+    claims.forEach(cl => {
+      if (!cl || !cl.id) return;
+      const idx = allTrees.findIndex(t => t && String(t.id) === String(cl.id));
+      if (idx !== -1) {
+        allTrees[idx] = { ...allTrees[idx], ...cl };
+      } else {
+        allTrees.unshift(cl);
       }
     });
   }
 
   let awaitingTrees = allTrees.filter(isTreeAwaitingCaretaker);
-
-  // Fallback safeguard: if 0 awaiting trees, force inject the seed awaiting trees
-  if (awaitingTrees.length === 0) {
-    SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
-      const idx = allTrees.findIndex(t => t && String(t.id) === String(seed.id));
-      if (idx !== -1) {
-        allTrees[idx] = { ...seed };
-      } else {
-        allTrees.unshift({ ...seed });
-      }
-    });
-    try {
-      localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
-    } catch (_) {}
-    awaitingTrees = allTrees.filter(isTreeAwaitingCaretaker);
-  }
 
   // 1. Calculate Aggregates & Species Breakdown
   let totalAvailableUnits = 0;
@@ -2401,9 +2483,24 @@ function renderZonePlotMatrix(treesList = null) {
   if (!Array.isArray(allTrees) || allTrees.length === 0) {
     allTrees = ensureAwaitingSeedTreesInCache();
   } else {
+    const claims = getPersistentClaimedTrees();
+    const remMap = getPersistentBatchRemaining();
     SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
+      const isClaimed = claims.some(c => c && String(c.id) === String(seed.id) && c.caretaker && !c.caretaker.toLowerCase().includes('awaiting'));
+      const isDepleted = remMap[seed.id] !== undefined && parseInt(remMap[seed.id]) <= 0;
       if (!allTrees.some(t => t && String(t.id) === String(seed.id))) {
-        allTrees.unshift({ ...seed });
+        if (!isClaimed && !isDepleted) {
+          allTrees.unshift({ ...seed });
+        }
+      }
+    });
+    claims.forEach(cl => {
+      if (!cl || !cl.id) return;
+      const idx = allTrees.findIndex(t => t && String(t.id) === String(cl.id));
+      if (idx !== -1) {
+        allTrees[idx] = { ...allTrees[idx], ...cl };
+      } else {
+        allTrees.unshift(cl);
       }
     });
   }
@@ -2784,7 +2881,9 @@ async function executeClaimTree(treeId) {
     tree.caretakerStatus = 'awaiting_claim';
     tree.approvalStatus = 'awaiting_claim';
 
-    const claimedId = `${tree.id}-${chosenQty}X`;
+    savePersistentBatchRemaining(tree.id, remainingCount);
+
+    const claimedId = `${tree.id}-${chosenQty}X-${Date.now().toString(36).slice(-4).toUpperCase()}`;
     claimedTargetRecord = {
       ...tree,
       id: claimedId,
@@ -2801,6 +2900,8 @@ async function executeClaimTree(treeId) {
     tree.takenCount = chosenQty;
     tree.claimedCount = chosenQty;
     claimedTargetRecord = tree;
+
+    savePersistentBatchRemaining(tree.id, 0);
   }
 
   // 1. Attach tree directly to the logged-in Caretaker's single unified Caretaker ID and lock in real location
@@ -2840,6 +2941,9 @@ async function executeClaimTree(treeId) {
     class: 'healthy',
     notes: `Batch of ${chosenQty} ${sp} ${isSap ? 'sapling(s)' : 'tree(s)'} claimed & GPS pinned by Caretaker ${ct.name} (Unified ID: ${ct.id}) at ${finalLat.toFixed(6)}° N, ${finalLng.toFixed(6)}° E (${finalSource}) in ${finalBarangay} (${finalPlot}). Sent formal stewardship approval notification to Adopter ${tree.adopter || tree.sponsorName || 'Community Adopter'}.`
   });
+
+  // Permanently store in persistent claims registry so page refresh NEVER reverts the claim
+  savePersistentClaimedTree(claimedTargetRecord);
 
   // Save updated trees array
   localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
@@ -2945,28 +3049,50 @@ async function executeClaimTree(treeId) {
     console.warn('Error updating adopter record link:', err);
   }
 
-  // 4. Remote Sync via ATAMAN_DB if available
-  if (window.ATAMAN_DB && typeof window.ATAMAN_DB.updateTree === 'function') {
-    window.ATAMAN_DB.updateTree(tree.id, {
-      caretaker: ct.name,
-      caretakerId: ct.id,
-      caretakerEmail: ct.email,
-      caretakerStatus: 'assigned',
-      lat: tree.lat,
-      lng: tree.lng,
-      barangay: tree.barangay,
-      municipality: tree.municipality,
-      province: tree.province,
-      plot: tree.plot,
-      plantingZone: tree.plantingZone,
-      location: tree.location,
-      locationSource: tree.locationSource,
-      state: tree.state,
-      claimedAt: tree.claimedAt,
-      lastCheck: tree.lastCheck,
-      nextMonitoring: tree.nextMonitoring,
-      history: tree.history
-    }).catch(() => {});
+  // 4. Remote Sync via ATAMAN_DB (Cloud Firestore)
+  if (window.ATAMAN_DB) {
+    try {
+      if (chosenQty < availableQty) {
+        // Parent batch remains awaiting with remainingCount
+        if (typeof window.ATAMAN_DB.updateTree === 'function') {
+          await window.ATAMAN_DB.updateTree(tree.id, {
+            treeCount: tree.treeCount,
+            takenCount: tree.takenCount,
+            claimedCount: 0,
+            caretaker: 'Awaiting Caretaker Claim',
+            caretakerId: '',
+            caretakerStatus: 'awaiting_claim',
+            approvalStatus: 'awaiting_claim'
+          });
+        }
+        // Claimed sub-batch is saved to trees collection
+        if (typeof window.ATAMAN_DB.addTree === 'function') {
+          await window.ATAMAN_DB.addTree(claimedTargetRecord);
+        }
+      } else {
+        // Full batch claim
+        if (typeof window.ATAMAN_DB.updateTree === 'function') {
+          await window.ATAMAN_DB.updateTree(claimedTargetRecord.id, claimedTargetRecord);
+        }
+      }
+
+      // Update Caretaker assigned trees in Firestore
+      if (typeof window.ATAMAN_DB.updateCaretaker === 'function') {
+        const rawCt = localStorage.getItem('ATAMAN_caretakers_cache');
+        const ctList = rawCt ? JSON.parse(rawCt) : [];
+        const targetCt = ctList.find(c => c && (c.id === ct.id || c.empId === ct.empId));
+        if (targetCt) {
+          await window.ATAMAN_DB.updateCaretaker(ct.id, {
+            assignedTrees: targetCt.assignedTrees || [],
+            assignedTreeIds: targetCt.assignedTreeIds || [],
+            assignedTreeCount: targetCt.assignedTreeCount || 0,
+            treesAssigned: targetCt.assignedTreeCount || 0
+          });
+        }
+      }
+    } catch (syncErr) {
+      console.warn('Remote sync to Firestore warning (local claim preserved):', syncErr);
+    }
   }
 
   // 5. Broadcast Sync Events for real-time reflection across tabs

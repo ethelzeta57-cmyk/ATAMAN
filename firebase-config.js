@@ -1307,7 +1307,51 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
     setLocalTrees(trees) {
       try {
-        const cleanList = Array.isArray(trees) ? trees : [];
+        let cleanList = Array.isArray(trees) ? [...trees] : [];
+        // Preserve locally claimed trees from persistent claims storage
+        try {
+          const rawClaims = localStorage.getItem('ATAMAN_claimed_trees_records');
+          if (rawClaims) {
+            const claims = JSON.parse(rawClaims);
+            if (Array.isArray(claims) && claims.length > 0) {
+              claims.forEach(cl => {
+                if (!cl || !cl.id) return;
+                const idx = cleanList.findIndex(t => t && String(t.id) === String(cl.id));
+                if (idx !== -1) {
+                  cleanList[idx] = { ...cleanList[idx], ...cl };
+                } else {
+                  cleanList.unshift(cl);
+                }
+              });
+            }
+          }
+        } catch (_) {}
+
+        // Apply remaining counts for split batches
+        try {
+          const rawRem = localStorage.getItem('ATAMAN_batch_remaining_counts');
+          if (rawRem) {
+            const remMap = JSON.parse(rawRem);
+            if (remMap && typeof remMap === 'object') {
+              Object.keys(remMap).forEach(batchId => {
+                const remQty = parseInt(remMap[batchId]);
+                const idx = cleanList.findIndex(t => t && String(t.id) === String(batchId));
+                if (idx !== -1) {
+                  if (remQty <= 0) {
+                    if (cleanList[idx].caretakerStatus === 'awaiting_claim' || cleanList[idx].approvalStatus === 'awaiting_claim') {
+                      cleanList[idx].caretakerStatus = 'assigned';
+                      cleanList[idx].approvalStatus = 'assigned';
+                    }
+                  } else {
+                    cleanList[idx].treeCount = remQty;
+                    cleanList[idx].takenCount = remQty;
+                  }
+                }
+              });
+            }
+          }
+        } catch (_) {}
+
         localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(cleanList));
         localStorage.setItem('saplink_trees_cache', JSON.stringify(cleanList));
         this._notify('trees', cleanList);
@@ -1606,37 +1650,48 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         createdAt: treeData.createdAt || new Date().toISOString()
       };
 
+      // Sanitize undefined fields for Firestore safety
+      const cleanRecord = {};
+      Object.keys(treeRecord).forEach(k => {
+        if (treeRecord[k] !== undefined) cleanRecord[k] = treeRecord[k];
+      });
+
       // 1. Update Local Cache immediately for snappy UI & notify
       const current = this.getLocalTrees() || [];
-      const updated = [treeRecord, ...current.filter(t => t.id !== docId)];
+      const updated = [cleanRecord, ...current.filter(t => t.id !== docId)];
       this.setLocalTrees(updated);
       this._notify('trees', updated);
 
       // 2. Save to Firestore if available
-      if (this.isFirestore) {
+      if (this.isFirestore && firestoreDb) {
         try {
-          await firestoreDb.collection('trees').doc(docId).set(treeRecord, { merge: true });
-          return { success: true, tree: treeRecord, source: 'firestore' };
+          await firestoreDb.collection('trees').doc(docId).set(cleanRecord, { merge: true });
+          return { success: true, tree: cleanRecord, source: 'firestore' };
         } catch (error) {
           console.warn("Firestore addTree error, saved to local cache:", error);
         }
       }
 
-      return { success: true, tree: treeRecord, source: 'local' };
+      return { success: true, tree: cleanRecord, source: 'local' };
     },
 
     // Update existing tree
     async updateTree(treeId, updates) {
+      const cleanUpdates = {};
+      Object.keys(updates || {}).forEach(k => {
+        if (updates[k] !== undefined) cleanUpdates[k] = updates[k];
+      });
+
       const current = this.getLocalTrees() || [];
-      const updated = current.map(t => t.id === treeId ? { ...t, ...updates, updatedAt: new Date().toISOString() } : t);
+      const updated = current.map(t => t.id === treeId ? { ...t, ...cleanUpdates, updatedAt: new Date().toISOString() } : t);
       this.setLocalTrees(updated);
       this._notify('trees', updated);
 
-      if (this.isFirestore) {
+      if (this.isFirestore && firestoreDb) {
         try {
           await firestoreDb.collection('trees').doc(treeId).set({
-            ...updates,
-            savedTimestamp: updates.savedTimestamp || Date.now(),
+            ...cleanUpdates,
+            savedTimestamp: cleanUpdates.savedTimestamp || Date.now(),
             updatedAt: new Date().toISOString()
           }, { merge: true });
           return { success: true, source: 'firestore' };
