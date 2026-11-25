@@ -1487,6 +1487,7 @@ function openAdoptTreeModal() {
         }
 
         try {
+          const addedFunding = selectedQty * ratePerTree;
           const speciesRadio = modal.querySelector('input[name="adoptSpecies"]:checked');
           const chosenSpeciesName = speciesRadio ? speciesRadio.value : (speciesOptions[0]?.name || 'Narra');
           const chosenTreeId = speciesRadio?.dataset?.treeId;
@@ -1650,8 +1651,6 @@ function openAdoptTreeModal() {
             const aid = String(a.id || a.uid || '').trim();
             return (userUid && aid === userUid) || (userEmail && em === userEmail) || (userName && nm === userName.toLowerCase().trim());
           });
-
-          const addedFunding = selectedQty * ratePerTree;
 
           if (adIdx >= 0) {
             const ex = adopters[adIdx];
