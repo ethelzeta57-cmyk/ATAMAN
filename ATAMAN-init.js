@@ -1089,51 +1089,76 @@
       const trees = getTreesCache();
       const currentEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
       const currentName = (localStorage.getItem('ATAMAN_user_name') || '').toLowerCase().trim();
-      const q = String(adopterNameOrEmail || currentName || currentEmail || 'Nikki Maga').toLowerCase().trim();
+      const sessionUser = JSON.parse(localStorage.getItem('ATAMAN_current_user') || localStorage.getItem('saplink_user') || '{}');
+      const currentUid = sessionUser.uid || sessionUser.id || '';
+      const currentUsername = (sessionUser.username || '').toLowerCase().trim();
+      const q = String(adopterNameOrEmail || currentName || currentEmail || '').toLowerCase().trim();
 
-      let adopter = adopters.find(a => {
-        if (!a) return false;
-        const an = (a.name || a.fullName || a.displayName || '').toLowerCase().trim();
-        const ae = (a.email || '').toLowerCase().trim();
-        const au = (a.username || '').toLowerCase().trim();
-        const aid = String(a.id || a.uid || '').toLowerCase().trim();
-        return (q && (an === q || ae === q || au === q || aid === q)) ||
-          (currentEmail && ae === currentEmail) ||
-          (currentName && an === currentName);
-      });
-      if (!adopter && adopters.length > 0) adopter = adopters[0];
+      let adopter = null;
+      if (Array.isArray(adopters) && adopters.length > 0) {
+        adopter = adopters.find(a => {
+          if (!a) return false;
+          const an = (a.name || a.fullName || a.displayName || '').toLowerCase().trim();
+          const ae = (a.email || '').toLowerCase().trim();
+          const au = (a.username || '').toLowerCase().trim();
+          const aid = String(a.id || a.uid || '').toLowerCase().trim();
+          return (q && (an === q || ae === q || au === q || aid === q)) ||
+            (currentUid && aid === String(currentUid).toLowerCase().trim()) ||
+            (currentEmail && ae === currentEmail) ||
+            (currentUsername && au === currentUsername) ||
+            (currentName && an === currentName);
+        });
+      }
 
-      const adopterName = adopter ? (adopter.name || adopter.fullName || adopter.displayName || localStorage.getItem('ATAMAN_user_name') || 'Nikki Maga') : (localStorage.getItem('ATAMAN_user_name') || 'Nikki Maga');
+      const adopterName = adopter ? (adopter.name || adopter.fullName || adopter.displayName || currentName || 'Adopter') : (currentName || 'Adopter');
       const adLower = adopterName.toLowerCase().trim();
+      const adopterTreesList = (adopter && Array.isArray(adopter.treesList)) ? adopter.treesList : [];
+      const adopterTreeIds = adopterTreesList.map(t => String(typeof t === 'object' ? (t.id || '') : t).trim());
 
-      // Trees linked to this adopter in the tree registry
+      // Strict trees linked to this adopter in the tree registry
+      const unassignedList = ['', 'none', 'unassigned', 'unassigned adopter', 'available', 'available for adoption', 'awaiting adopter', 'awaiting', 'awaiting caretaker claim', 'community adopter', 'community', 'admin', 'system'];
+      const genericNames = ['', 'adopter', 'tree adopter', 'adopter user', 'guest', 'user', 'none', 'community adopter', 'unassigned adopter'];
+
       const adopterTreeBatches = trees.filter(t => {
-        const sp = String(t.adopter || t.sponsorName || t.adopterName || '').toLowerCase().trim();
-        const tAdId = String(t.adopterId || '').trim();
-        const curId = String(adopter?.id || adopter?.uid || '').trim();
+        if (!t) return false;
+        const tId = String(t.id || '').trim();
+        if (adopterTreeIds.length > 0 && adopterTreeIds.includes(tId)) return true;
+
+        const curId = String(adopter?.id || adopter?.uid || currentUid || '').trim();
+        const tAdId = String(t.adopterId || t.adopterUid || t.sponsorId || '').trim();
         if (curId && tAdId && curId === tAdId) return true;
-        return (adLower && (sp === adLower || (adLower.length > 2 && sp.includes(adLower)))) ||
-          (adLower.includes('nikki') && sp.includes('nikki'));
+
+        const curEmail = String(adopter?.email || currentEmail || '').toLowerCase().trim();
+        const tEmail = String(t.adopterEmail || t.sponsorEmail || '').toLowerCase().trim();
+        if (curEmail && tEmail && curEmail === tEmail) return true;
+
+        const sp = String(t.adopter || t.sponsorName || t.adopterName || '').toLowerCase().trim();
+        if (unassignedList.includes(sp)) return false;
+
+        if (adLower && !genericNames.includes(adLower) && sp === adLower) return true;
+
+        return false;
       });
 
       const adoptedTreesFromRegistry = adopterTreeBatches.reduce((sum, t) => {
         return sum + Math.max(1, parseInt(t.takenCount || t.treeCount || t.count) || 1);
       }, 0);
 
-      // Total funded trees at 50 PHP per tree
+      // Total funded trees at 50 PHP per tree (Zero default for new adopters)
       const rawFunding = adopter ? (parseFloat(adopter.funding || adopter.fundingPaid) || 0) : 0;
       const fundedFromPhp = Math.floor(rawFunding / RATE_PER_TREE);
       const basePoolTrees = Math.max(
         adoptedTreesFromRegistry,
         parseInt(adopter?.fundedPoolTrees || adopter?.treesCount) || 0,
         fundedFromPhp,
-        10
+        0
       );
       const totalFundingPhp = Math.max(rawFunding, basePoolTrees * RATE_PER_TREE);
 
       // Trees assigned to a Caretaker are automatically deducted from the Adopter's available funded tree pool
       const assignedToCaretakerTrees = adopterTreeBatches.reduce((sum, t) => {
-        const hasCaretaker = Boolean(t.caretaker && t.caretaker !== 'Unassigned' && t.caretaker !== 'None');
+        const ct = String(t.caretaker || '').trim();
+        const hasCaretaker = Boolean(ct && ct !== 'Unassigned' && ct !== 'None' && !ct.toLowerCase().includes('awaiting'));
         if (!hasCaretaker) return sum;
         return sum + Math.max(1, parseInt(t.takenCount || t.treeCount || t.count) || 1);
       }, 0);
@@ -1141,20 +1166,20 @@
       const remainingUnassignedPool = Math.max(0, basePoolTrees - assignedToCaretakerTrees);
       const caretakerNames = Array.from(new Set(
         adopterTreeBatches
-          .map(t => t.caretaker)
-          .filter(c => c && c !== 'Unassigned' && c !== 'None')
+          .map(t => String(t.caretaker || '').trim())
+          .filter(c => c && c !== 'Unassigned' && c !== 'None' && !c.toLowerCase().includes('awaiting'))
       ));
 
       return {
-        adopterId: adopter?.id || 'ADP-101',
+        adopterId: adopter?.id || currentUid || 'ADP-NEW',
         adopterName: adopterName,
-        adopterEmail: adopter?.email || 'nikkimaga24@gmail.com',
+        adopterEmail: adopter?.email || currentEmail || '',
         ratePerTreePhp: RATE_PER_TREE,
         totalFundingPhp: totalFundingPhp,
         fundedTreePoolTotal: basePoolTrees,
         assignedToCaretakerTrees: assignedToCaretakerTrees,
         remainingUnassignedPool: remainingUnassignedPool,
-        caretakersAssigned: caretakerNames.length > 0 ? caretakerNames : ['Dodong Zeta'],
+        caretakersAssigned: caretakerNames,
         batches: adopterTreeBatches
       };
     }
@@ -2316,14 +2341,12 @@
           const assTrees = document.getElementById('adPoolAssignedTrees');
           if (assTrees) assTrees.textContent = `-${adPool.assignedToCaretakerTrees} Trees`;
           const ctSub = document.getElementById('adPoolCaretakerSub');
-          if (ctSub) ctSub.textContent = `Nurtured by ${adPool.caretakersAssigned.join(', ')}`;
+          if (ctSub) ctSub.textContent = adPool.caretakersAssigned.length > 0 ? ('Nurtured by ' + adPool.caretakersAssigned.join(', ')) : 'No trees assigned yet';
           const remTrees = document.getElementById('adPoolRemainingTrees');
           if (remTrees) remTrees.textContent = `${adPool.remainingUnassignedPool} Trees`;
           const remSub = document.getElementById('adPoolRemainingSub');
           if (remSub) {
-            remSub.textContent = adPool.remainingUnassignedPool > 0
-              ? `${adPool.remainingUnassignedPool} trees ready for caretaker assignment`
-              : 'All funded trees assigned to Caretaker';
+            remSub.textContent = adPool.fundedTreePoolTotal === 0 ? 'Adopt a tree to begin funding pool' : (adPool.remainingUnassignedPool > 0 ? (adPool.remainingUnassignedPool + ' trees ready for caretaker assignment') : 'All funded trees assigned to Caretaker');
           }
         }
 

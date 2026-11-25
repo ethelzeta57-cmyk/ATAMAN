@@ -392,6 +392,44 @@ function applyAdopterModeUI() {
   if (btnOpenAddMaint) btnOpenAddMaint.style.display = 'none';
 }
 
+function isTreeAdoptedByCurrentUser(tree, userUid, userEmail, userName, userUsername, myAdopter) {
+  if (!tree) return false;
+  const tId = String(tree.id || '').trim();
+  if (myAdopter && Array.isArray(myAdopter.treesList) && myAdopter.treesList.length > 0) {
+    const inList = myAdopter.treesList.some(item => {
+      const itemId = typeof item === 'object' ? String(item?.id || '') : String(item);
+      return itemId && itemId === tId;
+    });
+    if (inList) return true;
+  }
+  const tAdId = String(tree.adopterId || tree.adopterUid || tree.sponsorId || '').trim();
+  const adopterUid = String(myAdopter?.id || myAdopter?.uid || userUid || '').trim();
+  if (adopterUid && tAdId && tAdId === adopterUid) return true;
+
+  const tAdEmail = String(tree.adopterEmail || tree.sponsorEmail || '').toLowerCase().trim();
+  const cleanUserEmail = String(userEmail || myAdopter?.email || '').toLowerCase().trim();
+  if (cleanUserEmail && tAdEmail && tAdEmail === cleanUserEmail) return true;
+
+  const tAdUsername = String(tree.adopterUsername || tree.sponsorUsername || '').toLowerCase().trim();
+  const cleanUsername = String(userUsername || myAdopter?.username || '').toLowerCase().trim();
+  if (cleanUsername && tAdUsername && tAdUsername === cleanUsername) return true;
+
+  const rawAdName = String(tree.adopter || tree.sponsorName || tree.adopterName || '').toLowerCase().trim();
+  const unassignedPlaceholders = [
+    '', 'none', 'unassigned', 'unassigned adopter', 'available',
+    'available for adoption', 'awaiting adopter', 'awaiting',
+    'awaiting caretaker claim', 'community adopter', 'community', 'admin', 'system'
+  ];
+  if (!rawAdName || unassignedPlaceholders.includes(rawAdName)) return false;
+
+  const genericUserNames = ['', 'adopter', 'tree adopter', 'adopter user', 'guest', 'user', 'none', 'community adopter', 'unassigned adopter'];
+  const cleanAdopterName = String(userName || myAdopter?.name || myAdopter?.contactPerson || '').toLowerCase().trim();
+  if (cleanAdopterName && !genericUserNames.includes(cleanAdopterName)) {
+    if (rawAdName === cleanAdopterName) return true;
+  }
+  return false;
+}
+
 function getAdopterUserTrees(allTreesList = null) {
   if (!isCurrentUserAdopter()) return null;
 
@@ -450,29 +488,29 @@ function getAdopterUserTrees(allTreesList = null) {
     }
   }
 
+  const sessionUser = JSON.parse(localStorage.getItem('ATAMAN_current_user') || localStorage.getItem('saplink_user') || '{}');
+  const userUid = sessionUser.uid || sessionUser.id || '';
+  const userUsername = (sessionUser.username || '').toLowerCase().trim();
+
   let myAdopter = adopters.find(a => {
     const matchEmail = userEmail && a.email && a.email.toLowerCase().trim() === userEmail;
     const matchName = userName && a.name && a.name.toLowerCase().trim() === userName.toLowerCase();
     const matchContact = userName && a.contactPerson && a.contactPerson.toLowerCase().trim() === userName.toLowerCase();
-    return matchEmail || matchName || matchContact;
+    const matchUsername = userUsername && a.username && a.username.toLowerCase().trim() === userUsername;
+    const matchId = userUid && (String(a.id || a.uid) === String(userUid));
+    return matchEmail || matchName || matchContact || matchUsername || matchId;
   });
-  if (!myAdopter && adopters.length === 1) {
-    myAdopter = adopters[0];
-  }
+  // Zero Ghost Data: never assign fallback adopters[0]!
 
   const adopterTreesList = (myAdopter && Array.isArray(myAdopter.treesList)) ? myAdopter.treesList : [];
-  const myTreeIds = adopterTreesList.map(t => String(t.id));
+  const myTreeIds = adopterTreesList.map(t => String(typeof t === 'object' ? (t.id || '') : t).trim());
 
   const matched = [];
   if (Array.isArray(treesPool)) {
     treesPool.forEach(t => {
-      const matchId = myTreeIds.includes(String(t.id));
-      const searchNames = [userName, myAdopter?.name, myAdopter?.contactPerson].filter(Boolean).map(s => s.toLowerCase().trim());
-      const spNameStr = (t.sponsorName || '').toLowerCase();
-      const adNameStr = (t.adopter || '').toLowerCase();
-      const matchAdopter = searchNames.some(n => (spNameStr && spNameStr.includes(n)) || (adNameStr && adNameStr.includes(n)));
+      const matchTree = isTreeAdoptedByCurrentUser(t, userUid, userEmail, userName, userUsername, myAdopter);
 
-      if (matchId || matchAdopter) {
+      if (matchTree) {
         const entry = adopterTreesList.find(item => String(item.id) === String(t.id));
         const adoptedCount = entry
           ? Math.max(1, parseInt(entry.treeCount) || 1)

@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.2.95-remove-address-from-adopter-registration';
+const CACHE_NAME = 'ataman-pwa-v2.2.97-fix-new-adopter-zero-ghost-trees';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [
