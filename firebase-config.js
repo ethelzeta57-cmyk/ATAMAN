@@ -1565,27 +1565,6 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
           console.warn("Could not attach Firestore onTreesChange listener:", subErr);
         }
       }
-                },
-                error => {
-                  console.warn('Firestore onTreesChange snapshot notice:', error?.message || error);
-                  if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
-                }
-              );
-              if (isUnsubscribed && typeof unsub === 'function') {
-                unsub();
-              } else {
-                unsubscribeSnapshot = unsub;
-              }
-            } catch (err) {
-              console.warn('Firestore onTreesChange setup notice:', err?.message || err);
-              if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
-            }
-          })
-          .catch(pErr => {
-            console.warn('Firestore onTreesChange promise notice:', pErr?.message || pErr);
-            if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
-          });
-      }
 
       return () => {
         isUnsubscribed = true;
