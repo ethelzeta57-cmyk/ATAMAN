@@ -508,10 +508,59 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
     }
   }
 
-  async function resolveUserRole(email, uid) {
-    const normEmail = (email || '').toLowerCase().trim();
+    // Universal User Identifier Matcher (Email, Username, Full Name, EmpId)
+  function matchesUserRecord(u, query) {
+    if (!u || !query) return false;
+    const q = String(query).toLowerCase().trim();
+    if (!q) return false;
+    const qClean = q.replace(/[^a-z0-9]/g, '');
 
-    // 1. Try Cloud Firestore users collection
+    const email = (u.email || '').toLowerCase().trim();
+    const emailPrefix = email.split('@')[0];
+    const username = (u.username || '').toLowerCase().trim();
+    const empId = (u.empId || '').toLowerCase().trim();
+    const name = (u.name || u.displayName || u.fullName || u.contactPerson || '').toLowerCase().trim();
+    const nameClean = name.replace(/[^a-z0-9]/g, '');
+
+    if (q.includes('@')) {
+      return email === q;
+    }
+
+    return (
+      username === q ||
+      emailPrefix === q ||
+      empId === q ||
+      name === q ||
+      (qClean && username.replace(/[^a-z0-9]/g, '') === qClean) ||
+      (qClean && emailPrefix.replace(/[^a-z0-9]/g, '') === qClean) ||
+      (qClean && nameClean === qClean) ||
+      (qClean.length >= 4 && (nameClean.includes(qClean) || qClean.includes(nameClean)))
+    );
+  }
+
+  async function resolveUserRole(emailOrQuery, uid) {
+    const rawQuery = (emailOrQuery || '').trim();
+    const normEmail = rawQuery.toLowerCase();
+
+    // 1. Check local adopters cache FIRST (Immediate match for adopters like Marina Duque)
+    try {
+      const ads = JSON.parse(localStorage.getItem('ATAMAN_adopters_cache') || '[]');
+      if (Array.isArray(ads)) {
+        const found = ads.find(a => (uid && a.id === uid) || matchesUserRecord(a, rawQuery));
+        if (found) return 'adopter';
+      }
+    } catch (_) {}
+
+    // 2. Check local caretakers cache
+    try {
+      const cts = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]');
+      if (Array.isArray(cts)) {
+        const found = cts.find(c => (uid && (c.id === uid || c.userId === uid)) || matchesUserRecord(c, rawQuery));
+        if (found) return 'caretaker';
+      }
+    } catch (_) {}
+
+    // 3. Try Cloud Firestore users collection
     if (firestoreDb && isFirestoreReady) {
       try {
         if (uid) {
@@ -520,14 +569,31 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
             return ATAMAN_AUTH.normalizeRole(docSnap.data().role);
           }
         }
-        if (normEmail) {
+        if (rawQuery) {
+          // Direct doc by email or username
           const emailSnap = await firestoreDb.collection('users').doc(normEmail).get();
           if (emailSnap.exists && emailSnap.data() && emailSnap.data().role) {
             return ATAMAN_AUTH.normalizeRole(emailSnap.data().role);
           }
+          if (!normEmail.includes('@')) {
+            const userDocSnap = await firestoreDb.collection('users').doc(rawQuery).get();
+            if (userDocSnap.exists && userDocSnap.data() && userDocSnap.data().role) {
+              return ATAMAN_AUTH.normalizeRole(userDocSnap.data().role);
+            }
+          }
           const qSnap = await firestoreDb.collection('users').where('email', '==', normEmail).limit(1).get();
           if (!qSnap.empty) {
             const doc = qSnap.docs[0].data();
+            if (doc && doc.role) return ATAMAN_AUTH.normalizeRole(doc.role);
+          }
+          const uSnap = await firestoreDb.collection('users').where('username', '==', normEmail).limit(1).get();
+          if (!uSnap.empty) {
+            const doc = uSnap.docs[0].data();
+            if (doc && doc.role) return ATAMAN_AUTH.normalizeRole(doc.role);
+          }
+          const nameSnap = await firestoreDb.collection('users').where('displayName', '==', rawQuery).limit(1).get();
+          if (!nameSnap.empty) {
+            const doc = nameSnap.docs[0].data();
             if (doc && doc.role) return ATAMAN_AUTH.normalizeRole(doc.role);
           }
         }
@@ -536,40 +602,31 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       }
     }
 
-    // 2. Try persistent local registered users store
+    // 4. Try persistent local registered users store
     const regUsers = getRegisteredUsersList();
-    const localMatch = regUsers.find(u => (u.email && u.email.toLowerCase() === normEmail) || (uid && u.uid === uid));
+    const localMatch = regUsers.find(u => (uid && (u.uid === uid || u.id === uid)) || matchesUserRecord(u, rawQuery));
     if (localMatch && localMatch.role) {
       return ATAMAN_AUTH.normalizeRole(localMatch.role);
     }
 
-    // 3. Try ATAMAN_users_cache
+    // 5. Try ATAMAN_users_cache
     try {
       const cachedUsers = JSON.parse(localStorage.getItem('ATAMAN_users_cache') || '[]');
-      const cMatch = cachedUsers.find(u => u.email && u.email.toLowerCase() === normEmail);
-      if (cMatch && cMatch.role) return ATAMAN_AUTH.normalizeRole(cMatch.role);
-    } catch (e) {}
+      if (Array.isArray(cachedUsers)) {
+        const cMatch = cachedUsers.find(u => (uid && (u.id === uid || u.uid === uid)) || matchesUserRecord(u, rawQuery));
+        if (cMatch && cMatch.role) return ATAMAN_AUTH.normalizeRole(cMatch.role);
+      }
+    } catch (_) {}
 
-    // 4. Try caretakers cache
-    try {
-      const cts = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]');
-      if (cts.some(c => (c.email && c.email.toLowerCase() === normEmail))) return 'caretaker';
-    } catch (e) {}
-
-    // 5. Try adopters cache
-    try {
-      const ads = JSON.parse(localStorage.getItem('ATAMAN_adopters_cache') || '[]');
-      if (ads.some(a => (a.email && a.email.toLowerCase() === normEmail))) return 'adopter';
-    } catch (e) {}
-
-    // 6. Try demo users
+    // 6. Try demo users (Admin is strictly explicit)
     for (const [r, d] of Object.entries(DEMO_USERS)) {
       if (d.email && d.email.toLowerCase() === normEmail) {
         return ATAMAN_AUTH.normalizeRole(r);
       }
     }
 
-    return null;
+    // Default to 'adopter' if user exists anywhere without explicit role — NEVER default to admin
+    return 'adopter';
   }
 
   /* ============================================================
@@ -628,61 +685,68 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       let displayName = '';
       let isFirebaseAuth = false;
 
-      // ── Step 0: Search user across local stores by email, username, or empId ──
+      // ── Step 0: Search user across local stores by email, username, full name, or empId ──
       const regUsers = getRegisteredUsersList();
-      let localMatch = regUsers.find(u => {
-        const uEmail = (u.email || '').toLowerCase().trim();
-        const uUser = (u.username || '').toLowerCase().trim();
-        const uEmp = (u.empId || '').toLowerCase().trim();
-        if (isEmail) return uEmail === inputLower;
-        return uUser === inputLower || uEmail.split('@')[0] === inputLower || uEmp === inputLower;
-      });
+      let localMatch = regUsers.find(u => matchesUserRecord(u, rawInput));
 
-      // Check caretakers cache if no match yet
-      if (!localMatch) {
-        try {
-          const cts = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]');
-          localMatch = cts.find(c => {
-            const cEmail = (c.email || '').toLowerCase().trim();
-            const cUser = (c.username || '').toLowerCase().trim();
-            if (isEmail) return cEmail === inputLower;
-            return cUser === inputLower || cEmail.split('@')[0] === inputLower;
-          });
-          if (localMatch && !localMatch.role) localMatch.role = 'caretaker';
-        } catch (_) {}
-      }
-
-      // Check adopters cache if no match yet
+      // Check adopters cache (Immediate priority for community adopters)
       if (!localMatch) {
         try {
           const ads = JSON.parse(localStorage.getItem('ATAMAN_adopters_cache') || '[]');
-          localMatch = ads.find(a => {
-            const aEmail = (a.email || '').toLowerCase().trim();
-            const aUser = (a.username || '').toLowerCase().trim();
-            if (isEmail) return aEmail === inputLower;
-            return aUser === inputLower || aEmail.split('@')[0] === inputLower;
-          });
-          if (localMatch && !localMatch.role) localMatch.role = 'adopter';
+          localMatch = ads.find(a => matchesUserRecord(a, rawInput));
+          if (localMatch) {
+            localMatch.role = 'adopter';
+            detectedRole = 'adopter';
+          }
+        } catch (_) {}
+      }
+
+      // Check caretakers cache
+      if (!localMatch) {
+        try {
+          const cts = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]');
+          localMatch = cts.find(c => matchesUserRecord(c, rawInput));
+          if (localMatch) {
+            localMatch.role = 'caretaker';
+            detectedRole = 'caretaker';
+          }
+        } catch (_) {}
+      }
+
+      // Check ATAMAN_users_cache
+      if (!localMatch) {
+        try {
+          const uCache = JSON.parse(localStorage.getItem('ATAMAN_users_cache') || '[]');
+          localMatch = uCache.find(u => matchesUserRecord(u, rawInput));
+          if (localMatch && localMatch.role) {
+            detectedRole = localMatch.role;
+          }
         } catch (_) {}
       }
 
       // Check demo accounts if no match yet
       if (!localMatch) {
-        const demoEntry = Object.values(DEMO_USERS).find(d => {
-          const dEmail = (d.email || '').toLowerCase().trim();
-          if (isEmail) return dEmail === inputLower;
-          return dEmail.split('@')[0] === inputLower || (d.role && d.role.toLowerCase() === inputLower);
-        });
+        const demoEntry = Object.values(DEMO_USERS).find(d => matchesUserRecord(d, rawInput));
         if (demoEntry) localMatch = demoEntry;
       }
 
-      // Check Firestore by username if not found yet
-      if (!localMatch && !isEmail && this.isFirestore && firestoreDb) {
+      // Check Firestore by username or displayName if not found yet
+      if (!localMatch && this.isFirestore && firestoreDb) {
         try {
-          const snap = await firestoreDb.collection('users').where('username', '==', inputLower).get();
+          // 1. By username
+          let snap = await firestoreDb.collection('users').where('username', '==', inputLower).limit(1).get();
+          if (snap.empty) {
+            // 2. By displayName
+            snap = await firestoreDb.collection('users').where('displayName', '==', rawInput).limit(1).get();
+          }
+          if (snap.empty) {
+            // 3. By email
+            snap = await firestoreDb.collection('users').where('email', '==', inputLower).limit(1).get();
+          }
           if (!snap.empty) {
             const doc = snap.docs[0];
             localMatch = { uid: doc.id, id: doc.id, ...doc.data() };
+            if (localMatch.role) detectedRole = localMatch.role;
           }
         } catch (_) {}
       }
@@ -768,11 +832,14 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
       // 3. Resolve saved role from Cloud Firestore / database
       if (!detectedRole) {
-        detectedRole = await resolveUserRole(normEmail, authenticatedUser.uid);
+        detectedRole = await resolveUserRole(normEmail || rawInput, authenticatedUser?.uid);
       }
-      if (!detectedRole && fallbackRole) {
+      // ONLY allow fallback to admin if the input is explicitly an admin credential
+      const isAdminInput = inputLower.includes('admin') || normEmail.includes('admin');
+      if (!detectedRole && fallbackRole && (fallbackRole !== 'admin' || isAdminInput)) {
         detectedRole = fallbackRole;
       }
+      // Safety guarantee: If role is still undefined or ambiguous, ALWAYS default to 'adopter', NEVER 'admin'
       const validatedRole = this.normalizeRole(detectedRole || 'adopter');
 
       if (!displayName) {
@@ -1160,10 +1227,21 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         if (adminPages.includes(filename) || adminPages.includes(rawFilename)) {
           const rawRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase();
           const isLoggedIn = localStorage.getItem('ATAMAN_logged_in') === 'true';
-          const isAdmin = rawRole === 'admin' || rawRole === 'administrator' || rawRole.includes('admin');
+          const isAdmin = rawRole === 'admin' || rawRole === 'administrator';
 
-          if (!isLoggedIn || !isAdmin) {
-            console.warn(`[ATAMAN RBAC] Unauthorized admin access to "${rawFilename}". Redirecting to login.html`);
+          if (!isLoggedIn) {
+            window.location.replace('login.html?redirect=' + encodeURIComponent(filename));
+            return;
+          }
+          if (!isAdmin) {
+            if (rawRole === 'adopter' || rawRole.includes('adopt')) {
+              window.location.replace('adopter-dashboard.html');
+              return;
+            }
+            if (rawRole === 'caretaker' || rawRole.includes('care')) {
+              window.location.replace('caretaker-dashboard.html');
+              return;
+            }
             window.location.replace('login.html?redirect=' + encodeURIComponent(filename));
             return;
           }
@@ -1281,8 +1359,8 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         c.assignedTrees = typeof c.assignedTrees === 'number' ? c.assignedTrees : (parseInt(c.assignedTreeCount || c.treesAssigned) || 0);
 
         const normEmp = (c.empId || '').toLowerCase().trim();
-        const normEmail = (c.email || '').toLowerCase().trim();
-        const normName = (c.name || '').toLowerCase().trim();
+        const cEmail = (c.email || normEmail || '').toLowerCase().trim();
+        const cName = (c.name || normName || '').toLowerCase().trim();
         const normUid = (c.userId || c.uid || '').toLowerCase().trim();
 
         const existingIdx = merged.findIndex(ex => {

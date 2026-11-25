@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Mode & State
   let currentMode = 'signin'; // 'signin' or 'signup'
-  let currentRole = 'admin';  // 'admin', 'caretaker', 'adopter'
+  let currentRole = 'adopter';  // 'admin', 'caretaker', 'adopter'
 
   // Role Metadata
   const roleData = {
@@ -283,20 +283,31 @@ document.addEventListener('DOMContentLoaded', () => {
         setButtonLoading(true, 'Signing in...');
 
         try {
-          let targetUrl = 'dashboard.html';
-          let roleName = 'User';
+          let targetUrl = 'adopter-dashboard.html';
+          let roleName = 'Adopter';
 
           if (authAPI) {
-            const result = await authAPI.signIn(email, password, currentRole);
-            const userRole = result.role || (authAPI.getCurrentUser() && authAPI.getCurrentUser().role) || 'admin';
+            // Clear stale admin session before signing in new user
+            try {
+              const prevRole = localStorage.getItem('ATAMAN_user_role');
+              if (prevRole === 'admin' && !email.toLowerCase().includes('admin')) {
+                localStorage.removeItem('ATAMAN_user_role');
+                localStorage.removeItem('ATAMAN_logged_in');
+                localStorage.removeItem('ATAMAN_user_name');
+                localStorage.removeItem('ATAMAN_user_email');
+              }
+            } catch (_) {}
+
+            const result = await authAPI.signIn(email, password);
+            const userRole = result.role || (authAPI.getCurrentUser() && authAPI.getCurrentUser().role) || 'adopter';
             targetUrl = result.dashboardUrl || getDashboardUrl(userRole);
-            const normRole = (userRole || '').toLowerCase();
-            roleName = (roleData[normRole] && roleData[normRole].name) || (normRole.charAt(0).toUpperCase() + normRole.slice(1));
+            const normRole = (userRole || 'adopter').toLowerCase();
+            roleName = (roleData[normRole] && roleData[normRole].name) || 'Adopter';
           }
 
           setTimeout(() => {
             window.location.href = targetUrl;
-          }, 500);
+          }, 350);
 
         } catch (error) {
           console.error('Sign In Error:', error);

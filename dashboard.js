@@ -6,6 +6,21 @@
 
 'use strict';
 
+// Proactive RBAC Guard: Immediately redirect Adopter and Caretaker users to their dedicated portals
+(function () {
+  try {
+    const rawRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase().trim();
+    if (rawRole === 'adopter' || rawRole.includes('adopt')) {
+      window.location.replace('adopter-dashboard.html');
+      return;
+    }
+    if (rawRole === 'caretaker' || rawRole.includes('care')) {
+      window.location.replace('caretaker-dashboard.html');
+      return;
+    }
+  } catch (_) {}
+})();
+
 /* ─── Global State ─── */
 let healthDonutChart = null;
 let leafletMap = null;
