@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.02-scrollable-claim-tree-modal';
+const CACHE_NAME = 'ataman-pwa-v2.3.03-mobile-claim-tree-button-visible';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [

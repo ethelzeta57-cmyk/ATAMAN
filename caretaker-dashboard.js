@@ -2127,6 +2127,7 @@ function initClaimTreeWorkflow() {
 
   function closeModal() {
     if (modal) modal.classList.add('hide');
+    document.body.style.overflow = '';
     pendingClaimTreeId = null;
   }
 
@@ -2265,6 +2266,10 @@ function openClaimConfirmModal(treeId) {
   updateGpsStatus('idle', isMob
     ? '📱 Mobile Device Ready: Turn on your phone Location/GPS and tap "Capture My Live Phone GPS" above.'
     : '💻 Desktop/Tablet Ready: Click "Detect Live Geolocation" or adjust coordinates manually.');
+
+  document.body.style.overflow = 'hidden';
+  const modalBody = modal.querySelector('.modal-body');
+  if (modalBody) modalBody.scrollTop = 0;
 
   modal.classList.remove('hide');
 }
