@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.06-remove-assigned-project';
+const CACHE_NAME = 'ataman-pwa-v2.3.07-fix-create-user-handler';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [
