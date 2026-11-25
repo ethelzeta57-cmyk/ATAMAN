@@ -1261,9 +1261,9 @@
   </div>
 
   <!-- ══════════════════ CLAIM / TAKE ADOPTER TREE CONFIRMATION MODAL ══════════════════ -->
-  <div class="modal-backdrop hide" id="claimTreeConfirmModal">
-    <div class="custom-modal" role="dialog" aria-modal="true" style="max-width:560px;">
-      <div class="modal-hdr" style="background:linear-gradient(135deg, #0c381e 0%, #166534 100%); color:#ffffff;">
+  <div class="modal-backdrop hide" id="claimTreeConfirmModal" style="overflow-y:auto; -webkit-overflow-scrolling:touch;">
+    <div class="custom-modal" role="dialog" aria-modal="true" style="max-width:560px; max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); display:flex; flex-direction:column; overflow:hidden;">
+      <div class="modal-hdr" style="background:linear-gradient(135deg, #0c381e 0%, #166534 100%); color:#ffffff; flex-shrink:0;">
         <div class="modal-hdr-left">
           <div class="modal-icon-badge" style="background:rgba(255,255,255,0.18); color:#86efac;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
@@ -1279,7 +1279,7 @@
         <button class="modal-close-btn" id="closeClaimModalBtn" type="button" aria-label="Close" style="color:#ffffff;">✕</button>
       </div>
 
-      <div class="modal-body" style="padding:22px;">
+      <div class="modal-body" style="padding:22px; overflow-y:auto; flex:1 1 auto; -webkit-overflow-scrolling:touch;">
         <!-- Summary Box for Selected Tree -->
         <div style="background:#fbfbee; border:1.5px solid #dcfce7; border-radius:14px; padding:16px; margin-bottom:18px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
@@ -1447,9 +1447,9 @@
         </div>
       </div>
 
-      <div class="modal-footer-actions" style="padding:16px 22px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
+      <div class="modal-footer-actions" style="padding:16px 22px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px; flex-shrink:0; position:sticky; bottom:0; z-index:10; box-shadow:0 -4px 12px rgba(0,0,0,0.06);">
         <button type="button" class="btn-cancel" id="cancelClaimModalBtn">Cancel</button>
-        <button type="button" class="btn-submit-green" id="confirmTakeTreeBtn" style="padding:10px 22px; font-size:0.88rem; font-weight:800; background:linear-gradient(135deg, #166534 0%, #15803d 100%);">
+        <button type="button" class="btn-submit-green" id="confirmTakeTreeBtn" style="padding:10px 22px; font-size:0.88rem; font-weight:800; background:linear-gradient(135deg, #166534 0%, #15803d 100%); cursor:pointer;">
           🤝 Confirm &amp; Take Tree
         </button>
       </div>
