@@ -1478,7 +1478,6 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
     // Get all trees (from Firestore or fallback cache)
     async getTrees() {
-      await Promise.resolve(firestoreCleanPromise).catch(() => null);
       if (this.isFirestore && firestoreDb) {
         try {
           const snapshot = await firestoreDb.collection('trees').get().catch(() => null);
@@ -1494,8 +1493,6 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
               // Remote collection is unpopulated; fallback to local trees & sync up
               const local = this.getLocalTrees();
               if (local && local.length > 0) {
-                // Auto-seed disabled for clean production
-
                 return { data: local, source: 'local' };
               }
               return { data: [], source: 'firestore-empty' };
@@ -1532,37 +1529,42 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
       // 3. Connect Cloud Firestore real-time listener if ready & on http/https
       if (this.isFirestore && firestoreDb && window.location.protocol.startsWith('http')) {
-        Promise.resolve(firestoreCleanPromise)
-          .catch(() => null)
-          .then(() => {
-            if (isUnsubscribed) return;
-            try {
-              if (!firestoreDb || typeof firestoreDb.collection !== 'function') return;
-              const unsub = firestoreDb.collection('trees').onSnapshot(
-                snapshot => {
-                  if (isUnsubscribed) return;
-                  try {
-                    const trees = [];
-                    snapshot.forEach(doc => {
-                      trees.push({ id: doc.id, ...doc.data() });
-                    });
-                    if (trees.length > 0) {
-                      this.setLocalTrees(trees);
-                      if (typeof callback === 'function') callback(trees, 'firestore');
+        try {
+          if (typeof firestoreDb.collection === 'function') {
+            const unsub = firestoreDb.collection('trees').onSnapshot(
+              snapshot => {
+                if (isUnsubscribed) return;
+                try {
+                  const trees = [];
+                  snapshot.forEach(doc => {
+                    trees.push({ id: doc.id, ...doc.data() });
+                  });
+                  if (trees.length > 0) {
+                    this.setLocalTrees(trees);
+                    if (typeof callback === 'function') callback(trees, 'firestore');
+                  } else {
+                    const local = this.getLocalTrees();
+                    if (local && local.length > 0) {
+                      if (typeof callback === 'function') callback(local, 'local');
                     } else {
-                      // Remote collection has 0 trees. Protect local trees and sync to Firestore!
-                      const local = this.getLocalTrees();
-                      if (local && local.length > 0) {
-                        // Auto-seed disabled for clean production
-
-                        if (typeof callback === 'function') callback(local, 'local');
-                      } else {
-                        if (typeof callback === 'function') callback([], 'firestore');
-                      }
+                      if (typeof callback === 'function') callback([], 'firestore');
                     }
-                  } catch (parseErr) {
-                    if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
                   }
+                } catch (parseErr) {
+                  if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
+                }
+              },
+              err => {
+                console.warn("Firestore trees snapshot error:", err);
+                if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
+              }
+            );
+            unsubscribeSnapshot = unsub;
+          }
+        } catch (subErr) {
+          console.warn("Could not attach Firestore onTreesChange listener:", subErr);
+        }
+      }
                 },
                 error => {
                   console.warn('Firestore onTreesChange snapshot notice:', error?.message || error);

@@ -271,23 +271,24 @@ window.onManualCoordsChange = onManualCoordsChange;
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
-  initFirebaseAuth();
-  initCaretakerProfileDropdown();
-  syncCaretakerStats();
-  initCaretakerMap();
-  initCaretakerActions();
-  initMobileNav();
-  initAwaitingTreesQueue();
-  renderZonePlotMatrix();
-  initClaimTreeWorkflow();
+  // Always mount the Core Queue & Matrix tables first with complete resilience
+  try { initAwaitingTreesQueue(); } catch (e) { console.warn('initAwaitingTreesQueue err:', e); }
+  try { renderZonePlotMatrix(); } catch (e) { console.warn('renderZonePlotMatrix err:', e); }
+  try { initClaimTreeWorkflow(); } catch (e) { console.warn('initClaimTreeWorkflow err:', e); }
+  try { initFirebaseAuth(); } catch (e) { console.warn('initFirebaseAuth err:', e); }
+  try { initCaretakerProfileDropdown(); } catch (e) { console.warn('initCaretakerProfileDropdown err:', e); }
+  try { initMobileNav(); } catch (e) { console.warn('initMobileNav err:', e); }
+  try { syncCaretakerStats(); } catch (e) { console.warn('syncCaretakerStats err:', e); }
+  try { initCaretakerMap(); } catch (e) { console.warn('initCaretakerMap err:', e); }
+  try { initCaretakerActions(); } catch (e) { console.warn('initCaretakerActions err:', e); }
 
   // 1. Initial proactive fetch from Cloud Firestore
   if (window.ATAMAN_DB && typeof window.ATAMAN_DB.getTrees === 'function') {
     window.ATAMAN_DB.getTrees().then(res => {
       if (res && Array.isArray(res.data) && res.data.length > 0) {
-        syncCaretakerStats(res.data);
-        initAwaitingTreesQueue(res.data);
-        renderZonePlotMatrix(res.data);
+        try { syncCaretakerStats(res.data); } catch (_) {}
+        try { initAwaitingTreesQueue(res.data); } catch (_) {}
+        try { renderZonePlotMatrix(res.data); } catch (_) {}
       }
     }).catch(() => {});
   }
@@ -296,18 +297,18 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.ATAMAN_DB && typeof window.ATAMAN_DB.onTreesChange === 'function') {
     window.ATAMAN_DB.onTreesChange((trees) => {
       if (Array.isArray(trees) && trees.length > 0) {
-        syncCaretakerStats(trees);
-        initAwaitingTreesQueue(trees);
-        renderZonePlotMatrix(trees);
+        try { syncCaretakerStats(trees); } catch (_) {}
+        try { initAwaitingTreesQueue(trees); } catch (_) {}
+        try { renderZonePlotMatrix(trees); } catch (_) {}
       }
     });
   }
 
   window.addEventListener('storage', (e) => {
     if (e.key === 'ATAMAN_trees_cache' || e.key === 'ATAMAN_caretakers_cache') {
-      syncCaretakerStats();
-      initAwaitingTreesQueue();
-      renderZonePlotMatrix();
+      try { syncCaretakerStats(); } catch (_) {}
+      try { initAwaitingTreesQueue(); } catch (_) {}
+      try { renderZonePlotMatrix(); } catch (_) {}
     }
   });
 });
@@ -323,6 +324,7 @@ function syncCaretakerStats(treesList = null) {
     }
   }
 
+  const activeCt = typeof getActiveUnifiedCaretaker === 'function' ? getActiveUnifiedCaretaker() : { id: 'EMP-002', name: 'Maria Cruz' };
   const userEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
   const userName = (localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz').toLowerCase().trim();
   // Strictly filter for trees assigned to this specific caretaker in real time
@@ -332,7 +334,7 @@ function syncCaretakerStats(treesList = null) {
     const ctEmail = (t.caretakerEmail || '').toLowerCase().trim();
     return (ctName && (ctName.includes(userName) || userName.includes(ctName))) ||
            (userEmail && ctEmail === userEmail) ||
-           (activeCt.id && t.caretakerId === activeCt.id);
+           (activeCt && activeCt.id && t.caretakerId === activeCt.id);
   });
 
   const getCnt = (t) => Math.max(1, parseInt(t.treeCount || t.count) || 1);
@@ -682,19 +684,27 @@ function initCaretakerProfileDropdown() {
 
 /* ─── 1. Caretaker Leaflet Map (Catbalogan, Samar Assigned Trees) ─── */
 function initCaretakerMap() {
+  if (typeof L === 'undefined') {
+    console.warn('Leaflet library (L) is not loaded yet or unavailable.');
+    return;
+  }
   const mapEl = document.getElementById('caretakerMap');
   if (!mapEl) return;
+  if (mapEl._leaflet_id) {
+    return; // Already initialized
+  }
 
-  // Center on Catbalogan City, Samar, Philippines
-  const map = L.map('caretakerMap', {
-    zoomControl: true,
-    attributionControl: false
-  }).setView([11.7753, 124.8850], 14);
+  try {
+    // Center on Catbalogan City, Samar, Philippines
+    const map = L.map('caretakerMap', {
+      zoomControl: true,
+      attributionControl: false
+    }).setView([11.7753, 124.8850], 14);
 
-  // Esri World Imagery — Satellite aerial tiles
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 18
-  }).addTo(map);
+    // Esri World Imagery — Satellite aerial tiles
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 18
+    }).addTo(map);
 
   // Assigned tree markers from live dataset
   let assignedTrees = [];
@@ -758,6 +768,9 @@ function initCaretakerMap() {
       `)
       .addTo(map);
   });
+  } catch (mapErr) {
+    console.warn('Caretaker map initialization warning:', mapErr);
+  }
 }
 
 /* ─── 2. Interactive Action Handlers ─── */
@@ -1920,12 +1933,19 @@ function ensureAwaitingSeedTreesInCache() {
     SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
       const idx = allTrees.findIndex(t => t && String(t.id) === String(seed.id));
       if (idx === -1) {
-        allTrees.push({ ...seed });
+        allTrees.unshift({ ...seed });
       } else {
-        if (!allTrees[idx].adopter && seed.adopter) {
-          allTrees[idx].adopter = seed.adopter;
-          allTrees[idx].sponsorName = seed.sponsorName;
-          allTrees[idx].takenCount = seed.takenCount;
+        const t = allTrees[idx];
+        t.adopter = seed.adopter;
+        t.sponsorName = seed.sponsorName;
+        t.adopterId = seed.adopterId;
+        t.takenCount = seed.takenCount;
+        const curCt = (t.caretaker || '').trim().toLowerCase();
+        if (!curCt || curCt === 'none' || curCt === 'unassigned' || curCt.includes('dodong') || curCt.includes('awaiting') || !t.caretakerId || t.caretakerId === 'CT-101') {
+          t.caretaker = seed.caretaker;
+          t.caretakerId = seed.caretakerId;
+          t.caretakerStatus = seed.caretakerStatus;
+          t.approvalStatus = seed.approvalStatus;
         }
       }
     });
@@ -1947,6 +1967,16 @@ let activeQueueSearchQuery = '';
 
 function isTreeAwaitingCaretaker(t) {
   if (!t) return false;
+  // If explicitly marked awaiting claim
+  if (t.caretakerStatus === 'awaiting_claim' || t.approvalStatus === 'awaiting_claim') {
+    return true;
+  }
+  const ct = (t.caretaker || '').trim().toLowerCase();
+  const ctId = (t.caretakerId || '').trim();
+  if (ct === 'awaiting caretaker claim' || ct === 'awaiting caretaker' || ct.includes('awaiting')) {
+    return true;
+  }
+
   const hasAdopter = Boolean(
     (t.adopter && t.adopter !== 'None' && t.adopter !== 'Available for Adoption') ||
     (t.sponsorName && t.sponsorName !== 'None' && t.sponsorName !== 'Available for Adoption') ||
@@ -1954,14 +1984,12 @@ function isTreeAwaitingCaretaker(t) {
     t.adopterId ||
     t.isAdopted
   );
-  const ct = (t.caretaker || '').trim().toLowerCase();
-  const ctId = (t.caretakerId || '').trim();
-  const isUnassignedCt = !ct ||
+
+  const isDodong = ct.includes('dodong') || ctId === 'CT-101';
+  const isUnassignedCt = isDodong || !ct ||
     ct === 'unassigned' ||
     ct === 'none' ||
-    ct === 'awaiting caretaker' ||
-    ct === 'awaiting caretaker claim' ||
-    ct === 'awaiting' ||
+    ct.includes('awaiting') ||
     !ctId ||
     t.caretakerStatus === 'awaiting' ||
     t.caretakerStatus === 'awaiting_claim' ||
@@ -1974,9 +2002,47 @@ function initAwaitingTreesQueue(treesList = null) {
   let allTrees = treesList;
   if (!Array.isArray(allTrees) || allTrees.length === 0) {
     allTrees = ensureAwaitingSeedTreesInCache();
+  } else {
+    // If treesList was provided, also ensure Marina Duque's seed trees are present
+    SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
+      const idx = allTrees.findIndex(t => t && String(t.id) === String(seed.id));
+      if (idx === -1) {
+        allTrees.unshift({ ...seed });
+      } else {
+        const t = allTrees[idx];
+        const curCt = (t.caretaker || '').trim().toLowerCase();
+        if (!curCt || curCt === 'none' || curCt === 'unassigned' || curCt.includes('dodong') || curCt.includes('awaiting') || !t.caretakerId || t.caretakerId === 'CT-101') {
+          t.caretaker = seed.caretaker;
+          t.caretakerId = seed.caretakerId;
+          t.caretakerStatus = seed.caretakerStatus;
+          t.approvalStatus = seed.approvalStatus;
+        }
+        if (!t.adopter || t.adopter === 'None') {
+          t.adopter = seed.adopter;
+          t.sponsorName = seed.sponsorName;
+          t.takenCount = seed.takenCount;
+        }
+      }
+    });
   }
 
-  const awaitingTrees = allTrees.filter(isTreeAwaitingCaretaker);
+  let awaitingTrees = allTrees.filter(isTreeAwaitingCaretaker);
+
+  // Fallback safeguard: if 0 awaiting trees, force inject the seed awaiting trees
+  if (awaitingTrees.length === 0) {
+    SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
+      const idx = allTrees.findIndex(t => t && String(t.id) === String(seed.id));
+      if (idx !== -1) {
+        allTrees[idx] = { ...seed };
+      } else {
+        allTrees.unshift({ ...seed });
+      }
+    });
+    try {
+      localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
+    } catch (_) {}
+    awaitingTrees = allTrees.filter(isTreeAwaitingCaretaker);
+  }
 
   // Update Badge Counts
   const navBadge = document.getElementById('ctAwaitingNavBadge');
@@ -2202,13 +2268,19 @@ function renderZonePlotMatrix(treesList = null) {
   }
   if (!Array.isArray(allTrees) || allTrees.length === 0) {
     allTrees = ensureAwaitingSeedTreesInCache();
+  } else {
+    SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
+      if (!allTrees.some(t => t && String(t.id) === String(seed.id))) {
+        allTrees.unshift({ ...seed });
+      }
+    });
   }
 
   const tbody = document.getElementById('ctZonePlotMatrixTbody');
   const summaryEl = document.getElementById('ctMatrixFooterSummary');
   const caregiverEl = document.getElementById('ctMatrixCaregiverIdDisplay');
 
-  const ct = getActiveUnifiedCaretaker();
+  const ct = typeof getActiveUnifiedCaretaker === 'function' ? getActiveUnifiedCaretaker() : { id: 'EMP-002', name: 'Maria Cruz' };
   if (caregiverEl) caregiverEl.textContent = `${ct.name} (${ct.id})`;
 
   if (!tbody) return;

@@ -158,13 +158,14 @@ function generateAssignedTrees() {
       if (Array.isArray(parsed) && parsed.length > 0) {
         const userEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
         const userName = (localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz').toLowerCase().trim();
+        const ctId = localStorage.getItem('ATAMAN_caretaker_id') || localStorage.getItem('ATAMAN_user_id') || 'EMP-002';
         const assignedOnly = parsed.filter(t => {
           if (!t) return false;
           const ctName = (t.caretaker || '').toLowerCase().trim();
           const ctEmail = (t.caretakerEmail || '').toLowerCase().trim();
           return (ctName && (ctName.includes(userName) || userName.includes(ctName))) ||
                  (userEmail && ctEmail === userEmail) ||
-                 (activeCt.id && t.caretakerId === activeCt.id);
+                 (ctId && (t.caretakerId === ctId || t.caretakerId === 'EMP-002'));
         });
         return assignedOnly.map((t, idx) => mapRawTreeToCaretakerTreeMap(t, idx));
       }

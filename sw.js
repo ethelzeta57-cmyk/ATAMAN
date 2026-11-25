@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.11-caretaker-claim-fix';
+const CACHE_NAME = 'ataman-pwa-v2.3.12-caretaker-trees-available-fix';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [
