@@ -2635,8 +2635,6 @@ function renderZonePlotMatrix(treesList = null) {
 
   tbody.innerHTML = relevantTrees.map(t => {
     const sp = (typeof t.species === 'object' && t.species ? t.species.common : t.species) || t.speciesCommon || 'Narra';
-    const zone = t.plantingZone || (t.barangay ? `Brgy. ${t.barangay} (Zone ${t.id.slice(-1) || '1'})` : 'Zone 1');
-    const plot = t.plotBook || (t.plot ? `${t.plot}${t.book ? ' (' + t.book + ')' : ''}` : 'Plot A-01');
     const isSapling = (t.stage || '').toLowerCase().includes('sapling') || (parseInt(t.ageOfTree || t.age) || 0) <= 8;
     
     const batchTotal = Math.max(1, parseInt(t.treeCount || t.count) || 1);
@@ -2672,8 +2670,6 @@ function renderZonePlotMatrix(treesList = null) {
       <tr>
         <td class="font-bold" style="color:#166534;white-space:nowrap;">${t.id}</td>
         <td><strong>${sp}</strong></td>
-        <td>${zone}</td>
-        <td><span style="background:#f1f5f9;padding:2px 7px;border-radius:5px;font-weight:700;font-size:11.5px;white-space:nowrap;">${plot}</span></td>
         <td style="white-space:nowrap;">${stageBadge}</td>
         <td><strong>${adopter}</strong></td>
         <td>${ctStatusHtml}</td>

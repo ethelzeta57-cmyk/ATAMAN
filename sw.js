@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.20-sync-3-adopted-species';
+const CACHE_NAME = 'ataman-pwa-v2.3.21-clean-watershed-matrix-columns';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [
