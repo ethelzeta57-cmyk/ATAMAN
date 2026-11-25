@@ -1807,7 +1807,7 @@ const SEED_AWAITING_ADOPTED_TREES = [
     age: '4 Months',
     height: '2.0m',
     trunkDiam: '3.0cm',
-    treeCount: 50,
+    treeCount: 10,
     takenCount: 10,
     adopter: 'Marina Duque',
     sponsorName: 'Marina Duque',
@@ -1848,7 +1848,7 @@ const SEED_AWAITING_ADOPTED_TREES = [
     age: '5 Years',
     height: '20 Meters',
     trunkDiam: '50 cm',
-    treeCount: 50,
+    treeCount: 20,
     takenCount: 20,
     adopter: 'Marina Duque',
     sponsorName: 'Marina Duque',
@@ -1873,6 +1873,47 @@ const SEED_AWAITING_ADOPTED_TREES = [
     fundState: 'Funded (GCash Escrow Held by Admin)',
     fundingAmount: 1000,
     createdAt: '2026-11-25T05:58:19.221Z',
+    dateAdded: 'Nov 25, 2026',
+    plantingDate: '2026-11-25'
+  },
+  {
+    id: 'TR-10003',
+    species: {
+      common: 'Banaba',
+      scientific: 'Lagerstroemia speciosa',
+      type: 'Native'
+    },
+    speciesCommon: 'Banaba',
+    scientificName: 'Lagerstroemia speciosa',
+    stage: 'Sapling',
+    age: '6 Months',
+    height: '1.5m',
+    trunkDiam: '2.5cm',
+    treeCount: 50,
+    takenCount: 50,
+    adopter: 'Marina Duque',
+    sponsorName: 'Marina Duque',
+    adopterId: 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2',
+    adopterEmail: 'marinaduque123@ataman.local',
+    caretaker: 'Awaiting Caretaker Claim',
+    caretakerId: '',
+    caretakerStatus: 'awaiting_claim',
+    approvalStatus: 'awaiting_claim',
+    location: 'Unassigned (Floating – Awaiting Caretaker)',
+    plantingZone: 'Guinsorongan Sector • Plot B-03',
+    plot: 'Plot B-03',
+    plotBook: 'Plot B-03',
+    barangay: 'Guinsorongan',
+    municipality: 'Catbalogan City',
+    province: 'Samar',
+    lat: 11.759800,
+    lng: 124.886100,
+    status: 'healthy',
+    health: 'Healthy',
+    payoutStatus: 'Held in Escrow',
+    fundState: 'Funded (GCash Escrow Held by Admin)',
+    fundingAmount: 2500,
+    createdAt: '2026-11-25T08:36:46.034Z',
     dateAdded: 'Nov 25, 2026',
     plantingDate: '2026-11-25'
   }
@@ -2044,23 +2085,92 @@ function initAwaitingTreesQueue(treesList = null) {
     awaitingTrees = allTrees.filter(isTreeAwaitingCaretaker);
   }
 
+  // 1. Calculate Aggregates & Species Breakdown
+  let totalAvailableUnits = 0;
+  let totalAvailableSaplings = 0;
+  let totalAvailableExisting = 0;
+  const speciesMap = {};
+
+  awaitingTrees.forEach(t => {
+    const sp = (typeof t.species === 'object' && t.species ? t.species.common : t.species) || t.speciesCommon || 'Native Tree';
+    const isSap = (t.stage || '').toLowerCase().includes('sapling') || (parseInt(t.ageOfTree || t.age) || 0) <= 8;
+    const batchTotal = Math.max(1, parseInt(t.treeCount || t.takenCount || t.count) || 1);
+    const claimed = parseInt(t.claimedCount) || 0;
+    const available = Math.max(1, batchTotal - claimed);
+
+    totalAvailableUnits += available;
+    if (isSap) {
+      totalAvailableSaplings += available;
+    } else {
+      totalAvailableExisting += available;
+    }
+
+    if (!speciesMap[sp]) {
+      speciesMap[sp] = {
+        name: sp,
+        isSapling: isSap,
+        available: 0,
+        totalAdopted: 0
+      };
+    }
+    speciesMap[sp].available += available;
+    speciesMap[sp].totalAdopted += batchTotal;
+  });
+
   // Update Badge Counts
   const navBadge = document.getElementById('ctAwaitingNavBadge');
-  if (navBadge) navBadge.textContent = awaitingTrees.length;
+  if (navBadge) navBadge.textContent = totalAvailableUnits;
 
   const countBadge = document.getElementById('ctAwaitingCountBadge');
-  if (countBadge) countBadge.textContent = `${awaitingTrees.length} Tree${awaitingTrees.length === 1 ? '' : 's'} Available`;
-
-  // Stage counts
-  const saplingCount = awaitingTrees.filter(t => (t.stage || '').toLowerCase().includes('sapling') || (parseInt(t.ageOfTree || t.age) || 0) <= 8).length;
-  const existingCount = awaitingTrees.length - saplingCount;
+  if (countBadge) countBadge.textContent = `${totalAvailableUnits} Trees & Saplings Available (${awaitingTrees.length} Batches)`;
 
   const cntAllEl = document.getElementById('cntStageAll');
   const cntSapEl = document.getElementById('cntStageSapling');
   const cntExEl = document.getElementById('cntStageExisting');
-  if (cntAllEl) cntAllEl.textContent = awaitingTrees.length;
-  if (cntSapEl) cntSapEl.textContent = saplingCount;
-  if (cntExEl) cntExEl.textContent = existingCount;
+  if (cntAllEl) cntAllEl.textContent = `${totalAvailableUnits} Total`;
+  if (cntSapEl) cntSapEl.textContent = `${totalAvailableSaplings}`;
+  if (cntExEl) cntExEl.textContent = `${totalAvailableExisting}`;
+
+  // Populate Species Breakdown Banner
+  const breakdownBar = document.getElementById('ctSpeciesBreakdownBar');
+  if (breakdownBar) {
+    const speciesList = Object.values(speciesMap);
+    if (speciesList.length === 0) {
+      breakdownBar.innerHTML = '<span style="font-size:12px; color:#64748b;">No adopted trees currently in queue.</span>';
+    } else {
+      const pillsHtml = speciesList.map(s => {
+        const icon = s.isSapling ? '🌱' : '🌳';
+        const typeLabel = s.isSapling ? 'Saplings' : 'Trees';
+        return `
+          <button type="button" class="ct-species-badge-pill" data-species-filter="${s.name}" title="Filter by ${s.name}">
+            <span>${icon} ${s.name}:</span>
+            <span class="ct-species-badge-count">${s.available} ${typeLabel}</span>
+          </button>
+        `;
+      }).join('');
+
+      breakdownBar.innerHTML = `
+        <span class="ct-species-breakdown-title">Species Summary:</span>
+        ${pillsHtml}
+        <span style="margin-left:auto; font-size:11.5px; font-weight:700; color:#166534; background:#dcfce7; padding:3px 10px; border-radius:999px;">
+          📊 Total: ${totalAvailableUnits} Ready to Take
+        </span>
+      `;
+
+      // Species pill click filtering
+      breakdownBar.querySelectorAll('[data-species-filter]').forEach(pill => {
+        pill.addEventListener('click', () => {
+          const spName = pill.dataset.speciesFilter;
+          const searchInput = document.getElementById('queueSearchInput');
+          if (searchInput) {
+            searchInput.value = spName;
+            activeQueueSearchQuery = spName;
+            initAwaitingTreesQueue();
+          }
+        });
+      });
+    }
+  }
 
   // Filter based on active controls
   let filtered = awaitingTrees.filter(t => {
@@ -2070,7 +2180,7 @@ function initAwaitingTreesQueue(treesList = null) {
       if (!isSap) return false;
     } else if (activeQueueStageFilter === 'existing') {
       const isSap = (t.stage || '').toLowerCase().includes('sapling') || (parseInt(t.ageOfTree || t.age) || 0) <= 8;
-      if (isSap) return false;
+      if (!isSap) return false;
     }
 
     // Zone filter
@@ -2108,6 +2218,12 @@ function initAwaitingTreesQueue(treesList = null) {
       const stageClass = isSapling ? 'stage-badge-sapling' : 'stage-badge-existing';
       const stageSub = t.stageDescription || (isSapling ? 'Nursery Stage' : 'Young Native Tree');
 
+      const batchQty = Math.max(1, parseInt(t.treeCount || t.takenCount || t.count) || 1);
+      const claimed = parseInt(t.claimedCount) || 0;
+      const available = Math.max(1, batchQty - claimed);
+      const unitLabel = isSapling ? 'Sapling' : 'Tree';
+      const unitLabelPlural = isSapling ? 'Saplings' : 'Trees';
+
       const zoneDisplay = t.plantingZone || (t.barangay ? `Brgy. ${t.barangay} Sector` : 'Catbalogan Sector');
       const plotDisplay = t.plotBook || (t.plot ? `${t.plot}${t.book ? ' (' + t.book + ')' : ''}` : 'Plot B-01 (Book 1)');
       const adopterName = t.adopter || t.sponsorName || 'Community Adopter';
@@ -2130,6 +2246,22 @@ function initAwaitingTreesQueue(treesList = null) {
                 ${t.id}
               </span>
               <span class="ct-queue-stage-badge ${stageClass}">${stageLabel}</span>
+            </div>
+
+            <!-- Prominent Batch Quantity Banner -->
+            <div class="ct-queue-batch-banner">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                <span style="font-size:11px; font-weight:800; color:#15803d; text-transform:uppercase; letter-spacing:0.04em;">ADOPTED BATCH</span>
+                <span style="font-size:12px; font-weight:800; color:#166534; background:#dcfce7; border:1px solid #86efac; padding:2px 8px; border-radius:999px;">
+                  🤝 ${available} of ${batchQty} ${unitLabelPlural} Available
+                </span>
+              </div>
+              <div style="font-size:12.5px; color:#14532d; font-weight:700; margin-top:4px;">
+                Adopted by ${adopterName}: <strong>${batchQty} ${unitLabelPlural}</strong>
+              </div>
+              <div style="font-size:11px; color:#475569; margin-top:2px;">
+                Caretakers can take all ${available} or choose a smaller quantity to steward.
+              </div>
             </div>
 
             <div class="ct-queue-species-box">
@@ -2168,8 +2300,8 @@ function initAwaitingTreesQueue(treesList = null) {
             <button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" title="Inspect Tree Details">
               🔍 Inspect
             </button>
-            <button type="button" class="btn-claim-tree" data-claim-tree="${t.id}">
-              <span>🤝 Take Tree</span>
+            <button type="button" class="btn-claim-tree" data-claim-tree="${t.id}" title="Take trees from this batch">
+              <span>🤝 Take Tree (${available} Available)</span>
             </button>
           </div>
         </div>
@@ -2293,7 +2425,9 @@ function renderZonePlotMatrix(treesList = null) {
     const zone = t.plantingZone || (t.barangay ? `Brgy. ${t.barangay} (Zone ${t.id.slice(-1) || '1'})` : 'Zone 1');
     const plot = t.plotBook || (t.plot ? `${t.plot}${t.book ? ' (' + t.book + ')' : ''}` : 'Plot A-01');
     const isSapling = (t.stage || '').toLowerCase().includes('sapling') || (parseInt(t.ageOfTree || t.age) || 0) <= 8;
-    const stageBadge = isSapling ? '<span class="ct-queue-stage-badge stage-badge-sapling">🌱 Sapling</span>' : '<span class="ct-queue-stage-badge stage-badge-existing">🌳 Existing</span>';
+    const availCount = Math.max(1, (parseInt(t.treeCount) || 1) - (parseInt(t.claimedCount) || 0));
+    const countBadge = availCount > 1 ? `<span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:10px;background:#15803d;color:#fff;font-weight:700;font-size:10.5px;">${availCount}</span>` : '';
+    const stageBadge = isSapling ? `<span class="ct-queue-stage-badge stage-badge-sapling">🌱 Sapling${countBadge}</span>` : `<span class="ct-queue-stage-badge stage-badge-existing">🌳 Existing${countBadge}</span>`;
     const adopter = t.adopter || t.sponsorName || 'Unassigned Adopter';
 
     const isAwaiting = isTreeAwaitingCaretaker(t);
@@ -2304,8 +2438,8 @@ function renderZonePlotMatrix(treesList = null) {
     let actionHtml = '';
 
     if (isAwaiting) {
-      ctStatusHtml = '<span class="status-badge-awaiting">⏳ Awaiting Caretaker Claim</span>';
-      actionHtml = `<button type="button" class="btn-claim-tree" data-claim-tree="${t.id}" style="padding:5px 11px;font-size:11.5px;">🤝 Take Tree</button>`;
+      ctStatusHtml = `<span class="status-badge-awaiting">⏳ Awaiting Caretaker Claim${availCount > 1 ? ` &bull; <strong>${availCount} ${isSapling ? 'Saplings' : 'Trees'}</strong>` : ''}</span>`;
+      actionHtml = `<button type="button" class="btn-claim-tree" data-claim-tree="${t.id}" style="padding:5px 11px;font-size:11.5px;">🤝 Take (${availCount})</button>`;
     } else if (t.approvalStatus === 'pending_approval') {
       ctStatusHtml = `<span class="status-badge-claimed" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">⏳ Pending Adopter Approval (${ctAssignedName || ct.name})</span>`;
       actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;">View Profile</button>`;
@@ -2410,12 +2544,18 @@ function openClaimConfirmModal(treeId) {
   const sci = (typeof tree.species === 'object' && tree.species ? tree.species.scientific : '') || tree.scientificName || 'Native Samar Hardwood';
   const isSap = (tree.stage || '').toLowerCase().includes('sapling') || (parseInt(tree.ageOfTree || tree.age) || 0) <= 8;
 
+  const batchTotal = Math.max(1, parseInt(tree.treeCount || tree.count || tree.takenCount) || 1);
+  const alreadyClaimed = parseInt(tree.claimedCount) || 0;
+  const availableQty = Math.max(1, batchTotal - alreadyClaimed);
+  const unitLabel = isSap ? 'Sapling' : 'Tree';
+  const unitLabelPlural = isSap ? 'Saplings' : 'Trees';
+
   const setEl = (id, val) => {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   };
 
-  setEl('claimTreeStageBadge', isSap ? '🌱 Sapling (Nursery Handover Stage)' : '🌳 Existing Tree (Active Field Stage)');
+  setEl('claimTreeStageBadge', isSap ? `🌱 Sapling (${batchTotal} Sponsored in Batch)` : `🌳 Existing Tree (${batchTotal} Sponsored in Batch)`);
   setEl('claimTreeIdSpecies', `${tree.id} — ${sp}`);
   setEl('claimTreeSciName', sci);
   setEl('claimTreeIdPill', tree.id);
@@ -2423,6 +2563,105 @@ function openClaimConfirmModal(treeId) {
   setEl('claimTreeAdopterName', tree.adopter || tree.sponsorName || 'Community Adopter');
   setEl('claimTreeBiometrics', `Height: ${tree.height || '2.0m'} • Trunk: ${tree.trunkDiam || '3.0cm'}`);
   setEl('claimTreeCoords', (tree.lat && tree.lng) ? `${Number(tree.lat).toFixed(4)}° N, ${Number(tree.lng).toFixed(4)}° E` : 'Catbalogan Coordinates');
+
+  // Quantity Stepper Setup
+  setEl('claimBatchTotalBadge', `${availableQty} ${availableQty === 1 ? unitLabel : unitLabelPlural} Available in Batch`);
+  setEl('claimTakeAllNum', availableQty);
+  setEl('claimTakeHalfNum', Math.max(1, Math.round(availableQty / 2)));
+  setEl('claimAvailableQtyText', availableQty);
+  setEl('claimUnitText', availableQty === 1 ? unitLabel.toLowerCase() : unitLabelPlural.toLowerCase());
+
+  const qtyInput = document.getElementById('claimQtyInput');
+  if (qtyInput) {
+    qtyInput.min = 1;
+    qtyInput.max = availableQty;
+    qtyInput.value = availableQty;
+  }
+
+  function updateClaimQtyHelper() {
+    const qInp = document.getElementById('claimQtyInput');
+    if (!qInp) return;
+    let val = parseInt(qInp.value) || 1;
+    if (val < 1) val = 1;
+    if (val > availableQty) val = availableQty;
+    qInp.value = val;
+    setEl('claimSelectedQtyText', val);
+    const rem = availableQty - val;
+    const note = document.getElementById('claimRemainingNote');
+    if (note) {
+      if (rem === 0) {
+        note.textContent = 'All available trees in batch will be assigned to you';
+        note.style.color = '#15803d';
+      } else {
+        note.textContent = `${rem} ${rem === 1 ? unitLabel.toLowerCase() : unitLabelPlural.toLowerCase()} will remain in queue for other caretakers`;
+        note.style.color = '#b45309';
+      }
+    }
+  }
+
+  updateClaimQtyHelper();
+
+  const btnDec = document.getElementById('btnDecClaimQty');
+  const btnInc = document.getElementById('btnIncClaimQty');
+  const btnTakeAll = document.getElementById('btnTakeAllQty');
+  const btnTakeHalf = document.getElementById('btnTakeHalfQty');
+
+  if (btnDec && !btnDec.dataset.bound) {
+    btnDec.dataset.bound = 'true';
+    btnDec.addEventListener('click', () => {
+      const qInp = document.getElementById('claimQtyInput');
+      if (qInp) {
+        const cur = parseInt(qInp.value) || 1;
+        if (cur > 1) {
+          qInp.value = cur - 1;
+          updateClaimQtyHelper();
+        }
+      }
+    });
+  }
+
+  if (btnInc && !btnInc.dataset.bound) {
+    btnInc.dataset.bound = 'true';
+    btnInc.addEventListener('click', () => {
+      const qInp = document.getElementById('claimQtyInput');
+      if (qInp) {
+        const cur = parseInt(qInp.value) || 1;
+        const max = parseInt(qInp.max) || availableQty;
+        if (cur < max) {
+          qInp.value = cur + 1;
+          updateClaimQtyHelper();
+        }
+      }
+    });
+  }
+
+  if (btnTakeAll && !btnTakeAll.dataset.bound) {
+    btnTakeAll.dataset.bound = 'true';
+    btnTakeAll.addEventListener('click', () => {
+      const qInp = document.getElementById('claimQtyInput');
+      if (qInp) {
+        qInp.value = qInp.max || availableQty;
+        updateClaimQtyHelper();
+      }
+    });
+  }
+
+  if (btnTakeHalf && !btnTakeHalf.dataset.bound) {
+    btnTakeHalf.dataset.bound = 'true';
+    btnTakeHalf.addEventListener('click', () => {
+      const qInp = document.getElementById('claimQtyInput');
+      if (qInp) {
+        const max = parseInt(qInp.max) || availableQty;
+        qInp.value = Math.max(1, Math.round(max / 2));
+        updateClaimQtyHelper();
+      }
+    });
+  }
+
+  if (qtyInput && !qtyInput.dataset.bound) {
+    qtyInput.dataset.bound = 'true';
+    qtyInput.addEventListener('input', updateClaimQtyHelper);
+  }
 
   const dedRow = document.getElementById('claimTreeDedicationRow');
   const dedText = document.getElementById('claimTreeDedicationText');
@@ -2514,6 +2753,15 @@ async function executeClaimTree(treeId) {
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
+  // Read Caretaker's chosen quantity decision
+  const qtyInput = document.getElementById('claimQtyInput');
+  const batchTotal = Math.max(1, parseInt(tree.treeCount || tree.count || tree.takenCount) || 1);
+  const alreadyClaimed = parseInt(tree.claimedCount) || 0;
+  const availableQty = Math.max(1, batchTotal - alreadyClaimed);
+  const chosenQty = Math.max(1, Math.min(availableQty, parseInt(qtyInput ? qtyInput.value : availableQty) || availableQty));
+  const isSap = (tree.stage || '').toLowerCase().includes('sapling') || (parseInt(tree.ageOfTree || tree.age) || 0) <= 8;
+  const sp = (typeof tree.species === 'object' && tree.species ? tree.species.common : tree.species) || tree.speciesCommon || 'Native Tree';
+
   // Capture confirmed field location values
   const latInput = document.getElementById('claimLatInput');
   const lngInput = document.getElementById('claimLngInput');
@@ -2523,42 +2771,74 @@ async function executeClaimTree(treeId) {
   const finalPlot = document.getElementById('claimPlotInput')?.value?.trim() || tree.plot || 'Zone 1 • Plot A-01';
   const finalSource = currentClaimLocation.isRealGps ? (isMobileDevice() ? `Real Mobile GPS (±${currentClaimLocation.accuracy || 5}m)` : 'Browser Geolocation') : (currentClaimLocation.source || 'Sector Reference');
 
+  let claimedTargetRecord = tree;
+
+  if (chosenQty < availableQty) {
+    // Caretaker took a partial quantity: split the batch
+    const remainingCount = availableQty - chosenQty;
+    tree.treeCount = remainingCount;
+    tree.takenCount = remainingCount;
+    tree.claimedCount = 0;
+    tree.caretaker = 'Awaiting Caretaker Claim';
+    tree.caretakerId = '';
+    tree.caretakerStatus = 'awaiting_claim';
+    tree.approvalStatus = 'awaiting_claim';
+
+    const claimedId = `${tree.id}-${chosenQty}X`;
+    claimedTargetRecord = {
+      ...tree,
+      id: claimedId,
+      parentBatchId: tree.id,
+      treeCount: chosenQty,
+      takenCount: chosenQty,
+      claimedCount: chosenQty,
+      fundingAmount: Math.round(((parseInt(tree.fundingAmount) || 500) / batchTotal) * chosenQty)
+    };
+    allTrees.unshift(claimedTargetRecord);
+  } else {
+    // Caretaker took all available in this batch
+    tree.treeCount = chosenQty;
+    tree.takenCount = chosenQty;
+    tree.claimedCount = chosenQty;
+    claimedTargetRecord = tree;
+  }
+
   // 1. Attach tree directly to the logged-in Caretaker's single unified Caretaker ID and lock in real location
-  tree.caretaker = ct.name;
-  tree.caretakerId = ct.id;
-  tree.caretakerEmail = ct.email;
-  tree.caretakerStatus = 'pending_approval';
-  tree.approvalStatus = 'pending_approval';
-  tree.claimedAt = now.toISOString();
-  tree.claimedTimestamp = now.getTime();
-  tree.lastCheck = dateStr;
-  tree.nextMonitoring = 'Due Today';
-  tree.dueCategory = 'Due Today';
-  tree.status = 'healthy';
-  tree.health = 'Healthy';
-  tree.state = 'pending-adopter-approval';
-  tree.fundState = 'Funded (Pending Adopter Approval)';
-  tree.payoutStatus = 'Held in Escrow (Pending Adopter Approval)';
+  claimedTargetRecord.caretaker = ct.name;
+  claimedTargetRecord.caretakerId = ct.id;
+  claimedTargetRecord.caretakerEmail = ct.email;
+  claimedTargetRecord.caretakerStatus = 'pending_approval';
+  claimedTargetRecord.approvalStatus = 'pending_approval';
+  claimedTargetRecord.claimedAt = now.toISOString();
+  claimedTargetRecord.claimedTimestamp = now.getTime();
+  claimedTargetRecord.lastCheck = dateStr;
+  claimedTargetRecord.nextMonitoring = 'Due Today';
+  claimedTargetRecord.dueCategory = 'Due Today';
+  claimedTargetRecord.status = 'healthy';
+  claimedTargetRecord.health = 'Healthy';
+  claimedTargetRecord.state = 'pending-adopter-approval';
+  claimedTargetRecord.fundState = 'Funded (Pending Adopter Approval)';
+  claimedTargetRecord.payoutStatus = 'Held in Escrow (Pending Adopter Approval)';
 
   // Lock in verified field location
-  tree.lat = finalLat;
-  tree.lng = finalLng;
-  tree.barangay = finalBarangay;
-  tree.municipality = 'Catbalogan City';
-  tree.province = 'Samar';
-  tree.plot = finalPlot;
-  tree.plotBook = finalPlot;
-  tree.plantingZone = `${finalBarangay} Sector`;
-  tree.location = `${finalBarangay}, Catbalogan City, Samar`;
-  tree.locationSource = finalSource;
+  claimedTargetRecord.lat = finalLat;
+  claimedTargetRecord.lng = finalLng;
+  claimedTargetRecord.barangay = finalBarangay;
+  claimedTargetRecord.municipality = 'Catbalogan City';
+  claimedTargetRecord.province = 'Samar';
+  claimedTargetRecord.plot = finalPlot;
+  claimedTargetRecord.plotBook = finalPlot;
+  claimedTargetRecord.plantingZone = `${finalBarangay} Sector`;
+  claimedTargetRecord.location = `${finalBarangay}, Catbalogan City, Samar`;
+  claimedTargetRecord.locationSource = finalSource;
 
   // Add onboarding log in history
-  if (!Array.isArray(tree.history)) tree.history = [];
-  tree.history.unshift({
+  if (!Array.isArray(claimedTargetRecord.history)) claimedTargetRecord.history = [];
+  claimedTargetRecord.history.unshift({
     date: dateStr,
     health: 'Healthy',
     class: 'healthy',
-    notes: `Tree claimed & GPS pinned by Caretaker ${ct.name} (Unified ID: ${ct.id}) at ${finalLat.toFixed(6)}° N, ${finalLng.toFixed(6)}° E (${finalSource}) in ${finalBarangay} (${finalPlot}). Sent formal stewardship approval notification to Adopter ${tree.adopter || tree.sponsorName || 'Community Adopter'}.`
+    notes: `Batch of ${chosenQty} ${sp} ${isSap ? 'sapling(s)' : 'tree(s)'} claimed & GPS pinned by Caretaker ${ct.name} (Unified ID: ${ct.id}) at ${finalLat.toFixed(6)}° N, ${finalLng.toFixed(6)}° E (${finalSource}) in ${finalBarangay} (${finalPlot}). Sent formal stewardship approval notification to Adopter ${tree.adopter || tree.sponsorName || 'Community Adopter'}.`
   });
 
   // Save updated trees array
@@ -2575,10 +2855,11 @@ async function executeClaimTree(treeId) {
       targetAdopter: tree.adopter || tree.sponsorName || '',
       targetAdopterId: tree.adopterId || '',
       type: 'caretaker_claimed',
-      title: `Caretaker Claimed Tree ${tree.id}`,
-      message: `Field Caretaker ${ct.name} (${ct.id}) has claimed your adopted ${tree.commonName || tree.speciesCommon || 'tree'} and recorded GPS coordinates at ${finalBarangay} (${finalLat.toFixed(4)}° N, ${finalLng.toFixed(4)}° E). Please review and approve stewardship.`,
-      treeId: tree.id,
-      species: tree.commonName || tree.speciesCommon || 'Tree',
+      title: `Caretaker Claimed ${chosenQty} ${sp} ${isSap ? 'Saplings' : 'Trees'}`,
+      message: `Field Caretaker ${ct.name} (${ct.id}) has claimed ${chosenQty} of your adopted ${sp} ${isSap ? 'saplings' : 'trees'} and recorded live field GPS coordinates at ${finalBarangay} (${finalLat.toFixed(4)}° N, ${finalLng.toFixed(4)}° E). Please review and approve stewardship.`,
+      treeId: claimedTargetRecord.id,
+      quantity: chosenQty,
+      species: sp,
       caretakerName: ct.name,
       caretakerId: ct.id,
       caretakerGcash: '0918-333-4455',
@@ -2609,15 +2890,15 @@ async function executeClaimTree(treeId) {
     if (ctIdx !== -1) {
       const targetCt = caretakers[ctIdx];
       if (!Array.isArray(targetCt.assignedTreeIds)) targetCt.assignedTreeIds = [];
-      if (!targetCt.assignedTreeIds.includes(tree.id)) {
-        targetCt.assignedTreeIds.push(tree.id);
+      if (!targetCt.assignedTreeIds.includes(claimedTargetRecord.id)) {
+        targetCt.assignedTreeIds.push(claimedTargetRecord.id);
       }
       if (!Array.isArray(targetCt.assignedTrees)) targetCt.assignedTrees = [];
-      if (!targetCt.assignedTrees.includes(tree.id)) {
-        targetCt.assignedTrees.push(tree.id);
+      if (!targetCt.assignedTrees.includes(claimedTargetRecord.id)) {
+        targetCt.assignedTrees.push(claimedTargetRecord.id);
       }
-      targetCt.assignedTreeCount = targetCt.assignedTrees.length;
-      targetCt.treesAssigned = targetCt.assignedTrees.length;
+      targetCt.assignedTreeCount = (parseInt(targetCt.assignedTreeCount) || 0) + chosenQty;
+      targetCt.treesAssigned = targetCt.assignedTreeCount;
       targetCt.updatedAt = now.toISOString();
       caretakers[ctIdx] = targetCt;
       localStorage.setItem('ATAMAN_caretakers_cache', JSON.stringify(caretakers));

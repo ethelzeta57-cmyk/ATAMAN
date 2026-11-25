@@ -35,7 +35,7 @@
   <link rel="shortcut icon" href="favicon.ico" />
 
   <!-- Caretaker Dashboard Styles -->
-  <link rel="stylesheet" href="caretaker-dashboard.css?v=20261123_v1" />
+  <link rel="stylesheet" href="caretaker-dashboard.css?v=20261125_v26" />
   <script src="ATAMAN-init.js?v=20261123_v1"></script>
   <link rel="stylesheet" href="ataman-bottom-nav.css?v=20261113_v1" />
 </head>
@@ -638,6 +638,11 @@
                 <option value="Darahuway Daco">Island Sanctuary • Darahuway Daco (Zone 6)</option>
               </select>
             </div>
+          </div>
+
+          <!-- Species & Batch Quantity Breakdown Banner -->
+          <div class="ct-species-breakdown-bar" id="ctSpeciesBreakdownBar">
+            <!-- Dynamically populated in real-time -->
           </div>
         </div>
 
@@ -1315,6 +1320,38 @@
           </div>
         </div>
 
+        <!-- Tree / Sapling Claim Quantity Selector (Caretaker Decision) -->
+        <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:14px; padding:16px; margin-bottom:18px; box-shadow:0 2px 8px rgba(22,101,52,0.06);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <div>
+              <span style="font-size:11px; font-weight:800; color:#15803d; text-transform:uppercase; letter-spacing:0.04em;">DECIDE QUANTITY TO TAKE</span>
+              <h4 style="margin:2px 0 0; font-size:1.05rem; font-weight:800; color:#14532d;">How many trees or saplings will you take?</h4>
+            </div>
+            <span id="claimBatchTotalBadge" style="font-size:11px; font-weight:800; background:#dcfce7; color:#166534; padding:3px 10px; border-radius:999px; border:1px solid #86efac;">
+              10 Available in Batch
+            </span>
+          </div>
+          <p style="margin:0 0 12px; font-size:0.78rem; color:#166534; line-height:1.45;">
+            The adopter sponsored this entire batch. You can choose to take the whole batch or claim a specific quantity to care for, leaving the rest available for other caretakers.
+          </p>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div style="display:inline-flex; align-items:center; background:#ffffff; border:1.5px solid #16a34a; border-radius:10px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+              <button type="button" id="btnDecClaimQty" style="width:40px; height:40px; background:#f0fdf4; border:none; font-size:20px; font-weight:800; color:#166534; cursor:pointer;" title="Decrease quantity">−</button>
+              <input type="number" id="claimQtyInput" min="1" max="50" value="10" style="width:65px; height:40px; border:none; text-align:center; font-size:16px; font-weight:800; color:#0f172a; outline:none;" />
+              <button type="button" id="btnIncClaimQty" style="width:40px; height:40px; background:#f0fdf4; border:none; font-size:20px; font-weight:800; color:#166534; cursor:pointer;" title="Increase quantity">+</button>
+            </div>
+            <button type="button" id="btnTakeAllQty" style="background:#166534; border:none; color:#ffffff; border-radius:8px; padding:10px 14px; font-size:12.5px; font-weight:800; cursor:pointer;">
+              Take All (<span id="claimTakeAllNum">10</span>)
+            </button>
+            <button type="button" id="btnTakeHalfQty" style="background:#ffffff; border:1.5px solid #cbd5e1; color:#334155; border-radius:8px; padding:9px 12px; font-size:12px; font-weight:700; cursor:pointer;">
+              Take Half (<span id="claimTakeHalfNum">5</span>)
+            </button>
+          </div>
+          <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #bbf7d0; font-size:12px; color:#166534; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span>Taking: <strong id="claimSelectedQtyText" style="color:#0f172a; font-size:13px;">10</strong> of <span id="claimAvailableQtyText">10</span> available <span id="claimUnitText">saplings</span></span>
+            <span id="claimRemainingNote" style="color:#64748b; font-size:11.5px; font-style:italic;">0 will remain available in queue</span>
+          </div>
+        </div>
         
         <!-- Field Planting Location Assignment (Attached Only Upon Caretaker Claim) -->
         <div style="background:#fdfdf7; border:1.5px solid #86efac; border-radius:14px; padding:18px; margin-bottom:18px; box-shadow:0 2px 8px rgba(22,101,52,0.06);">
@@ -1470,7 +1507,7 @@
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
   <!-- Caretaker Logic -->
-  <script src="caretaker-dashboard.js?v=20261125_v25"></script>
+  <script src="caretaker-dashboard.js?v=20261125_v26"></script>
   <!-- Connectivity Guard & Native Mobile Browser Escape Engine -->
   <script src="ataman-connectivity.js"></script>
   <!-- PWA Service Worker Registration & Project Updates -->

@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.14-mario-yang-credentials';
+const CACHE_NAME = 'ataman-pwa-v2.3.15-species-quantity-take-feature';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [
