@@ -2563,23 +2563,70 @@ function renderZonePlotMatrix(treesList = null) {
 
 let pendingClaimTreeId = null;
 
+function closeModal() {
+  const modal = document.getElementById('claimTreeConfirmModal');
+  if (modal) {
+    modal.classList.add('hide');
+    modal.style.display = 'none';
+  }
+  document.body.style.overflow = '';
+  pendingClaimTreeId = null;
+}
+window.closeClaimModal = closeModal;
+
+window.confirmTakeTreeAction = async function (e) {
+  if (e) {
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    if (typeof e.stopPropagation === 'function') e.stopPropagation();
+  }
+
+  const confirmBtn = document.getElementById('confirmTakeTreeBtn');
+  const modal = document.getElementById('claimTreeConfirmModal');
+  const treeId = pendingClaimTreeId ||
+                 confirmBtn?.dataset?.treeId ||
+                 modal?.dataset?.treeId ||
+                 document.getElementById('claimTreeIdPill')?.textContent?.trim();
+
+  if (!treeId) {
+    showCtToast('⚠️ No tree selected for claiming.');
+    return;
+  }
+
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Processing Claim...';
+  }
+
+  try {
+    await executeClaimTree(treeId);
+    closeModal();
+  } catch (err) {
+    console.error('Error executing tree claim:', err);
+    showCtToast('❌ Failed to claim tree: ' + (err.message || 'Please try again.'));
+  } finally {
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = '🤝 Confirm & Take Tree';
+    }
+  }
+};
+
 function initClaimTreeWorkflow() {
   const modal = document.getElementById('claimTreeConfirmModal');
   const closeBtn = document.getElementById('closeClaimModalBtn');
   const cancelBtn = document.getElementById('cancelClaimModalBtn');
   const confirmBtn = document.getElementById('confirmTakeTreeBtn');
 
-  function closeModal() {
-    if (modal) modal.classList.add('hide');
-    document.body.style.overflow = '';
-    pendingClaimTreeId = null;
-  }
-
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
   if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
 
-  // Global delegation for claim buttons in queue and matrix
+  if (confirmBtn) {
+    confirmBtn.addEventListener('click', window.confirmTakeTreeAction);
+  }
+
+  // Global delegation for claim buttons in queue and matrix, as well as modal actions
   document.addEventListener('click', (e) => {
+    // 1. Claim tree button in queue cards or matrix
     const claimBtn = e.target.closest('[data-claim-tree]');
     if (claimBtn) {
       e.preventDefault();
@@ -2588,6 +2635,19 @@ function initClaimTreeWorkflow() {
       return;
     }
 
+    // 2. Direct Confirm button delegation
+    if (e.target.closest('#confirmTakeTreeBtn')) {
+      window.confirmTakeTreeAction(e);
+      return;
+    }
+
+    // 3. Direct Cancel / Close buttons delegation
+    if (e.target.closest('#closeClaimModalBtn') || e.target.closest('#cancelClaimModalBtn')) {
+      closeModal();
+      return;
+    }
+
+    // 4. Inspect profile button
     const inspectBtn = e.target.closest('[data-tree-inspect]');
     if (inspectBtn) {
       e.preventDefault();
@@ -2597,25 +2657,6 @@ function initClaimTreeWorkflow() {
       if (mapSection) mapSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   });
-
-  if (confirmBtn) {
-    confirmBtn.addEventListener('click', async () => {
-      if (!pendingClaimTreeId) return;
-      confirmBtn.disabled = true;
-      confirmBtn.textContent = 'Processing Claim & Syncing...';
-
-      try {
-        await executeClaimTree(pendingClaimTreeId);
-        closeModal();
-      } catch (err) {
-        console.error('Error executing tree claim:', err);
-        showCtToast('❌ Failed to claim tree. Please try again.');
-      } finally {
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = '🤝 Confirm & Take Tree';
-      }
-    });
-  }
 }
 
 function openClaimConfirmModal(treeId) {
@@ -2635,6 +2676,9 @@ function openClaimConfirmModal(treeId) {
   }
 
   pendingClaimTreeId = tree.id;
+  modal.dataset.treeId = tree.id;
+  const confirmBtn = document.getElementById('confirmTakeTreeBtn');
+  if (confirmBtn) confirmBtn.dataset.treeId = tree.id;
   const ct = getActiveUnifiedCaretaker();
 
   const sp = (typeof tree.species === 'object' && tree.species ? tree.species.common : tree.species) || tree.speciesCommon || 'Native Tree';
@@ -2821,6 +2865,7 @@ function openClaimConfirmModal(treeId) {
   if (modalBody) modalBody.scrollTop = 0;
 
   modal.classList.remove('hide');
+  modal.style.display = 'flex';
 }
 
 async function executeClaimTree(treeId) {
@@ -3049,50 +3094,52 @@ async function executeClaimTree(treeId) {
     console.warn('Error updating adopter record link:', err);
   }
 
-  // 4. Remote Sync via ATAMAN_DB (Cloud Firestore)
+  // 4. Remote Sync via ATAMAN_DB (Cloud Firestore - non-blocking background sync)
   if (window.ATAMAN_DB) {
-    try {
-      if (chosenQty < availableQty) {
-        // Parent batch remains awaiting with remainingCount
-        if (typeof window.ATAMAN_DB.updateTree === 'function') {
-          await window.ATAMAN_DB.updateTree(tree.id, {
-            treeCount: tree.treeCount,
-            takenCount: tree.takenCount,
-            claimedCount: 0,
-            caretaker: 'Awaiting Caretaker Claim',
-            caretakerId: '',
-            caretakerStatus: 'awaiting_claim',
-            approvalStatus: 'awaiting_claim'
-          });
+    (async () => {
+      try {
+        if (chosenQty < availableQty) {
+          // Parent batch remains awaiting with remainingCount
+          if (typeof window.ATAMAN_DB.updateTree === 'function') {
+            await window.ATAMAN_DB.updateTree(tree.id, {
+              treeCount: tree.treeCount,
+              takenCount: tree.takenCount,
+              claimedCount: 0,
+              caretaker: 'Awaiting Caretaker Claim',
+              caretakerId: '',
+              caretakerStatus: 'awaiting_claim',
+              approvalStatus: 'awaiting_claim'
+            });
+          }
+          // Claimed sub-batch is saved to trees collection
+          if (typeof window.ATAMAN_DB.addTree === 'function') {
+            await window.ATAMAN_DB.addTree(claimedTargetRecord);
+          }
+        } else {
+          // Full batch claim
+          if (typeof window.ATAMAN_DB.updateTree === 'function') {
+            await window.ATAMAN_DB.updateTree(claimedTargetRecord.id, claimedTargetRecord);
+          }
         }
-        // Claimed sub-batch is saved to trees collection
-        if (typeof window.ATAMAN_DB.addTree === 'function') {
-          await window.ATAMAN_DB.addTree(claimedTargetRecord);
-        }
-      } else {
-        // Full batch claim
-        if (typeof window.ATAMAN_DB.updateTree === 'function') {
-          await window.ATAMAN_DB.updateTree(claimedTargetRecord.id, claimedTargetRecord);
-        }
-      }
 
-      // Update Caretaker assigned trees in Firestore
-      if (typeof window.ATAMAN_DB.updateCaretaker === 'function') {
-        const rawCt = localStorage.getItem('ATAMAN_caretakers_cache');
-        const ctList = rawCt ? JSON.parse(rawCt) : [];
-        const targetCt = ctList.find(c => c && (c.id === ct.id || c.empId === ct.empId));
-        if (targetCt) {
-          await window.ATAMAN_DB.updateCaretaker(ct.id, {
-            assignedTrees: targetCt.assignedTrees || [],
-            assignedTreeIds: targetCt.assignedTreeIds || [],
-            assignedTreeCount: targetCt.assignedTreeCount || 0,
-            treesAssigned: targetCt.assignedTreeCount || 0
-          });
+        // Update Caretaker assigned trees in Firestore
+        if (typeof window.ATAMAN_DB.updateCaretaker === 'function') {
+          const rawCt = localStorage.getItem('ATAMAN_caretakers_cache');
+          const ctList = rawCt ? JSON.parse(rawCt) : [];
+          const targetCt = ctList.find(c => c && (c.id === ct.id || c.empId === ct.empId));
+          if (targetCt) {
+            await window.ATAMAN_DB.updateCaretaker(ct.id, {
+              assignedTrees: targetCt.assignedTrees || [],
+              assignedTreeIds: targetCt.assignedTreeIds || [],
+              assignedTreeCount: targetCt.assignedTreeCount || 0,
+              treesAssigned: targetCt.assignedTreeCount || 0
+            });
+          }
         }
+      } catch (syncErr) {
+        console.warn('Remote sync to Firestore warning (local claim preserved):', syncErr);
       }
-    } catch (syncErr) {
-      console.warn('Remote sync to Firestore warning (local claim preserved):', syncErr);
-    }
+    })();
   }
 
   // 5. Broadcast Sync Events for real-time reflection across tabs

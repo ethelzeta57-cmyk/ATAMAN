@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.16-fix-claim-refresh-persistence';
+const CACHE_NAME = 'ataman-pwa-v2.3.17-confirm-button-direct-wire';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [

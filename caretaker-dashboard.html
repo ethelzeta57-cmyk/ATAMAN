@@ -35,7 +35,7 @@
   <link rel="shortcut icon" href="favicon.ico" />
 
   <!-- Caretaker Dashboard Styles -->
-  <link rel="stylesheet" href="caretaker-dashboard.css?v=20261125_v27" />
+  <link rel="stylesheet" href="caretaker-dashboard.css?v=20261125_v28" />
   <script src="ATAMAN-init.js?v=20261123_v1"></script>
   <link rel="stylesheet" href="ataman-bottom-nav.css?v=20261113_v1" />
 </head>
@@ -1281,7 +1281,7 @@
             <span class="modal-sub" style="color:#bbf7d0;">ATAMAN • Tanom. Ataman. Padayon.</span>
           </div>
         </div>
-        <button class="modal-close-btn" id="closeClaimModalBtn" type="button" aria-label="Close" style="color:#ffffff;">✕</button>
+        <button class="modal-close-btn" id="closeClaimModalBtn" type="button" onclick="window.closeClaimModal && window.closeClaimModal()" aria-label="Close" style="color:#ffffff;">✕</button>
       </div>
 
       <div class="modal-body" style="padding:18px 20px; overflow-y:auto; flex:1 1 auto; min-height:0; -webkit-overflow-scrolling:touch; background:#ffffff;">
@@ -1485,8 +1485,8 @@
       </div>
 
       <div class="modal-footer-actions" style="padding:14px 20px calc(14px + env(safe-area-inset-bottom, 0px)); background:#f8fafc; border-top:1.5px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px; flex-shrink:0; position:sticky; bottom:0; z-index:25; box-shadow:0 -4px 14px rgba(0,0,0,0.08);">
-        <button type="button" class="btn-cancel" id="cancelClaimModalBtn" style="min-height:42px; padding:10px 18px; font-weight:700; border-radius:10px; cursor:pointer;">Cancel</button>
-        <button type="button" class="btn-submit-green" id="confirmTakeTreeBtn" style="min-height:42px; padding:10px 22px; font-size:0.92rem; font-weight:800; background:linear-gradient(135deg, #166534 0%, #15803d 100%); border-radius:10px; box-shadow:0 3px 8px rgba(22,101,52,0.3); cursor:pointer;">
+        <button type="button" class="btn-cancel" id="cancelClaimModalBtn" onclick="window.closeClaimModal && window.closeClaimModal()" style="min-height:42px; padding:10px 18px; font-weight:700; border-radius:10px; cursor:pointer;">Cancel</button>
+        <button type="button" class="btn-submit-green" id="confirmTakeTreeBtn" onclick="window.confirmTakeTreeAction && window.confirmTakeTreeAction(event)" style="min-height:42px; padding:10px 22px; font-size:0.92rem; font-weight:800; background:linear-gradient(135deg, #166534 0%, #15803d 100%); border-radius:10px; box-shadow:0 3px 8px rgba(22,101,52,0.3); cursor:pointer;">
           🤝 Confirm &amp; Take Tree
         </button>
       </div>
@@ -1503,11 +1503,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-  <script src="firebase-config.js?v=20261125_v27"></script>
+  <script src="firebase-config.js?v=20261125_v28"></script>
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
   <!-- Caretaker Logic -->
-  <script src="caretaker-dashboard.js?v=20261125_v27"></script>
+  <script src="caretaker-dashboard.js?v=20261125_v28"></script>
   <!-- Connectivity Guard & Native Mobile Browser Escape Engine -->
   <script src="ataman-connectivity.js"></script>
   <!-- PWA Service Worker Registration & Project Updates -->
