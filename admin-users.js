@@ -363,7 +363,13 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </td>
         <td><span class="role-badge ${roleCls}">${roleIconText}</span></td>
-        <td>${user.location ? user.location : '<span style="color:var(--text-s); font-size:.78rem; font-style:italic;">Not specified</span>'}</td>
+        <td>${
+          (user.role || '').toLowerCase().includes('caretaker')
+            ? (user.location && !user.location.includes('Dynamic') && !user.location.includes('Unassigned') ? user.location : '<span style="color:#15803d; font-size:.8rem; font-weight:600;">📡 Dynamic Field GPS</span>')
+            : (user.role || '').toLowerCase().includes('adopter')
+            ? (user.location && !user.location.includes('Floating') && !user.location.includes('Unassigned') ? user.location : '<span style="color:#0284c7; font-size:.8rem; font-weight:600;">☁️ Floating State</span>')
+            : (user.location ? user.location : '<span style="color:var(--text-s); font-size:.78rem; font-style:italic;">All Locations</span>')
+        }</td>
         <td><small style="color:var(--text-s); font-weight:600;">${user.lastLogin}</small></td>
         <td>${user.tfa ? '<span class="status-pill green">2FA On</span>' : '<span style="color:var(--text-s); font-size:.72rem;">Off</span>'}</td>
         <td><span class="status-badge ${statusCls}">● ${user.status}</span></td>
@@ -672,9 +678,27 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function updateAssignmentFieldsForRole(roleValue) {
+    const r = String(roleValue || document.querySelector('input[name="addRole"]:checked')?.value || 'Caretaker').toLowerCase();
+    const isFieldRole = r.includes('caretaker') || r.includes('adopter');
+    const locGroup = document.getElementById('assignmentLocationGroup');
+    const gpsNotice = document.getElementById('dynamicGpsNotice');
+    const locSelect = document.getElementById('addLocation');
+
+    if (isFieldRole) {
+      if (locGroup) locGroup.style.display = 'none';
+      if (gpsNotice) gpsNotice.style.display = 'block';
+      if (locSelect) locSelect.value = '';
+    } else {
+      if (locGroup) locGroup.style.display = 'block';
+      if (gpsNotice) gpsNotice.style.display = 'none';
+    }
+  }
+
   function openAddUserModal() {
     currentWizardStep = 1;
     updateWizardUI();
+    updateAssignmentFieldsForRole();
     // Reset fields for a clean form and auto-generate consecutive Reference ID
     ['addFullName', 'addUsername', 'addEmail', 'addPhone', 'addPassword', 'addConfirmPassword'].forEach(id => {
       const el = document.getElementById(id);
@@ -698,6 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
     stepperItems.forEach((item, idx) => {
       item.classList.toggle('active', idx + 1 === currentWizardStep);
     });
+    updateAssignmentFieldsForRole();
 
     if (prevWizardBtn) prevWizardBtn.disabled = currentWizardStep === 1;
 
@@ -738,6 +763,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (radio) {
         radio.checked = true;
         autoPopulateReferenceId(radio.value);
+        updateAssignmentFieldsForRole(radio.value);
       }
     });
   });
@@ -784,37 +810,49 @@ document.addEventListener('DOMContentLoaded', () => {
       const empId    = (rawEmpId && document.getElementById('addEmpId').dataset.manualEdit === 'true')
         ? rawEmpId
         : getNextConsecutiveRefId(role);
-      const location = document.getElementById('addLocation').value || '';
+      const rawLocation = document.getElementById('addLocation')?.value || '';
+      const isFieldUserRole = role.toLowerCase().includes('caretaker') || role.toLowerCase().includes('adopter');
+      const location = isFieldUserRole ? (role.toLowerCase().includes('caretaker') ? 'Dynamic Field GPS (Active on Claim)' : 'Unassigned (Floating State)') : (rawLocation || 'All Locations');
       const password = document.getElementById('addPassword')?.value || '';
       const confirmPass = document.getElementById('addConfirmPassword')?.value || '';
 
       if (!fullName) {
         showToast('⚠️ Please enter the user\'s Full Name.');
-        currentWizardStep = 1; updateWizardUI();
+        currentWizardStep = 1;
+    updateWizardUI();
+    updateAssignmentFieldsForRole();
         document.getElementById('addFullName')?.focus();
         return;
       }
       if (!username && !email) {
         showToast('⚠️ Please enter a Username or Email Address.');
-        currentWizardStep = 1; updateWizardUI();
+        currentWizardStep = 1;
+    updateWizardUI();
+    updateAssignmentFieldsForRole();
         document.getElementById('addUsername')?.focus();
         return;
       }
       if (!password) {
         showToast('⚠️ Please create a password for this user (minimum 6 characters).');
-        currentWizardStep = 1; updateWizardUI();
+        currentWizardStep = 1;
+    updateWizardUI();
+    updateAssignmentFieldsForRole();
         document.getElementById('addPassword')?.focus();
         return;
       }
       if (password.length < 6) {
         showToast('⚠️ Password must be at least 6 characters.');
-        currentWizardStep = 1; updateWizardUI();
+        currentWizardStep = 1;
+    updateWizardUI();
+    updateAssignmentFieldsForRole();
         document.getElementById('addPassword')?.focus();
         return;
       }
       if (confirmPass && password !== confirmPass) {
         showToast('⚠️ Passwords do not match. Please re-enter.');
-        currentWizardStep = 1; updateWizardUI();
+        currentWizardStep = 1;
+    updateWizardUI();
+    updateAssignmentFieldsForRole();
         document.getElementById('addConfirmPassword')?.focus();
         return;
       }
@@ -918,7 +956,8 @@ document.addEventListener('DOMContentLoaded', () => {
               email: authEmail,
               displayEmail: email || '',
               phone: phone,
-              address: location || 'Samar',
+              address: 'Unassigned (Floating State)',
+              location: 'Unassigned (Floating State)',
               type: 'Individual',
               status: 'Active',
               treesCount: 0,
@@ -947,7 +986,7 @@ document.addEventListener('DOMContentLoaded', () => {
               )
             ) : null;
             const ctDocId = (existingCt && existingCt.id) || uid;
-            const areaVal = location || existingCt?.primaryArea || existingCt?.barangay || 'Canlapwas';
+            const areaVal = 'Dynamic Field GPS';
             const caretakerDoc = {
               ...(existingCt || {}),
               id: ctDocId,
@@ -959,12 +998,12 @@ document.addEventListener('DOMContentLoaded', () => {
               email: authEmail,
               displayEmail: email || '',
               phone: phone || existingCt?.phone || '—',
-              address: location || existingCt?.address || 'Catbalogan City, Samar',
-              location: location || existingCt?.location || 'Catbalogan City & Jiabong, Samar',
-              municipality: location.includes('Catbalogan') ? 'Catbalogan City' : (location || existingCt?.municipality || 'Catbalogan City'),
+              address: 'Catbalogan City, Samar',
+              location: 'Dynamic Field GPS (Active on Claim)',
+              municipality: 'Catbalogan City',
               barangay: areaVal,
               primaryArea: areaVal,
-              assignedBarangays: existingCt?.assignedBarangays || [areaVal],
+              assignedBarangays: [],
               assignedTreeType: existingCt?.assignedTreeType || 'Native Hardwood',
               role: 'Field Caretaker',
               status: 'Active',

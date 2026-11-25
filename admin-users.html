@@ -798,10 +798,25 @@
 
         <!-- Step 4: Assignment -->
         <div class="wizard-step" id="step4">
-          <div class="form-group">
-            <label>Assigned Location / Barangay</label>
+          <!-- Dynamic GPS Notice for Caretaker & Adopter accounts -->
+          <div id="dynamicGpsNotice" style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:14px 16px; margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:#166534; font-size:0.92rem; margin-bottom:6px;">
+              <span>📡</span>
+              <span>Dynamic Field GPS Location Workflow</span>
+            </div>
+            <p style="margin:0 0 6px 0; font-size:0.84rem; color:#166534; line-height:1.5;">
+              <strong>No preset location or barangay is assigned.</strong> Adopted trees remain in an unassigned (floating) state without coordinates until claimed.
+            </p>
+            <p style="margin:0; font-size:0.82rem; color:#15803d; line-height:1.45;">
+              When an on-ground Caretaker claims an adopted tree, live device GPS coordinates are automatically recorded and activated in real time upon confirming the adoption.
+            </p>
+          </div>
+
+          <!-- Location selection (hidden for Caretakers & Adopters; visible only for Administrators) -->
+          <div class="form-group" id="assignmentLocationGroup" style="display:none;">
+            <label id="assignmentLocationLabel">Assigned Station / Location (Optional for Administrator)</label>
             <select class="form-control" id="addLocation">
-              <option value="">Select Barangay</option>
+              <option value="">All Locations / Central Administration (Default)</option>
               <option value="Albalate">Albalate</option>
               <option value="Bagongon">Bagongon</option>
               <option value="Bangon">Bangon</option>
