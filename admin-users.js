@@ -708,11 +708,17 @@ document.addEventListener('DOMContentLoaded', () => {
       addEmpIdInput.dataset.manualEdit = 'false';
       autoPopulateReferenceId();
     }
-    if (addUserModalOverlay) addUserModalOverlay.classList.remove('hidden');
+    if (addUserModalOverlay) {
+      addUserModalOverlay.classList.remove('hidden');
+      addUserModalOverlay.style.display = 'flex';
+    }
   }
 
   function closeAddUserModal() {
-    if (addUserModalOverlay) addUserModalOverlay.classList.add('hidden');
+    if (addUserModalOverlay) {
+      addUserModalOverlay.classList.add('hidden');
+      addUserModalOverlay.style.display = 'none';
+    }
   }
 
   function updateWizardUI() {
@@ -727,9 +733,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (prevWizardBtn) prevWizardBtn.disabled = currentWizardStep === 1;
 
     if (currentWizardStep === 5) {
-      nextWizardBtn.classList.add('hidden');
+      if (nextWizardBtn) {
+        nextWizardBtn.classList.add('hidden');
+        nextWizardBtn.style.display = 'none';
+      }
     } else {
-      nextWizardBtn.classList.remove('hidden');
+      if (nextWizardBtn) {
+        nextWizardBtn.classList.remove('hidden');
+        nextWizardBtn.style.display = 'inline-flex';
+      }
     }
   }
 
@@ -832,21 +844,16 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('addUsername')?.focus();
         return;
       }
-      if (!password) {
-        showToast('⚠️ Please create a password for this user (minimum 6 characters).');
+      // If password is not entered, auto-generate temporary password as promised in Step 5 Security Setup
+      const effectivePassword = password || ('Ataman@' + Math.floor(1000 + Math.random() * 9000));
+      if (password && password.length < 6) {
+        showToast('⚠️ Custom password must be at least 6 characters.');
         currentWizardStep = 1;
         updateWizardUI();
         document.getElementById('addPassword')?.focus();
         return;
       }
-      if (password.length < 6) {
-        showToast('⚠️ Password must be at least 6 characters.');
-        currentWizardStep = 1;
-        updateWizardUI();
-        document.getElementById('addPassword')?.focus();
-        return;
-      }
-      if (confirmPass && password !== confirmPass) {
+      if (password && confirmPass && password !== confirmPass) {
         showToast('⚠️ Passwords do not match. Please re-enter.');
         currentWizardStep = 1;
         updateWizardUI();
@@ -899,7 +906,7 @@ document.addEventListener('DOMContentLoaded', () => {
           empId: empId,
           role: role,
           location: location,
-          password: password,
+          password: (typeof effectivePassword !== 'undefined' ? effectivePassword : password),
           lastLogin: 'Never logged in',
           createdDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
           status: 'Active',
@@ -1022,7 +1029,7 @@ document.addEventListener('DOMContentLoaded', () => {
             email: targetEmail,
             displayEmail: email || '',
             role: normRole,
-            password: password,
+            password: (typeof effectivePassword !== 'undefined' ? effectivePassword : password),
             empId: empId,
             status: 'Active',
             location: location
