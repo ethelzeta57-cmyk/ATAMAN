@@ -2732,12 +2732,32 @@ html, body {
 }
 
 .ct-queue-stage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 800;
   padding: 3px 9px;
   border-radius: 999px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+
+.ct-queue-stage-badge .stage-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #15803d;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .stage-badge-sapling {

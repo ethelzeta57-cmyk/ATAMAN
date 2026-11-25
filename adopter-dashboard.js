@@ -517,7 +517,11 @@ function getLoggedInAdopterData() {
           lat,
           lng,
           barangay: displayBarangay,
-          caretaker: caretaker || 'Assigned Caretaker'
+          caretaker: caretaker || 'Awaiting Caretaker Claim',
+          caretakerId: liveTree.caretakerId || item.caretakerId || '',
+          caretakerStatus: liveTree.caretakerStatus || item.caretakerStatus || '',
+          approvalStatus: liveTree.approvalStatus || item.approvalStatus || '',
+          payoutStatus: liveTree.payoutStatus || item.payoutStatus || 'Held in Escrow'
         });
       });
     }
@@ -574,7 +578,11 @@ function getLoggedInAdopterData() {
             lat,
             lng,
             barangay: displayBarangay,
-            caretaker: caretaker || 'Assigned Caretaker'
+            caretaker: caretaker || 'Awaiting Caretaker Claim',
+            caretakerId: t.caretakerId || '',
+            caretakerStatus: t.caretakerStatus || '',
+            approvalStatus: t.approvalStatus || '',
+            payoutStatus: t.payoutStatus || 'Held in Escrow'
           });
         }
       }
@@ -2291,8 +2299,8 @@ function renderAdoptedTreesRoster() {
 
   const totalCount = myTrees.length;
   const floatingCount = myTrees.filter(t => isTreeFloating(t)).length;
-  const pendingCount = myTrees.filter(t => t.approvalStatus === 'pending_approval').length;
-  const approvedCount = myTrees.filter(t => t.approvalStatus === 'approved' && t.payoutStatus !== 'Released').length;
+  const pendingCount = myTrees.filter(t => t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval').length;
+  const approvedCount = myTrees.filter(t => (t.approvalStatus === 'approved' || t.caretakerStatus === 'approved') && t.payoutStatus !== 'Released' && t.approvalStatus !== 'pending_approval' && t.caretakerStatus !== 'pending_approval').length;
   const paidCount = myTrees.filter(t => t.payoutStatus === 'Released').length;
 
   const countAll = document.getElementById('rosterCountAll'); if (countAll) countAll.textContent = totalCount;
@@ -2307,7 +2315,7 @@ function renderAdoptedTreesRoster() {
   if (banner) {
     if (pendingCount > 0) {
       banner.classList.remove('hide');
-      const pendingTree = myTrees.find(t => t.approvalStatus === 'pending_approval');
+      const pendingTree = myTrees.find(t => t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval');
       const ctName = pendingTree?.caretaker || 'Awaiting Caretaker Claim';
       const ctId = pendingTree?.caretakerId || '';
       if (bannerDesc) {
@@ -2349,8 +2357,8 @@ function renderAdoptedTreesRoster() {
     const rawSp = t.speciesCommon || (typeof t.species === 'object' && t.species ? t.species.common : t.species) || t.commonName || 'Narra';
 
     const isFloating = isTreeFloating(t);
-    const isPending = t.approvalStatus === 'pending_approval';
-    const isApproved = t.approvalStatus === 'approved';
+    const isPending = t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval';
+    const isApproved = (t.approvalStatus === 'approved' || t.caretakerStatus === 'approved') && !isPending;
     const isPaid = t.payoutStatus === 'Released' || String(t.fundState || '').includes('Released');
 
     let ctDisplay = '';

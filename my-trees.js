@@ -33,7 +33,7 @@ function mapRawTreeToMyTree(t) {
     height: `${t.height || 2.4} meters`,
     diameter: `${t.trunkDiam || 3.2} cm`,
     age: t.ageOfTree || t.age || '6 Months',
-    caretaker: t.caretaker || getActiveCaretakerName(),
+    caretaker: (t.caretaker && t.caretaker !== 'None' && t.caretaker !== 'Unassigned' && !t.caretaker.toLowerCase().includes('awaiting')) ? t.caretaker : (t.caretaker || 'Awaiting Caretaker Claim'),
     gps: (t.lat && t.lng) ? `${Number(t.lat).toFixed(4)}, ${Number(t.lng).toFixed(4)}` : 'Not Set',
     img: t.img && !t.img.includes('ATAMAN_bg') ? t.img : 'assets/tree.jpg',
     history: t.history && Array.isArray(t.history) && t.history.length > 0 ? t.history : [

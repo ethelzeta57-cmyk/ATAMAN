@@ -1923,10 +1923,23 @@ const SEED_AWAITING_ADOPTED_TREES = [
 function getActiveUnifiedCaretaker() {
   const currentName = localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz';
   const currentEmail = (localStorage.getItem('ATAMAN_user_email') || 'mariacaretaker1@ataman.local').toLowerCase().trim();
-  let currentId = localStorage.getItem('ATAMAN_caretaker_id') || localStorage.getItem('ATAMAN_user_id') || '';
+  const currentRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase().trim();
+  let currentId = localStorage.getItem('ATAMAN_caretaker_id') || localStorage.getItem('ATAMAN_user_id') || '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1';
   let empId = 'EMP-002';
   let phone = '+63 918 333 4455';
   let address = 'Brgy. Canlapwas, Catbalogan City, Samar';
+
+  // If active session is Admin or Adopter, fallback safely to genuine Caretaker Maria Cruz on Caretaker portal
+  const isNonCaretaker = !currentName ||
+                         currentName.toLowerCase().includes('admin') ||
+                         currentName.toLowerCase().includes('adopter') ||
+                         currentName.toLowerCase().includes('duque') ||
+                         currentRole === 'admin' ||
+                         currentRole === 'adopter';
+
+  let finalName = isNonCaretaker ? 'Maria Cruz' : currentName;
+  let finalEmail = isNonCaretaker ? 'mariacaretaker1@ataman.local' : currentEmail;
+  let finalId = isNonCaretaker ? '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1' : (currentId || '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1');
 
   try {
     const rawCt = localStorage.getItem('ATAMAN_caretakers_cache');
@@ -1936,29 +1949,83 @@ function getActiveUnifiedCaretaker() {
         if (!c) return false;
         const cEmail = (c.email || '').toLowerCase().trim();
         const cName = (c.name || c.fullName || '').toLowerCase().trim();
-        return (currentEmail && cEmail === currentEmail) ||
-               (currentName && cName.includes(currentName.toLowerCase().trim())) ||
-               (c.empId === 'EMP-002');
+        return (finalEmail && cEmail === finalEmail) ||
+               (finalName && cName.includes(finalName.toLowerCase().trim()) && !finalName.toLowerCase().includes('admin')) ||
+               (c.empId === empId);
       });
       if (match) {
-        currentId = match.id || currentId || 'EMP-002';
+        finalId = match.id || finalId || '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1';
         empId = match.empId || empId;
+        finalName = match.name || match.fullName || finalName;
+        finalEmail = match.email || finalEmail;
         phone = match.phone || phone;
         address = match.address || match.primaryArea || address;
       }
     }
   } catch (_) {}
 
-  if (!currentId) currentId = 'EMP-002';
-
   return {
-    id: currentId,
+    id: finalId,
     empId: empId,
-    name: currentName,
-    email: currentEmail,
+    name: finalName,
+    email: finalEmail,
     phone: phone,
     address: address
   };
+}
+
+function sanitizeSyntheticBatchRecords(trees, claims) {
+  if (!Array.isArray(trees)) trees = [];
+  const parentMap = {};
+  trees.forEach(t => {
+    if (t && t.id && !t.id.includes('X-') && !t.parentBatchId) {
+      parentMap[t.id] = t;
+    }
+  });
+
+  const cleaned = [];
+  trees.forEach(t => {
+    if (!t || !t.id) return;
+    if (t.id.includes('X-') || t.parentBatchId) {
+      const parts = t.id.split('-');
+      const parentId = t.parentBatchId || (parts.length >= 2 ? `${parts[0]}-${parts[1]}` : null);
+      if (parentId && parentMap[parentId]) {
+        const p = parentMap[parentId];
+        if (t.caretaker && !t.caretaker.toLowerCase().includes('awaiting')) {
+          p.caretaker = t.caretaker;
+          p.caretakerId = t.caretakerId || '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1';
+          p.caretakerEmail = t.caretakerEmail || 'mariacaretaker1@ataman.local';
+          p.caretakerStatus = t.caretakerStatus || 'pending_approval';
+          p.approvalStatus = t.approvalStatus || 'pending_approval';
+          p.claimedCount = Math.max(parseInt(p.claimedCount) || 0, parseInt(t.claimedCount || t.treeCount) || 15);
+          if (t.lat && t.lng) {
+            p.lat = t.lat;
+            p.lng = t.lng;
+            p.barangay = t.barangay;
+            p.plot = t.plot;
+            p.plotBook = t.plotBook;
+            p.location = t.location;
+          }
+        }
+      }
+      return;
+    }
+    cleaned.push(t);
+  });
+
+  if (Array.isArray(claims)) {
+    const cleanClaims = [];
+    claims.forEach(c => {
+      if (!c || !c.id) return;
+      if (c.id.includes('X-') || c.parentBatchId) return;
+      cleanClaims.push(c);
+    });
+    try {
+      localStorage.setItem('ATAMAN_claimed_trees_records', JSON.stringify(cleanClaims));
+    } catch (_) {}
+  }
+
+  return cleaned;
 }
 
 function getPersistentClaimedTrees() {
@@ -1971,6 +2038,7 @@ function getPersistentClaimedTrees() {
 function savePersistentClaimedTree(claimedRecord) {
   try {
     if (!claimedRecord || !claimedRecord.id) return;
+    if (claimedRecord.id.includes('X-') || claimedRecord.parentBatchId) return;
     const current = getPersistentClaimedTrees();
     const idx = current.findIndex(c => c && String(c.id) === String(claimedRecord.id));
     if (idx !== -1) {
@@ -2010,6 +2078,9 @@ function ensureAwaitingSeedTreesInCache() {
     const claims = getPersistentClaimedTrees();
     const remMap = getPersistentBatchRemaining();
 
+    // Sanitize any legacy synthetic duplicate records
+    allTrees = sanitizeSyntheticBatchRecords(allTrees, claims);
+
     // Ensure verified awaiting adopted trees from Marina Duque are injected if NOT claimed and NOT depleted
     SEED_AWAITING_ADOPTED_TREES.forEach(seed => {
       const isClaimed = claims.some(c => c && String(c.id) === String(seed.id) && c.caretaker && !c.caretaker.toLowerCase().includes('awaiting'));
@@ -2047,7 +2118,7 @@ function ensureAwaitingSeedTreesInCache() {
 
     // Merge persistent claimed trees so they are never lost on refresh
     claims.forEach(cl => {
-      if (!cl || !cl.id) return;
+      if (!cl || !cl.id || cl.id.includes('X-')) return;
       const idx = allTrees.findIndex(t => t && String(t.id) === String(cl.id));
       if (idx !== -1) {
         allTrees[idx] = { ...allTrees[idx], ...cl };
@@ -2509,8 +2580,8 @@ function renderZonePlotMatrix(treesList = null) {
   const summaryEl = document.getElementById('ctMatrixFooterSummary');
   const caregiverEl = document.getElementById('ctMatrixCaregiverIdDisplay');
 
-  const ct = typeof getActiveUnifiedCaretaker === 'function' ? getActiveUnifiedCaretaker() : { id: 'EMP-002', name: 'Maria Cruz' };
-  if (caregiverEl) caregiverEl.textContent = `${ct.name} (${ct.id})`;
+  const ct = typeof getActiveUnifiedCaretaker === 'function' ? getActiveUnifiedCaretaker() : { id: '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1', empId: 'EMP-002', name: 'Maria Cruz' };
+  if (caregiverEl) caregiverEl.textContent = `${ct.name} (${ct.empId || ct.id})`;
 
   if (!tbody) return;
 
@@ -2522,40 +2593,46 @@ function renderZonePlotMatrix(treesList = null) {
     const zone = t.plantingZone || (t.barangay ? `Brgy. ${t.barangay} (Zone ${t.id.slice(-1) || '1'})` : 'Zone 1');
     const plot = t.plotBook || (t.plot ? `${t.plot}${t.book ? ' (' + t.book + ')' : ''}` : 'Plot A-01');
     const isSapling = (t.stage || '').toLowerCase().includes('sapling') || (parseInt(t.ageOfTree || t.age) || 0) <= 8;
-    const availCount = Math.max(1, (parseInt(t.treeCount) || 1) - (parseInt(t.claimedCount) || 0));
-    const countBadge = availCount > 1 ? `<span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:10px;background:#15803d;color:#fff;font-weight:700;font-size:10.5px;">${availCount}</span>` : '';
+    
+    const batchTotal = Math.max(1, parseInt(t.treeCount || t.count) || 1);
+    const claimedCount = parseInt(t.claimedCount) || 0;
+    const availCount = Math.max(0, batchTotal - claimedCount);
+
+    const countBadge = batchTotal > 1 ? `<span class="stage-count-pill">${batchTotal}</span>` : '';
     const stageBadge = isSapling ? `<span class="ct-queue-stage-badge stage-badge-sapling">🌱 Sapling${countBadge}</span>` : `<span class="ct-queue-stage-badge stage-badge-existing">🌳 Existing${countBadge}</span>`;
     const adopter = t.adopter || t.sponsorName || 'Unassigned Adopter';
 
-    const isAwaiting = isTreeAwaitingCaretaker(t);
     const ctAssignedName = t.caretaker && t.caretaker !== 'Awaiting Caretaker' && t.caretaker !== 'Unassigned' ? t.caretaker : '';
     const ctAssignedId = t.caretakerId || '';
 
     let ctStatusHtml = '';
     let actionHtml = '';
 
-    if (isAwaiting) {
-      ctStatusHtml = `<span class="status-badge-awaiting">⏳ Awaiting Caretaker Claim${availCount > 1 ? ` &bull; <strong>${availCount} ${isSapling ? 'Saplings' : 'Trees'}</strong>` : ''}</span>`;
-      actionHtml = `<button type="button" class="btn-claim-tree" data-claim-tree="${t.id}" style="padding:5px 11px;font-size:11.5px;">🤝 Take (${availCount})</button>`;
-    } else if (t.approvalStatus === 'pending_approval') {
+    if (claimedCount === 0 && !ctAssignedName) {
+      ctStatusHtml = `<span class="status-badge-awaiting">⏳ Awaiting Caretaker Claim${batchTotal > 1 ? ` &bull; <strong>${batchTotal} ${isSapling ? 'Saplings' : 'Trees'}</strong>` : ''}</span>`;
+      actionHtml = `<button type="button" class="btn-claim-tree" data-claim-tree="${t.id}" style="padding:5px 11px;font-size:11.5px;white-space:nowrap;">🤝 Take (${batchTotal})</button>`;
+    } else if (availCount > 0 && claimedCount > 0) {
+      ctStatusHtml = `<span class="status-badge-claimed" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">⏳ Pending Approval (${ctAssignedName || ct.name} &bull; ${claimedCount})</span><div style="font-size:11px;color:#15803d;font-weight:700;margin-top:2px;">🌱 ${availCount} remaining available</div>`;
+      actionHtml = `<button type="button" class="btn-claim-tree" data-claim-tree="${t.id}" style="padding:5px 11px;font-size:11.5px;white-space:nowrap;">🤝 Take (${availCount})</button>`;
+    } else if (t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval') {
       ctStatusHtml = `<span class="status-badge-claimed" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">⏳ Pending Adopter Approval (${ctAssignedName || ct.name})</span>`;
-      actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;">View Profile</button>`;
+      actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;white-space:nowrap;">View Profile</button>`;
     } else {
       const isPaid = t.payoutStatus === 'Released' || String(t.fundState || '').includes('Released');
-      ctStatusHtml = `<span class="status-badge-claimed">✅ ${ctAssignedName || ct.name} (${ctAssignedId || ct.id})</span>${isPaid ? `<span style="display:block;font-size:10px;font-weight:700;color:#15803d;margin-top:2px;">💰 ₱50 GCash Disbursed</span>` : ''}`;
-      actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;">View Profile</button>`;
+      ctStatusHtml = `<span class="status-badge-claimed">✅ ${ctAssignedName || ct.name} (${ctAssignedId || ct.empId || ct.id})</span>${isPaid ? `<span style="display:block;font-size:10px;font-weight:700;color:#15803d;margin-top:2px;">💰 ₱50 GCash Disbursed</span>` : ''}`;
+      actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;white-space:nowrap;">View Profile</button>`;
     }
 
     return `
       <tr>
-        <td class="font-bold" style="color:#166534;">${t.id}</td>
+        <td class="font-bold" style="color:#166534;white-space:nowrap;">${t.id}</td>
         <td><strong>${sp}</strong></td>
         <td>${zone}</td>
-        <td><span style="background:#f1f5f9;padding:2px 7px;border-radius:5px;font-weight:700;font-size:11.5px;">${plot}</span></td>
-        <td>${stageBadge}</td>
+        <td><span style="background:#f1f5f9;padding:2px 7px;border-radius:5px;font-weight:700;font-size:11.5px;white-space:nowrap;">${plot}</span></td>
+        <td style="white-space:nowrap;">${stageBadge}</td>
         <td><strong>${adopter}</strong></td>
         <td>${ctStatusHtml}</td>
-        <td>${actionHtml}</td>
+        <td style="white-space:nowrap;">${actionHtml}</td>
       </tr>
     `;
   }).join('');
@@ -2716,8 +2793,30 @@ function openClaimConfirmModal(treeId) {
   if (qtyInput) {
     qtyInput.min = 1;
     qtyInput.max = availableQty;
-    qtyInput.value = availableQty;
+    // Do NOT auto-select all trees in batch: default to 1 so the caretaker selects intentionally
+    qtyInput.value = 1;
   }
+
+  const btnTakeAll = document.getElementById('btnTakeAllQty');
+  const btnTakeHalf = document.getElementById('btnTakeHalfQty');
+
+  function setPresetButtonState(activeBtn) {
+    [btnTakeAll, btnTakeHalf].forEach(b => {
+      if (!b) return;
+      if (b === activeBtn) {
+        b.style.background = '#166534';
+        b.style.borderColor = '#166534';
+        b.style.color = '#ffffff';
+      } else {
+        b.style.background = '#ffffff';
+        b.style.borderColor = '#cbd5e1';
+        b.style.color = '#334155';
+      }
+    });
+  }
+
+  // Neither button is pre-selected initially
+  setPresetButtonState(null);
 
   function updateClaimQtyHelper() {
     const qInp = document.getElementById('claimQtyInput');
@@ -2744,8 +2843,6 @@ function openClaimConfirmModal(treeId) {
 
   const btnDec = document.getElementById('btnDecClaimQty');
   const btnInc = document.getElementById('btnIncClaimQty');
-  const btnTakeAll = document.getElementById('btnTakeAllQty');
-  const btnTakeHalf = document.getElementById('btnTakeHalfQty');
 
   if (btnDec && !btnDec.dataset.bound) {
     btnDec.dataset.bound = 'true';
@@ -2755,6 +2852,7 @@ function openClaimConfirmModal(treeId) {
         const cur = parseInt(qInp.value) || 1;
         if (cur > 1) {
           qInp.value = cur - 1;
+          setPresetButtonState(null);
           updateClaimQtyHelper();
         }
       }
@@ -2770,6 +2868,7 @@ function openClaimConfirmModal(treeId) {
         const max = parseInt(qInp.max) || availableQty;
         if (cur < max) {
           qInp.value = cur + 1;
+          setPresetButtonState(null);
           updateClaimQtyHelper();
         }
       }
@@ -2782,6 +2881,7 @@ function openClaimConfirmModal(treeId) {
       const qInp = document.getElementById('claimQtyInput');
       if (qInp) {
         qInp.value = qInp.max || availableQty;
+        setPresetButtonState(btnTakeAll);
         updateClaimQtyHelper();
       }
     });
@@ -2794,6 +2894,7 @@ function openClaimConfirmModal(treeId) {
       if (qInp) {
         const max = parseInt(qInp.max) || availableQty;
         qInp.value = Math.max(1, Math.round(max / 2));
+        setPresetButtonState(btnTakeHalf);
         updateClaimQtyHelper();
       }
     });
@@ -2915,44 +3016,22 @@ async function executeClaimTree(treeId) {
 
   let claimedTargetRecord = tree;
 
-  if (chosenQty < availableQty) {
-    // Caretaker took a partial quantity: split the batch
-    const remainingCount = availableQty - chosenQty;
-    tree.treeCount = remainingCount;
-    tree.takenCount = remainingCount;
-    tree.claimedCount = 0;
-    tree.caretaker = 'Awaiting Caretaker Claim';
-    tree.caretakerId = '';
-    tree.caretakerStatus = 'awaiting_claim';
-    tree.approvalStatus = 'awaiting_claim';
+  // Track quantities cleanly without generating synthetic IDs or duplicate rows
+  const totalClaimedNow = alreadyClaimed + chosenQty;
+  const remainingCount = Math.max(0, batchTotal - totalClaimedNow);
 
-    savePersistentBatchRemaining(tree.id, remainingCount);
+  tree.claimedCount = totalClaimedNow;
+  tree.treeCount = batchTotal;
+  tree.takenCount = batchTotal;
+  tree.remainingCount = remainingCount;
 
-    const claimedId = `${tree.id}-${chosenQty}X-${Date.now().toString(36).slice(-4).toUpperCase()}`;
-    claimedTargetRecord = {
-      ...tree,
-      id: claimedId,
-      parentBatchId: tree.id,
-      treeCount: chosenQty,
-      takenCount: chosenQty,
-      claimedCount: chosenQty,
-      fundingAmount: Math.round(((parseInt(tree.fundingAmount) || 500) / batchTotal) * chosenQty)
-    };
-    allTrees.unshift(claimedTargetRecord);
-  } else {
-    // Caretaker took all available in this batch
-    tree.treeCount = chosenQty;
-    tree.takenCount = chosenQty;
-    tree.claimedCount = chosenQty;
-    claimedTargetRecord = tree;
-
-    savePersistentBatchRemaining(tree.id, 0);
-  }
+  savePersistentBatchRemaining(tree.id, remainingCount);
 
   // 1. Attach tree directly to the logged-in Caretaker's single unified Caretaker ID and lock in real location
   claimedTargetRecord.caretaker = ct.name;
   claimedTargetRecord.caretakerId = ct.id;
   claimedTargetRecord.caretakerEmail = ct.email;
+  claimedTargetRecord.caretakerPhone = ct.phone;
   claimedTargetRecord.caretakerStatus = 'pending_approval';
   claimedTargetRecord.approvalStatus = 'pending_approval';
   claimedTargetRecord.claimedAt = now.toISOString();
@@ -3098,28 +3177,30 @@ async function executeClaimTree(treeId) {
   if (window.ATAMAN_DB) {
     (async () => {
       try {
-        if (chosenQty < availableQty) {
-          // Parent batch remains awaiting with remainingCount
-          if (typeof window.ATAMAN_DB.updateTree === 'function') {
-            await window.ATAMAN_DB.updateTree(tree.id, {
-              treeCount: tree.treeCount,
-              takenCount: tree.takenCount,
-              claimedCount: 0,
-              caretaker: 'Awaiting Caretaker Claim',
-              caretakerId: '',
-              caretakerStatus: 'awaiting_claim',
-              approvalStatus: 'awaiting_claim'
-            });
-          }
-          // Claimed sub-batch is saved to trees collection
-          if (typeof window.ATAMAN_DB.addTree === 'function') {
-            await window.ATAMAN_DB.addTree(claimedTargetRecord);
-          }
-        } else {
-          // Full batch claim
-          if (typeof window.ATAMAN_DB.updateTree === 'function') {
-            await window.ATAMAN_DB.updateTree(claimedTargetRecord.id, claimedTargetRecord);
-          }
+        if (typeof window.ATAMAN_DB.updateTree === 'function') {
+          await window.ATAMAN_DB.updateTree(tree.id, {
+            caretaker: ct.name,
+            caretakerId: ct.id,
+            caretakerEmail: ct.email,
+            caretakerPhone: ct.phone,
+            caretakerStatus: 'pending_approval',
+            approvalStatus: 'pending_approval',
+            claimedCount: tree.claimedCount,
+            treeCount: tree.treeCount,
+            takenCount: tree.takenCount,
+            remainingCount: remainingCount,
+            lat: finalLat,
+            lng: finalLng,
+            barangay: finalBarangay,
+            plot: finalPlot,
+            plotBook: finalPlot,
+            location: `${finalBarangay}, Catbalogan City, Samar`,
+            locationSource: finalSource,
+            state: 'pending-adopter-approval',
+            fundState: 'Funded (Pending Adopter Approval)',
+            payoutStatus: 'Held in Escrow (Pending Adopter Approval)',
+            lastCheck: dateStr
+          });
         }
 
         // Update Caretaker assigned trees in Firestore
@@ -3144,6 +3225,7 @@ async function executeClaimTree(treeId) {
 
   // 5. Broadcast Sync Events for real-time reflection across tabs
   window.dispatchEvent(new CustomEvent('ATAMAN:trees-updated', { detail: allTrees }));
+  window.dispatchEvent(new CustomEvent('ATAMAN:adopters-updated'));
   window.dispatchEvent(new CustomEvent('ATAMAN:tree-claimed', { detail: { treeId: tree.id, caretaker: ct } }));
 
   // 6. Immediate Local Dashboard Re-render
