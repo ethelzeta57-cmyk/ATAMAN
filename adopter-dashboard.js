@@ -1262,10 +1262,13 @@ function openAdoptTreeModal() {
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;" id="speciesCardGrid">
               ${speciesOptions.map((sp, idx) => `
-                <label style="display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1.5px solid ${idx === 0 ? '#16a34a' : '#e2e8f0'};background:${idx === 0 ? '#f0fdf4' : '#ffffff'};border-radius:12px;cursor:pointer;transition:all 0.18s ease;position:relative;" class="species-choice-card" data-species="${sp.name}" data-tree-id="${sp.adminTreeId || ''}">
+                <label style="display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:${idx === 0 ? '2px solid #16a34a' : '1.5px solid #e2e8f0'};background:${idx === 0 ? '#f0fdf4' : '#ffffff'};box-shadow:${idx === 0 ? '0 0 0 3px rgba(22,101,52,0.15)' : 'none'};border-radius:12px;cursor:pointer;transition:all 0.18s ease;position:relative;" class="species-choice-card" data-species="${sp.name}" data-tree-id="${sp.adminTreeId || ''}">
                   <div style="display:flex;align-items:center;justify-content:space-between;">
                     <span style="font-size:20px;">${sp.icon}</span>
-                    <input type="radio" name="adoptSpecies" value="${sp.name}" data-tree-id="${sp.adminTreeId || ''}" ${idx === 0 ? 'checked' : ''} style="accent-color:#16a34a;width:15px;height:15px;" />
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <span class="card-selected-badge" style="display:${idx === 0 ? 'inline-block' : 'none'};font-size:10px;font-weight:800;color:#166534;background:#dcfce7;padding:1px 6px;border-radius:999px;">✓ Selected</span>
+                      <input type="radio" name="adoptSpecies" value="${sp.name}" data-tree-id="${sp.adminTreeId || ''}" ${idx === 0 ? 'checked' : ''} style="accent-color:#16a34a;width:16px;height:16px;cursor:pointer;" />
+                    </div>
                   </div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px;">
                     <strong style="font-size:13.5px;color:#0f172a;">${sp.name}</strong>
@@ -1326,16 +1329,16 @@ function openAdoptTreeModal() {
             </div>
             <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;text-align:center;">
               <div style="background:#ffffff;padding:10px 8px;border-radius:10px;border:1px solid #bbf7d0;">
+                <span style="display:block;font-size:11px;color:#64748b;font-weight:600;">SELECTED TREE</span>
+                <strong style="font-size:13.5px;color:#064e3b;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="sumSelectedTree">${speciesOptions[0]?.name || 'Narra'}${speciesOptions[0]?.adminTreeId ? ` (${speciesOptions[0].adminTreeId})` : ''}</strong>
+              </div>
+              <div style="background:#ffffff;padding:10px 8px;border-radius:10px;border:1px solid #bbf7d0;">
                 <span style="display:block;font-size:11px;color:#64748b;font-weight:600;">TREES SPONSORED</span>
                 <strong style="font-size:16px;color:#15803d;" id="sumTreesCount">${selectedQty} Trees</strong>
               </div>
               <div style="background:#ffffff;padding:10px 8px;border-radius:10px;border:1px solid #bbf7d0;">
                 <span style="display:block;font-size:11px;color:#64748b;font-weight:600;">TOTAL SPONSORSHIP</span>
                 <strong style="font-size:16px;color:#0f172a;" id="sumTotalCost">₱${totalCost.toLocaleString()} PHP</strong>
-              </div>
-              <div style="background:#ffffff;padding:10px 8px;border-radius:10px;border:1px solid #bbf7d0;">
-                <span style="display:block;font-size:11px;color:#64748b;font-weight:600;">EST. CO₂ ABSORPTION</span>
-                <strong style="font-size:16px;color:#15803d;" id="sumCo2Offset">~${co2Offset.toLocaleString()} kg/yr</strong>
               </div>
             </div>
             <p style="margin:10px 0 0;font-size:11.5px;color:#475569;text-align:center;">
@@ -1425,55 +1428,64 @@ function openAdoptTreeModal() {
       });
     }
 
-    // Species card clicks - auto sync location & caretaker from admin tree data
-    modal.querySelectorAll('.species-choice-card').forEach(card => {
-      card.addEventListener('click', () => {
-        modal.querySelectorAll('.species-choice-card').forEach(c => {
-          c.style.border = '1.5px solid #e2e8f0';
-          c.style.background = '#ffffff';
-        });
-        card.style.border = '1.5px solid #16a34a';
-        card.style.background = '#f0fdf4';
-        const radio = card.querySelector('input[type=radio]');
-        if (radio) radio.checked = true;
-
-        const targetTreeId = card.dataset.treeId;
-        const targetSp = speciesOptions.find(s => (targetTreeId && String(s.adminTreeId) === String(targetTreeId)) || s.name === card.dataset.species);
-        if (targetSp && targetSp.location && locSelect) {
-          for (let i = 0; i < locSelect.options.length; i++) {
-            if (locSelect.options[i].value.toLowerCase().includes(targetSp.location.toLowerCase()) ||
-                targetSp.location.toLowerCase().includes(locSelect.options[i].value.toLowerCase())) {
-              locSelect.selectedIndex = i;
-              locSelect.dispatchEvent(new Event('change'));
-              break;
-            }
-          }
-        }
-        if (targetSp && targetSp.caretaker && ctSelect) {
-          for (let i = 0; i < ctSelect.options.length; i++) {
-            if (ctSelect.options[i].value.toLowerCase() === targetSp.caretaker.toLowerCase() ||
-                ctSelect.options[i].textContent.toLowerCase().includes(targetSp.caretaker.toLowerCase())) {
-              ctSelect.selectedIndex = i;
-              break;
-            }
-          }
-        }
+    // Function to visually and logically select a species card
+    function selectSpeciesCard(card) {
+      if (!card) return;
+      modal.querySelectorAll('.species-choice-card').forEach(c => {
+        c.style.border = '1.5px solid #e2e8f0';
+        c.style.background = '#ffffff';
+        c.style.boxShadow = 'none';
+        const rad = c.querySelector('input[type=radio]');
+        if (rad) rad.checked = false;
+        const b = c.querySelector('.card-selected-badge');
+        if (b) b.style.display = 'none';
       });
+
+      card.style.border = '2px solid #16a34a';
+      card.style.background = '#f0fdf4';
+      card.style.boxShadow = '0 0 0 3px rgba(22, 101, 52, 0.15)';
+      const radio = card.querySelector('input[type=radio]');
+      if (radio) radio.checked = true;
+      const badge = card.querySelector('.card-selected-badge');
+      if (badge) badge.style.display = 'inline-block';
+
+      updateImpactSummary();
+    }
+
+    // Species card clicks & radio change handling
+    modal.querySelectorAll('.species-choice-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        selectSpeciesCard(card);
+      });
+      const radio = card.querySelector('input[type=radio]');
+      if (radio) {
+        radio.addEventListener('change', () => {
+          selectSpeciesCard(card);
+        });
+      }
     });
 
     function updateImpactSummary() {
+      const speciesRadio = modal.querySelector('input[name="adoptSpecies"]:checked');
+      const speciesName = speciesRadio ? speciesRadio.value : (speciesOptions[0]?.name || 'Narra');
+      const treeId = speciesRadio?.dataset?.treeId;
+
+      const sumSelected = modal.querySelector('#sumSelectedTree');
       const sumTrees = modal.querySelector('#sumTreesCount');
       const sumCost = modal.querySelector('#sumTotalCost');
-      const sumCo2 = modal.querySelector('#sumCo2Offset');
       const submitBtn = modal.querySelector('#submitAdoptTreeBtn span');
       const cost = selectedQty * ratePerTree;
-      const co2 = selectedQty * 22;
 
+      if (sumSelected) {
+        sumSelected.textContent = treeId ? `${speciesName} (${treeId})` : speciesName;
+      }
       if (sumTrees) sumTrees.textContent = `${selectedQty} Trees`;
       if (sumCost) sumCost.textContent = `₱${cost.toLocaleString()} PHP`;
-      if (sumCo2) sumCo2.textContent = `~${co2.toLocaleString()} kg/yr`;
-      if (submitBtn) submitBtn.textContent = `🌱 Confirm Adoption (₱${cost.toLocaleString()} PHP)`;
+      if (submitBtn) submitBtn.textContent = `🌱 Confirm Adoption: ${selectedQty}x ${speciesName} (₱${cost.toLocaleString()} PHP)`;
     }
+
+    // Initialize summary immediately
+    updateImpactSummary();
 
     // Form Submit
     const adoptForm = modal.querySelector('#adoptTreeForm');
