@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.00-interactive-tree-selection-remove-co2';
+const CACHE_NAME = 'ataman-pwa-v2.3.01-clean-real-adopter-activities';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [

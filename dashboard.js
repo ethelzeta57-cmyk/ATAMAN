@@ -692,62 +692,166 @@ function updateRecentActivities() {
   if (!actListEl) return;
 
   const activities = [];
+  const seenKeys = new Set();
 
-  // 1. Explicit transaction / activity logs
+  // Helper to format clean relative / date time
+  const formatTimeAgo = (ts) => {
+    if (!ts) return 'Recent';
+    const diff = Date.now() - Number(ts);
+    if (diff < 60000) return 'Just now';
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+    return new Date(ts).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+  };
+
+  // 1. Explicit verified transaction logs from localStorage (ATAMAN_tree_activities)
   try {
-    const loggedActs = JSON.parse(localStorage.getItem('ATAMAN_tree_activities') || '[]');
-    if (Array.isArray(loggedActs)) {
-      loggedActs.slice(0, 5).forEach((act, idx) => {
+    const rawActs = JSON.parse(localStorage.getItem('ATAMAN_tree_activities') || '[]');
+    if (Array.isArray(rawActs)) {
+      const sanitizedActs = [];
+      rawActs.forEach(act => {
         if (!act || !act.desc) return;
-        activities.push({
+        const rawDesc = String(act.desc);
+        const rawActor = String(act.actor || '');
+
+        // Discard fabricated allocation / awaiting caretaker loops
+        if (rawDesc.includes('Allocated') && (rawActor.includes('Awaiting Caretaker') || rawDesc.includes('in Samar'))) return;
+        if (rawActor.includes('By Caretaker Awaiting Caretaker Claim')) return;
+
+        // Clean up messy raw location strings from legacy entries
+        let cleanDesc = rawDesc
+          .replace(/\s*in Unassigned\s*\([^\)]*\)\s*\([^\)]*\)/gi, '')
+          .replace(/\s*\(Caretaker:\s*Dodong Zeta\)/gi, '')
+          .replace(/\s*in Unassigned\s*\([^\)]*\)/gi, '')
+          .trim();
+
+        let cleanActor = rawActor;
+        if (cleanActor.includes('Dodong Zeta') && cleanDesc.includes('adopted')) {
+          cleanActor = cleanActor.replace(/\s*\(Caretaker:.*?\)/gi, '').trim();
+        }
+        if (!cleanActor || cleanActor === 'ATAMAN Portal') {
+          cleanActor = 'Tree Adoption Portal';
+        }
+
+        // Deduplication key
+        const textKey = cleanDesc.replace(/<[^>]+>/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        if (seenKeys.has(textKey)) return;
+        seenKeys.add(textKey);
+
+        const ts = Number(act.timestamp) || Date.now();
+        const cleanItem = {
           iconClass: act.iconClass || 'ai-green',
           iconSvg: act.iconSvg || '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
-          desc: act.desc,
-          actor: act.actor || 'ATAMAN Portal',
-          time: act.time || 'Recent',
-          ts: act.timestamp || (Date.now() - idx * 60000)
+          desc: cleanDesc,
+          actor: cleanActor,
+          time: act.time === 'Just now' && (Date.now() - ts > 120000) ? formatTimeAgo(ts) : (act.time || formatTimeAgo(ts)),
+          ts: ts
+        };
+
+        sanitizedActs.push(cleanItem);
+        activities.push(cleanItem);
+      });
+
+      // Persist the sanitized clean list back to localStorage to clear any corrupted data
+      try {
+        localStorage.setItem('ATAMAN_tree_activities', JSON.stringify(sanitizedActs.slice(0, 30)));
+      } catch (_) {}
+    }
+  } catch (_) {}
+
+  // 2. Real adoption transactions directly from adopter user accounts (currentAdopters)
+  if (Array.isArray(currentAdopters)) {
+    currentAdopters.forEach(ad => {
+      if (!ad) return;
+      const adopterName = (ad.name || ad.fullName || 'Adopter').trim();
+      const userTrees = Array.isArray(ad.treesList) ? ad.treesList : [];
+
+      if (userTrees.length > 0) {
+        userTrees.forEach(tItem => {
+          if (!tItem) return;
+          const tId = String(tItem.id || '').trim();
+          const count = Math.max(1, parseInt(tItem.treeCount, 10) || 1);
+          const rawSp = tItem.species || tItem.speciesObj || 'Native Tree';
+          const sp = (typeof rawSp === 'object' && rawSp ? (rawSp.common || rawSp.name) : rawSp) || 'Native Tree';
+          const funding = count * 50;
+
+          const isFloating = !tItem.caretaker || tItem.caretaker.includes('Awaiting') || tItem.caretaker === 'Unassigned';
+          const statusSubtitle = isFloating ? 'Floating State (Awaiting Claim)' : `Caretaker: ${tItem.caretaker}`;
+
+          const textKey = `${adopterName} adopted ${count}x ${sp} ${tId}`.toLowerCase().replace(/\s+/g, ' ').trim();
+          if (seenKeys.has(textKey)) return;
+          seenKeys.add(textKey);
+
+          let ts = Date.now();
+          if (tItem.adoptedAt) {
+            const parsed = new Date(tItem.adoptedAt).getTime();
+            if (!isNaN(parsed)) ts = parsed;
+          }
+
+          activities.push({
+            iconClass: 'ai-green',
+            iconSvg: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+            desc: `<strong>${adopterName}</strong> adopted <strong>${count}x ${sp}</strong>${tId ? ` (${tId})` : ''}`,
+            actor: `${adopterName} (Adopter) • ₱${funding.toLocaleString()} PHP • ${statusSubtitle}`,
+            time: formatTimeAgo(ts),
+            ts: ts
+          });
+        });
+      } else {
+        // Fallback for summary adopters without an itemized treesList
+        const totalCount = parseInt(ad.treesCount, 10) || (parseInt(ad.treesAdopted, 10) || 0);
+        if (totalCount <= 0) return;
+
+        const textKey = `${adopterName} adopted ${totalCount} trees`.toLowerCase().replace(/\s+/g, ' ').trim();
+        if (seenKeys.has(textKey)) return;
+        seenKeys.add(textKey);
+
+        let ts = Date.now();
+        if (ad.adoptedAt || ad.joinedDate) {
+          const parsed = new Date(ad.adoptedAt || ad.joinedDate).getTime();
+          if (!isNaN(parsed)) ts = parsed;
+        }
+
+        activities.push({
+          iconClass: 'ai-blue',
+          iconSvg: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+          desc: `<strong>${adopterName}</strong> adopted <strong>${totalCount} tree${totalCount === 1 ? '' : 's'}</strong>`,
+          actor: `${adopterName} (Adopter) • Verified Contribution`,
+          time: formatTimeAgo(ts),
+          ts: ts
+        });
+      }
+    });
+  }
+
+  // 3. Real Caretaker Field Monitoring Logs (only verified caretaker entries)
+  try {
+    const rawMon = JSON.parse(localStorage.getItem('ATAMAN_monitoring_logs') || '[]');
+    if (Array.isArray(rawMon)) {
+      rawMon.slice(0, 3).forEach(m => {
+        if (!m) return;
+        const inspector = m.caretaker || m.inspector || m.author;
+        if (!inspector || inspector.includes('Awaiting') || inspector === 'Unassigned') return;
+        const sp = m.species || 'Native Tree';
+        const count = m.treeCount || 1;
+        const loc = m.barangay || m.location || 'Catbalogan';
+
+        const textKey = `mon_${m.treeId || ''}_${inspector}_${m.timestamp || m.date}`.toLowerCase();
+        if (seenKeys.has(textKey)) return;
+        seenKeys.add(textKey);
+
+        const ts = Number(m.timestamp) || Date.now();
+        activities.push({
+          iconClass: 'ai-green',
+          iconSvg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+          desc: `Field Inspection: <strong>${count}x ${sp}</strong> in ${loc}`,
+          actor: `Caretaker: ${inspector} • Status: ${m.health || 'Healthy'}`,
+          time: formatTimeAgo(ts),
+          ts: ts
         });
       });
     }
   } catch (_) {}
-
-  // 2. Real adoption transactions (only where adopted tree count > 0)
-  currentAdopters.forEach((ad, i) => {
-    const count = parseInt(ad.treesCount, 10) || (Array.isArray(ad.treesList) ? ad.treesList.length : (parseInt(ad.treesAdopted, 10) || 0));
-    if (count <= 0) return;
-
-    const name = ad.name || ad.fullName || 'Adopter';
-    activities.push({
-      iconClass: 'ai-blue',
-      iconSvg: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-      desc: `<strong>${name}</strong> adopted <strong>${count} tree${count === 1 ? '' : 's'}</strong>`,
-      actor: 'Tree Adoption Portal',
-      time: ad.adoptedAt ? new Date(ad.adoptedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : 'Today',
-      ts: ad.adoptedAt ? new Date(ad.adoptedAt).getTime() : (Date.now() - (i * 86400000))
-    });
-  });
-
-  // 3. Real tree transactions (only trees that have been adopted or have verified monitoring logs)
-  currentTrees.forEach((t, i) => {
-    const taken = parseInt(t.takenCount, 10) || 0;
-    const hasAdopter = Boolean((t.adopter && t.adopter !== 'None' && t.adopter !== 'Not yet adopted' && t.adopter !== 'Available for Adoption') || (t.sponsorName && t.sponsorName !== 'None' && t.sponsorName !== 'Available for Adoption'));
-    const hasMonitoring = Array.isArray(t.monitoringHistory) && t.monitoringHistory.length > 0;
-    if (taken <= 0 && !hasAdopter && !hasMonitoring) return;
-
-    const sp = (typeof t.species === 'object' && t.species ? t.species.common : t.species) || 'Narra';
-    const count = taken > 0 ? taken : Math.max(1, parseInt(t.treeCount, 10) || 1);
-    const loc = t.barangay || t.municipality || 'Samar';
-    const caretakerName = (t.caretaker && t.caretaker !== 'Unassigned' && t.caretaker !== 'None') ? t.caretaker : '';
-
-    activities.push({
-      iconClass: 'ai-green',
-      iconSvg: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
-      desc: hasMonitoring ? `Inspected <strong>${count}x ${sp}</strong> in ${loc}` : `Allocated <strong>${count}x ${sp}</strong> in ${loc}`,
-      actor: caretakerName ? `By Caretaker ${caretakerName}` : (t.adopter || t.sponsorName ? `Sponsored by ${t.adopter || t.sponsorName}` : 'ATAMAN Registry'),
-      time: t.dateAdded || 'Recent',
-      ts: t.savedTimestamp || (Date.now() - (i * 3600000))
-    });
-  });
 
   if (activities.length === 0) {
     actListEl.innerHTML = `

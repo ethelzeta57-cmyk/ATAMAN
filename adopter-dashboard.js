@@ -1510,8 +1510,8 @@ function openAdoptTreeModal() {
 
           const caretakerDropdown = modal.querySelector('#adoptCaretakerSelect');
           const chosenCtOpt = caretakerDropdown ? caretakerDropdown.selectedOptions[0] : null;
-          const chosenCaretakerName = caretakerDropdown ? caretakerDropdown.value : 'Dodong Zeta';
-          const chosenCaretakerId = chosenCtOpt?.dataset?.id || 'CT-101';
+          const chosenCaretakerName = caretakerDropdown && caretakerDropdown.value ? caretakerDropdown.value : '';
+          const chosenCaretakerId = chosenCtOpt?.dataset?.id || '';
           const chosenCaretakerEmail = chosenCtOpt?.dataset?.email || '';
 
           const dedication = modal.querySelector('#adoptDedication')?.value?.trim() || '';
@@ -1764,67 +1764,37 @@ function openAdoptTreeModal() {
             }
           }
 
-          // 3. Update Caretaker Cache & Assignment
-          let caretakers = [];
-          try {
-            caretakers = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]');
-          } catch (_) { caretakers = []; }
-          if (!Array.isArray(caretakers)) caretakers = [];
-
-          let ctIdx = caretakers.findIndex(c => {
-            if (!c) return false;
-            const cn = (c.name || c.fullName || '').toLowerCase().trim();
-            const cid = String(c.id || c.empId || '').trim();
-            return (chosenCaretakerId && cid === chosenCaretakerId) || (chosenCaretakerName && cn === chosenCaretakerName.toLowerCase().trim());
-          });
-
-          if (ctIdx >= 0) {
-            const exCt = caretakers[ctIdx];
-            const assignedTrees = Array.isArray(exCt.assignedTreeIds) ? [...exCt.assignedTreeIds] : (Array.isArray(exCt.assignedTrees) ? [...exCt.assignedTrees] : []);
-            if (!assignedTrees.includes(adoptedTreeId)) assignedTrees.push(adoptedTreeId);
-            const prevCtCount = parseInt(exCt.assignedTreeCount || exCt.assignedTrees, 10) || 0;
-            caretakers[ctIdx] = {
-              ...exCt,
-              assignedTreeCount: prevCtCount + selectedQty,
-              assignedTrees: prevCtCount + selectedQty,
-              assignedTreeIds: assignedTrees,
-              assignedTreeType: exCt.assignedTreeType && exCt.assignedTreeType !== 'Native Hardwood' ? `${exCt.assignedTreeType}, ${chosenSpeciesObj.name}` : chosenSpeciesObj.name,
-              updatedAt: now.toISOString()
-            };
-          } else {
-            caretakers.push({
-              id: chosenCaretakerId || ('CT-' + (100 + caretakers.length + 1)),
-              empId: chosenCaretakerId || 'EMP-002',
-              name: chosenCaretakerName,
-              fullName: chosenCaretakerName,
-              email: chosenCaretakerEmail || '',
-              phone: '+63 918 333 4455',
-              address: `${chosenLocName}, Catbalogan City, Samar`,
-              role: 'Field Caretaker',
-              status: 'Active',
-              assignedTrees: selectedQty,
-              assignedTreeCount: selectedQty,
-              assignedTreeIds: [adoptedTreeId],
-              assignedTreeType: chosenSpeciesObj.name,
-              location: 'Catbalogan City, Samar',
-              municipality: 'Catbalogan City',
-              barangay: chosenLocName,
-              joinedDate: now.toISOString().slice(0, 10),
-              createdAt: now.toISOString()
-            });
-          }
-          localStorage.setItem('ATAMAN_caretakers_cache', JSON.stringify(caretakers));
-          localStorage.setItem('saplink_caretakers_cache', JSON.stringify(caretakers));
-
-          // Save to Firestore caretakers collection if online
-          if (typeof firebase !== 'undefined' && firebase.firestore) {
+          // 3. Update Caretaker Cache & Assignment (Only if a specific caretaker was claimed/assigned)
+          if (chosenCaretakerName && !chosenCaretakerName.includes('Awaiting') && chosenCaretakerName !== 'Unassigned') {
+            let caretakers = [];
             try {
-              const db = firebase.firestore();
-              const updatedCt = caretakers[ctIdx >= 0 ? ctIdx : caretakers.length - 1];
-              await db.collection('caretakers').doc(updatedCt.id).set(updatedCt, { merge: true });
-            } catch (fsErr) {
-              console.warn('[ATAMAN] Firestore caretaker sync notice:', fsErr);
+              caretakers = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]');
+            } catch (_) { caretakers = []; }
+            if (!Array.isArray(caretakers)) caretakers = [];
+
+            let ctIdx = caretakers.findIndex(c => {
+              if (!c) return false;
+              const cn = (c.name || c.fullName || '').toLowerCase().trim();
+              const cid = String(c.id || c.empId || '').trim();
+              return (chosenCaretakerId && cid === chosenCaretakerId) || (chosenCaretakerName && cn === chosenCaretakerName.toLowerCase().trim());
+            });
+
+            if (ctIdx >= 0) {
+              const exCt = caretakers[ctIdx];
+              const assignedTrees = Array.isArray(exCt.assignedTreeIds) ? [...exCt.assignedTreeIds] : (Array.isArray(exCt.assignedTrees) ? [...exCt.assignedTrees] : []);
+              if (!assignedTrees.includes(adoptedTreeId)) assignedTrees.push(adoptedTreeId);
+              const prevCtCount = parseInt(exCt.assignedTreeCount || exCt.assignedTrees, 10) || 0;
+              caretakers[ctIdx] = {
+                ...exCt,
+                assignedTreeCount: prevCtCount + selectedQty,
+                assignedTrees: prevCtCount + selectedQty,
+                assignedTreeIds: assignedTrees,
+                assignedTreeType: exCt.assignedTreeType && exCt.assignedTreeType !== 'Native Hardwood' ? `${exCt.assignedTreeType}, ${chosenSpeciesObj.name}` : chosenSpeciesObj.name,
+                updatedAt: now.toISOString()
+              };
             }
+            localStorage.setItem('ATAMAN_caretakers_cache', JSON.stringify(caretakers));
+            localStorage.setItem('saplink_caretakers_cache', JSON.stringify(caretakers));
           }
 
           // 4. Log Admin Notification
@@ -1835,7 +1805,7 @@ function openAdoptTreeModal() {
             const notifItem = {
               id: 'NTF-' + Date.now(),
               title: `New Tree Adoption: ${selectedQty}x ${chosenSpeciesObj.name} (${adoptedTreeId})`,
-              message: `${userName} adopted ${selectedQty} ${chosenSpeciesObj.name} tree(s) (${adoptedTreeId}) in ${chosenLocName}. Assigned field caretaker: ${chosenCaretakerName}.`,
+              message: `${userName} adopted ${selectedQty} ${chosenSpeciesObj.name} tree(s) (${adoptedTreeId}). Entered Floating Pool awaiting field caretaker claim.`,
               category: 'adopters',
               priority: 'high',
               status: 'unread',
@@ -1847,7 +1817,7 @@ function openAdoptTreeModal() {
               species: chosenSpeciesObj.name,
               treeCount: selectedQty,
               adopter: userName,
-              caretaker: chosenCaretakerName,
+              caretaker: chosenCaretakerName || 'Awaiting Caretaker Claim',
               location: chosenLocName
             };
             notifs.unshift(notifItem);
@@ -1884,7 +1854,7 @@ function openAdoptTreeModal() {
                 scientific: chosenSpeciesObj.sc,
                 treeCount: selectedQty,
                 location: chosenLocName,
-                caretaker: chosenCaretakerName,
+                caretaker: chosenCaretakerName || 'Awaiting Caretaker Claim',
                 adopter: userName,
                 funding: selectedQty * ratePerTree
               }
@@ -1904,12 +1874,18 @@ function openAdoptTreeModal() {
             let acts = [];
             try { acts = JSON.parse(localStorage.getItem('ATAMAN_tree_activities') || '[]'); } catch (_) {}
             if (!Array.isArray(acts)) acts = [];
+            const fundingSub = `₱${(selectedQty * ratePerTree).toLocaleString()} PHP`;
+            const statusSub = chosenCaretakerName && !chosenCaretakerName.includes('Awaiting') ? `Caretaker: ${chosenCaretakerName}` : 'Floating State (Awaiting Claim)';
             acts.unshift({
               iconClass: 'ai-green',
-              desc: `<strong>${userName}</strong> adopted <strong>${selectedQty}x ${chosenSpeciesObj.name}</strong> (${adoptedTreeId}) in ${chosenLocName} (Caretaker: ${chosenCaretakerName})`,
-              actor: `${userName} (Adopter)`,
+              desc: `<strong>${userName}</strong> adopted <strong>${selectedQty}x ${chosenSpeciesObj.name}</strong> (${adoptedTreeId})`,
+              actor: `${userName} (Adopter) • ${fundingSub} • ${statusSub}`,
               time: 'Just now',
-              timestamp: now.getTime()
+              timestamp: now.getTime(),
+              treeId: adoptedTreeId,
+              species: chosenSpeciesObj.name,
+              treeCount: selectedQty,
+              adopter: userName
             });
             localStorage.setItem('ATAMAN_tree_activities', JSON.stringify(acts.slice(0, 30)));
           } catch (_) {}
@@ -1927,7 +1903,7 @@ function openAdoptTreeModal() {
           closeAdoptTreeModal();
 
           // Celebration Toast with Certificate Button
-          showAdToast(`🎉 Congratulations ${userName}! You have adopted ${selectedQty} ${chosenSpeciesObj.name} trees (${adoptedTreeId}) in ${chosenLocName} cared by ${chosenCaretakerName}.`);
+          showAdToast(`🎉 Congratulations ${userName}! You have adopted ${selectedQty}x ${chosenSpeciesObj.name} (${adoptedTreeId}). Your trees are in the Floating Pool awaiting a field caretaker to claim & GPS tag them.`);
 
           // Smoothly scroll to map overview to view new trees
           const mapSection = document.getElementById('adopterMap');
