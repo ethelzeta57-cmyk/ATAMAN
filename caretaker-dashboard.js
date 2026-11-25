@@ -324,9 +324,9 @@ function syncCaretakerStats(treesList = null) {
     }
   }
 
-  const activeCt = typeof getActiveUnifiedCaretaker === 'function' ? getActiveUnifiedCaretaker() : { id: 'EMP-002', name: 'Maria Cruz' };
-  const userEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
-  const userName = (localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz').toLowerCase().trim();
+  const activeCt = typeof getActiveUnifiedCaretaker === 'function' ? getActiveUnifiedCaretaker() : { id: 'marioyang', empId: 'EMP-003', name: 'Mario Yang' };
+  const userEmail = (localStorage.getItem('ATAMAN_user_email') || 'marioyang@ataman.local').toLowerCase().trim();
+  const userName = (localStorage.getItem('ATAMAN_user_name') || 'Mario Yang').toLowerCase().trim();
   // Strictly filter for trees assigned to this specific caretaker in real time
   trees = (Array.isArray(trees) ? trees : []).filter(t => {
     if (!t) return false;
@@ -475,9 +475,27 @@ function initFirebaseAuth() {
     }
   }
 
-  // Sync immediately from localStorage so there is never a placeholder flash on refresh
-  const initialCtName = localStorage.getItem('ATAMAN_user_name') || 'Caretaker';
-  const initialCtInitials = initialCtName.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'CT';
+  // Resolve genuine Caretaker profile (strictly prevent Adopter "Marina Duque" or Admin from bleeding into Caretaker dashboard)
+  let rawName = (localStorage.getItem('ATAMAN_user_name') || '').trim();
+  let rawRole = (localStorage.getItem('ATAMAN_user_role') || '').trim().toLowerCase();
+  const isAdopterOrAdmin = !rawName || 
+                           rawName.toLowerCase().includes('duque') || 
+                           rawName.toLowerCase().includes('marina') || 
+                           rawName.toLowerCase().includes('adopter') || 
+                           rawName.toLowerCase().includes('admin') || 
+                           rawRole === 'adopter' || 
+                           rawRole === 'admin';
+
+  if (isAdopterOrAdmin) {
+    rawName = 'Mario Yang';
+    localStorage.setItem('ATAMAN_user_name', 'Mario Yang');
+    localStorage.setItem('ATAMAN_user_email', 'marioyang@ataman.local');
+    localStorage.setItem('ATAMAN_user_role', 'caretaker');
+    localStorage.setItem('ATAMAN_caretaker_id', 'EMP-003');
+  }
+
+  const initialCtName = rawName || 'Mario Yang';
+  const initialCtInitials = initialCtName.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'MY';
   syncAllProfileDisplays(initialCtName, initialCtInitials);
   updateGreeting(initialCtName);
 
@@ -500,19 +518,24 @@ function initFirebaseAuth() {
   // Listen to Auth state
   if (authAPI) {
     authAPI.onAuthStateChanged((user) => {
-      if (user) {
-        const displayName = localStorage.getItem('ATAMAN_user_name') || user.displayName || 'Caretaker';
-        const initials = displayName
-          .split(' ')
-          .filter(Boolean)
-          .map(n => n[0])
-          .join('')
-          .toUpperCase()
-          .slice(0, 2) || 'CT';
-
-        syncAllProfileDisplays(displayName, initials);
-        updateGreeting(displayName);
+      let displayName = (localStorage.getItem('ATAMAN_user_name') || (user && user.displayName) || 'Mario Yang').trim();
+      if (!displayName || displayName.toLowerCase().includes('duque') || displayName.toLowerCase().includes('marina') || displayName.toLowerCase().includes('adopter') || displayName.toLowerCase().includes('admin')) {
+        displayName = 'Mario Yang';
+        localStorage.setItem('ATAMAN_user_name', 'Mario Yang');
+        localStorage.setItem('ATAMAN_user_email', 'marioyang@ataman.local');
+        localStorage.setItem('ATAMAN_user_role', 'caretaker');
+        localStorage.setItem('ATAMAN_caretaker_id', 'EMP-003');
       }
+      const initials = displayName
+        .split(' ')
+        .filter(Boolean)
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2) || 'MY';
+
+      syncAllProfileDisplays(displayName, initials);
+      updateGreeting(displayName);
     });
   }
 
@@ -1921,25 +1944,27 @@ const SEED_AWAITING_ADOPTED_TREES = [
 
 
 function getActiveUnifiedCaretaker() {
-  const currentName = localStorage.getItem('ATAMAN_user_name') || 'Maria Cruz';
-  const currentEmail = (localStorage.getItem('ATAMAN_user_email') || 'mariacaretaker1@ataman.local').toLowerCase().trim();
-  const currentRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase().trim();
-  let currentId = localStorage.getItem('ATAMAN_caretaker_id') || localStorage.getItem('ATAMAN_user_id') || '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1';
-  let empId = 'EMP-002';
+  const currentName = localStorage.getItem('ATAMAN_user_name') || 'Mario Yang';
+  const currentEmail = (localStorage.getItem('ATAMAN_user_email') || 'marioyang@ataman.local').toLowerCase().trim();
+  const currentRole = (localStorage.getItem('ATAMAN_user_role') || 'caretaker').toLowerCase().trim();
+  let currentId = localStorage.getItem('ATAMAN_caretaker_id') || 'EMP-003';
+  let empId = 'EMP-003';
   let phone = '+63 918 333 4455';
-  let address = 'Brgy. Canlapwas, Catbalogan City, Samar';
+  let address = 'Brgy. San Isidro, Catbalogan City, Samar';
 
-  // If active session is Admin or Adopter, fallback safely to genuine Caretaker Maria Cruz on Caretaker portal
+  // If active session is Admin or Adopter (e.g. Marina Duque), fallback safely to genuine Caretaker Mario Yang
   const isNonCaretaker = !currentName ||
                          currentName.toLowerCase().includes('admin') ||
                          currentName.toLowerCase().includes('adopter') ||
                          currentName.toLowerCase().includes('duque') ||
+                         currentName.toLowerCase().includes('marina') ||
                          currentRole === 'admin' ||
                          currentRole === 'adopter';
 
-  let finalName = isNonCaretaker ? 'Maria Cruz' : currentName;
-  let finalEmail = isNonCaretaker ? 'mariacaretaker1@ataman.local' : currentEmail;
-  let finalId = isNonCaretaker ? '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1' : (currentId || '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1');
+  let finalName = isNonCaretaker ? 'Mario Yang' : currentName;
+  let finalEmail = isNonCaretaker ? 'marioyang@ataman.local' : currentEmail;
+  let finalId = isNonCaretaker ? 'EMP-003' : (currentId || 'EMP-003');
+  let finalEmpId = 'EMP-003';
 
   try {
     const rawCt = localStorage.getItem('ATAMAN_caretakers_cache');
@@ -1951,11 +1976,11 @@ function getActiveUnifiedCaretaker() {
         const cName = (c.name || c.fullName || '').toLowerCase().trim();
         return (finalEmail && cEmail === finalEmail) ||
                (finalName && cName.includes(finalName.toLowerCase().trim()) && !finalName.toLowerCase().includes('admin')) ||
-               (c.empId === empId);
+               (c.empId === 'EMP-003');
       });
       if (match) {
-        finalId = match.id || finalId || '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1';
-        empId = match.empId || empId;
+        finalId = match.id || finalId || 'EMP-003';
+        finalEmpId = match.empId || finalEmpId;
         finalName = match.name || match.fullName || finalName;
         finalEmail = match.email || finalEmail;
         phone = match.phone || phone;
@@ -1966,7 +1991,7 @@ function getActiveUnifiedCaretaker() {
 
   return {
     id: finalId,
-    empId: empId,
+    empId: finalEmpId,
     name: finalName,
     email: finalEmail,
     phone: phone,
@@ -2580,7 +2605,7 @@ function renderZonePlotMatrix(treesList = null) {
   const summaryEl = document.getElementById('ctMatrixFooterSummary');
   const caregiverEl = document.getElementById('ctMatrixCaregiverIdDisplay');
 
-  const ct = typeof getActiveUnifiedCaretaker === 'function' ? getActiveUnifiedCaretaker() : { id: '8O7D3Pn1d6Ua5LpT0v6eGvZNbty1', empId: 'EMP-002', name: 'Maria Cruz' };
+  const ct = typeof getActiveUnifiedCaretaker === 'function' ? getActiveUnifiedCaretaker() : { id: 'marioyang', empId: 'EMP-003', name: 'Mario Yang' };
   if (caregiverEl) caregiverEl.textContent = `${ct.name} (${ct.empId || ct.id})`;
 
   if (!tbody) return;

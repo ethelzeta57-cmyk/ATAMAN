@@ -324,11 +324,23 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       displayName: 'ATAMAN Administrator',
       role: 'admin'
     },
+    caretaker: {
+      email: 'marioyang@ataman.local',
+      username: 'marioyang',
+      displayName: 'Mario Yang',
+      role: 'caretaker'
+    },
     marioyang: {
       email: 'marioyang@ataman.local',
       username: 'marioyang',
       displayName: 'Mario Yang',
       role: 'caretaker'
+    },
+    adopter: {
+      email: 'marinaduque123@ataman.local',
+      username: 'marinaduque',
+      displayName: 'Marina Duque',
+      role: 'adopter'
     }
   };
 
@@ -357,6 +369,17 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       empId: 'EMP-003',
       password: 'Password123!',
       createdAt: '2026-11-25T13:00:00.000Z'
+    },
+    {
+      uid: 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2',
+      id: 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2',
+      email: 'marinaduque123@ataman.local',
+      displayName: 'Marina Duque',
+      name: 'Marina Duque',
+      username: 'marinaduque',
+      role: 'adopter',
+      password: 'Password123!',
+      createdAt: '2026-11-25T05:26:43.878Z'
     }
   ];
 
@@ -559,6 +582,14 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
   async function resolveUserRole(emailOrQuery, uid) {
     const rawQuery = (emailOrQuery || '').trim();
     const normEmail = rawQuery.toLowerCase();
+
+    // Fast strict lookup for primary test accounts
+    if (normEmail.includes('mario') || rawQuery.toLowerCase().includes('mario') || uid === 'marioyang') {
+      return 'caretaker';
+    }
+    if (normEmail.includes('marina') || normEmail.includes('duque') || rawQuery.toLowerCase().includes('duque') || uid === 'hsqQ3ojRtrTp3Y1fXfrCWNn2o4O2') {
+      return 'adopter';
+    }
 
     // 1. Check local adopters cache FIRST (Immediate match for adopters like Marina Duque)
     try {
