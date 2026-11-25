@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.2.94-remove-watershed-plot-from-existing-trees-registry';
+const CACHE_NAME = 'ataman-pwa-v2.2.95-remove-address-from-adopter-registration';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [

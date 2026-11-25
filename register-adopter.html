@@ -64,10 +64,10 @@
       <!-- Form -->
       <form class="reg-form" id="regForm" novalidate>
 
-        <!-- Row 1: Full Name & Address -->
+        <!-- Row 1: Full Name -->
         <div class="form-row">
           <!-- Full Name -->
-          <div class="form-group">
+          <div class="form-group full-width">
             <label for="nameInput" class="form-label">Full Name <span class="req-star">*</span></label>
             <div class="input-wrapper">
               <span class="input-icon">
@@ -79,22 +79,6 @@
               </span>
               <input type="text" id="nameInput" name="fullname" class="form-input" placeholder="e.g. Maria Santos"
                 autocomplete="name" required />
-            </div>
-          </div>
-
-          <!-- Address -->
-          <div class="form-group">
-            <label for="addressInput" class="form-label">Address <span class="req-star">*</span></label>
-            <div class="input-wrapper">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
-                  <circle cx="12" cy="10" r="3" />
-                </svg>
-              </span>
-              <input type="text" id="addressInput" name="address" class="form-input"
-                placeholder="e.g. Brgy. Guinsorongan, Catbalogan City" autocomplete="street-address" required />
             </div>
           </div>
         </div>
@@ -267,7 +251,6 @@
         const regForm = document.getElementById('regForm');
         const nameInput = document.getElementById('nameInput');
         const usernameInput = document.getElementById('usernameInput');
-        const addressInput = document.getElementById('addressInput');
         const passwordInput = document.getElementById('passwordInput');
         const confirmInput = document.getElementById('confirmPasswordInput');
         const submitBtn = document.getElementById('submitBtn');
@@ -312,7 +295,7 @@
 
           const name = (nameInput ? nameInput.value : '').trim();
           const username = (usernameInput ? usernameInput.value : '').trim().toLowerCase().replace(/\s+/g, '');
-          const address = (addressInput ? addressInput.value : '').trim();
+          const address = '';
           const password = passwordInput ? passwordInput.value : '';
           const confirm = confirmInput ? confirmInput.value : '';
           const selectedRole = 'adopter';
@@ -325,11 +308,6 @@
           if (!username || username.length < 3) {
             if (usernameInput) usernameInput.focus();
             showToast('Please enter a username (at least 3 characters).', '⚠️');
-            return;
-          }
-          if (!address) {
-            if (addressInput) addressInput.focus();
-            showToast('Please enter your address.', '⚠️');
             return;
           }
 
