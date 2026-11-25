@@ -487,7 +487,7 @@
           </div>
         </div>
         <div class="ad-pab-action">
-          <button type="button" class="ad-pab-btn" id="btnBannerReviewApproval" onclick="scrollToAdoptedRoster()">
+          <button type="button" class="ad-pab-btn" id="btnBannerReviewApproval" onclick="handleBannerReviewApproval()">
             ✅ Review &amp; Approve Stewardship
           </button>
         </div>
@@ -834,7 +834,7 @@
 
       <div class="ad-approve-modal-footer">
         <button type="button" class="ad-approve-btn-cancel" onclick="closeApproveCaretakerModal()">Cancel</button>
-        <button type="button" class="ad-approve-btn-confirm" id="btnConfirmApproveStewardship">
+        <button type="button" class="ad-approve-btn-confirm" id="btnConfirmApproveStewardship" onclick="confirmApproveStewardshipAction()">
           ✅ Formally Approve Stewardship Assignment
         </button>
       </div>
@@ -846,13 +846,13 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-  <script src="firebase-config.js?v=20261125_v31"></script>
+  <script src="firebase-config.js?v=20261125_v33"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
   <!-- Adopter Logic -->
-  <script src="adopter-dashboard.js?v=20261125_v31"></script>
+  <script src="adopter-dashboard.js?v=20261125_v33"></script>
   <!-- Connectivity Guard & Native Mobile Browser Escape Engine -->
   <script src="ataman-connectivity.js"></script>
   <!-- PWA Service Worker Registration & Project Updates -->

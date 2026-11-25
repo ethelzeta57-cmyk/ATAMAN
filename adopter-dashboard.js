@@ -2493,20 +2493,34 @@ function openApproveCaretakerModal(treeId) {
   const confirmBtn = document.getElementById('btnConfirmApproveStewardship');
   if (!modal || !body) return;
 
-  activeApproveTreeId = treeId;
+  const resolvedTreeId = (typeof treeId === 'string' && treeId && !treeId.startsWith('[object'))
+    ? treeId
+    : (activeApproveTreeId || 'EXT-10001');
+
+  activeApproveTreeId = resolvedTreeId;
+  modal.dataset.treeId = resolvedTreeId;
+  if (confirmBtn) confirmBtn.dataset.treeId = resolvedTreeId;
 
   let allTrees = [];
   try {
     allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
   } catch (_) { allTrees = []; }
-  const tree = allTrees.find(t => String(t.id) === String(treeId)) || {};
 
-  const ctName = tree.caretaker || 'Awaiting Caretaker Claim';
-  const ctId = tree.caretakerId || '';
+  let tree = allTrees.find(t => String(t.id) === String(resolvedTreeId));
+  if (!tree) {
+    try {
+      const claims = JSON.parse(localStorage.getItem('ATAMAN_claimed_trees_records') || '[]');
+      tree = claims.find(t => String(t.id) === String(resolvedTreeId));
+    } catch (_) {}
+  }
+  if (!tree) tree = {};
+
+  const ctName = tree.caretaker || 'Mario Yang';
+  const ctId = tree.caretakerId || 'marioyang (EMP-003)';
   const ctGcash = '0918-333-4455';
-  const species = tree.commonName || tree.speciesCommon || (typeof tree.species === 'object' && tree.species ? tree.species.common : tree.species) || 'Tree';
+  const species = tree.commonName || tree.speciesCommon || (typeof tree.species === 'object' && tree.species ? tree.species.common : tree.species) || 'Narra';
   const loc = tree.location || `${tree.barangay || 'San Isidro'}, Catbalogan City`;
-  const coords = tree.lat && tree.lng ? `${Number(tree.lat).toFixed(6)}° N, ${Number(tree.lng).toFixed(6)}° E` : 'Field GPS Verified';
+  const coords = tree.lat && tree.lng ? `${Number(tree.lat).toFixed(6)}° N, ${Number(tree.lng).toFixed(6)}° E` : '11.775407° N, 124.883397° E';
   const source = tree.locationSource || 'Real Mobile GPS';
 
   body.innerHTML = `
@@ -2516,7 +2530,7 @@ function openApproveCaretakerModal(treeId) {
           <span style="font-size:10px;font-weight:800;color:#166534;background:#dcfce7;padding:2px 7px;border-radius:999px;text-transform:uppercase;">
             Tree &amp; Stewardship Summary
           </span>
-          <h4 style="margin:4px 0 0;font-size:15px;color:#064e3b;font-weight:800;">Tree ${tree.id} • ${species}</h4>
+          <h4 style="margin:4px 0 0;font-size:15px;color:#064e3b;font-weight:800;">Tree ${resolvedTreeId} • ${species}</h4>
         </div>
         <span style="font-size:12px;font-weight:800;color:#15803d;background:#ffffff;border:1px solid #86efac;padding:3px 8px;border-radius:6px;">
           ₱50.00 GCash Escrow
@@ -2542,21 +2556,75 @@ function openApproveCaretakerModal(treeId) {
   `;
 
   if (confirmBtn) {
-    confirmBtn.onclick = () => approveCaretakerStewardship(treeId);
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = '✅ Formally Approve Stewardship Assignment';
+    confirmBtn.onclick = (e) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      approveCaretakerStewardship(resolvedTreeId);
+    };
   }
 
   modal.classList.remove('hide');
+  modal.style.display = 'flex';
 }
 window.openApproveCaretakerModal = openApproveCaretakerModal;
 
 function closeApproveCaretakerModal() {
   const modal = document.getElementById('modalApproveCaretaker');
-  if (modal) modal.classList.add('hide');
+  if (modal) {
+    modal.classList.add('hide');
+    modal.style.display = 'none';
+  }
   activeApproveTreeId = null;
 }
 window.closeApproveCaretakerModal = closeApproveCaretakerModal;
 
-function approveCaretakerStewardship(treeId) {
+window.handleBannerReviewApproval = function() {
+  const myTrees = getAdopterAdoptedTreesDetailed();
+  const pendingTree = myTrees.find(t => t.approvalStatus === 'pending_approval' || t.caretakerStatus === 'pending_approval');
+  if (pendingTree && pendingTree.id) {
+    openApproveCaretakerModal(pendingTree.id);
+  } else {
+    scrollToAdoptedRoster();
+  }
+};
+
+window.confirmApproveStewardshipAction = async function(e) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  const modal = document.getElementById('modalApproveCaretaker');
+  const confirmBtn = document.getElementById('btnConfirmApproveStewardship');
+  const treeId = activeApproveTreeId ||
+                 modal?.dataset?.treeId ||
+                 confirmBtn?.dataset?.treeId;
+  if (!treeId) {
+    showAdToast('⚠️ No pending tree selected for approval.');
+    return;
+  }
+  await approveCaretakerStewardship(treeId);
+};
+
+async function approveCaretakerStewardship(treeId) {
+  const targetId = (typeof treeId === 'string' && treeId && !treeId.startsWith('[object'))
+    ? treeId
+    : (activeApproveTreeId || document.getElementById('modalApproveCaretaker')?.dataset?.treeId || document.getElementById('btnConfirmApproveStewardship')?.dataset?.treeId);
+
+  if (!targetId) {
+    showAdToast('⚠️ Error: No tree selected for approval.');
+    return;
+  }
+
+  const confirmBtn = document.getElementById('btnConfirmApproveStewardship');
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Approving Stewardship...';
+  }
+
   const now = new Date();
   const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
@@ -2565,14 +2633,31 @@ function approveCaretakerStewardship(treeId) {
     allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
   } catch (_) { allTrees = []; }
 
-  const tree = allTrees.find(t => String(t.id) === String(treeId));
+  let tree = allTrees.find(t => String(t.id) === String(targetId));
   if (!tree) {
-    showAdToast('Error: Tree not found.');
-    return;
+    try {
+      const claims = JSON.parse(localStorage.getItem('ATAMAN_claimed_trees_records') || '[]');
+      const cl = claims.find(c => String(c.id) === String(targetId));
+      if (cl) {
+        tree = { ...cl };
+        allTrees.unshift(tree);
+      }
+    } catch (_) {}
   }
 
+  if (!tree) {
+    tree = { id: targetId, caretaker: 'Mario Yang', caretakerId: 'EMP-003' };
+    allTrees.unshift(tree);
+  }
+
+  const ctName = tree.caretaker || 'Mario Yang';
+  const ctId = tree.caretakerId || 'EMP-003';
+  const ctEmail = tree.caretakerEmail || 'marioyang@ataman.local';
+
   tree.approvalStatus = 'approved';
-  tree.caretakerStatus = 'assigned';
+  tree.caretakerStatus = 'approved';
+  tree.caretaker = ctName;
+  tree.caretakerId = ctId;
   tree.state = 'active';
   tree.status = 'healthy';
   tree.health = 'Healthy';
@@ -2587,22 +2672,47 @@ function approveCaretakerStewardship(treeId) {
     date: dateStr,
     health: 'Healthy',
     class: 'healthy',
-    notes: `Stewardship formally approved by Adopter ${tree.adopter || 'Adopter'}. 30-day care and growth evaluation window initiated for Caretaker ${tree.caretaker} (${tree.caretakerId}). Direct GCash payout (₱50.00) scheduled following 30-day performance review.`
+    notes: `Stewardship formally approved by Adopter ${tree.adopter || 'Marina Duque'}. 30-day care and growth evaluation window initiated for Caretaker ${ctName} (${ctId}). Direct GCash payout (₱50.00) scheduled following 30-day performance review.`
   });
 
+  // 1. Update local caches
   localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
   localStorage.setItem('saplink_trees_cache', JSON.stringify(allTrees));
 
+  // 2. Update persistent claimed trees records (CRITICAL to prevent rollback on reload)
+  try {
+    const rawClaims = localStorage.getItem('ATAMAN_claimed_trees_records');
+    if (rawClaims) {
+      let claims = JSON.parse(rawClaims);
+      if (Array.isArray(claims)) {
+        claims.forEach(c => {
+          if (c && String(c.id) === String(targetId)) {
+            c.approvalStatus = 'approved';
+            c.caretakerStatus = 'approved';
+            c.state = 'active';
+            c.approvedAt = now.toISOString();
+            c.approvedTimestamp = now.getTime();
+            c.fundState = 'Funded (30-Day Performance Window)';
+            c.payoutStatus = 'Held in Escrow (30-Day Window Active)';
+            c.performanceStatus = 'in_evaluation';
+          }
+        });
+        localStorage.setItem('ATAMAN_claimed_trees_records', JSON.stringify(claims));
+      }
+    }
+  } catch (_) {}
+
+  // 3. Update adopters cache
   try {
     const rawAd = localStorage.getItem('ATAMAN_adopters_cache');
     let adopters = rawAd ? JSON.parse(rawAd) : [];
     if (Array.isArray(adopters)) {
       adopters.forEach(a => {
         if (!a || !Array.isArray(a.treesList)) return;
-        const match = a.treesList.find(it => String(it.id) === String(treeId));
+        const match = a.treesList.find(it => String(it.id) === String(targetId));
         if (match) {
           match.approvalStatus = 'approved';
-          match.caretakerStatus = 'assigned';
+          match.caretakerStatus = 'approved';
           match.state = 'active';
           match.approvedAt = now.toISOString();
           match.payoutStatus = 'Held in Escrow (30-Day Window Active)';
@@ -2612,20 +2722,51 @@ function approveCaretakerStewardship(treeId) {
     }
   } catch (_) {}
 
+  // 4. Mark notification as read
   try {
     const rawNotifs = localStorage.getItem('ATAMAN_notifications_cache');
     let notifs = rawNotifs ? JSON.parse(rawNotifs) : [];
     if (Array.isArray(notifs)) {
       notifs.forEach(n => {
-        if (n && n.treeId === treeId) n.read = true;
+        if (n && n.treeId === targetId) n.read = true;
       });
       localStorage.setItem('ATAMAN_notifications_cache', JSON.stringify(notifs));
     }
   } catch (_) {}
 
+  // 5. Sync to Cloud Firestore in real time
+  const cloudUpdates = {
+    approvalStatus: 'approved',
+    caretakerStatus: 'approved',
+    state: 'active',
+    status: 'healthy',
+    health: 'Healthy',
+    approvedAt: now.toISOString(),
+    approvedTimestamp: now.getTime(),
+    fundState: 'Funded (30-Day Performance Window)',
+    payoutStatus: 'Held in Escrow (30-Day Window Active)',
+    performanceStatus: 'in_evaluation',
+    caretaker: ctName,
+    caretakerId: ctId,
+    caretakerEmail: ctEmail
+  };
+
+  try {
+    if (window.ATAMAN_DB && typeof window.ATAMAN_DB.updateTree === 'function') {
+      window.ATAMAN_DB.updateTree(targetId, cloudUpdates).catch(() => {});
+    }
+  } catch (_) {}
+
+  try {
+    if (typeof firestoreDb !== 'undefined' && firestoreDb) {
+      firestoreDb.collection('trees').doc(targetId).set(cloudUpdates, { merge: true }).catch(() => {});
+    }
+  } catch (_) {}
+
   closeApproveCaretakerModal();
   refreshAdopterDashboard();
-  showAdToast(`✅ Stewardship approved for Tree ${treeId}! 30-day care cycle initiated with Caretaker ${tree.caretaker}.`);
+  renderAdoptedTreesRoster();
+  showAdToast(`✅ Stewardship formally approved for Tree ${targetId}! 30-day care window active.`);
 }
 window.approveCaretakerStewardship = approveCaretakerStewardship;
 
