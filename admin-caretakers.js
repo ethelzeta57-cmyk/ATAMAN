@@ -3091,6 +3091,8 @@ function renderClaimedPayoutsTable(trees) {
 
     const actionHtml = isReleased
       ? `<span class="badge-payout-released">✓ Disbursed (Ref: ${t.payoutRef || 'GCASH-OUT'})</span>`
+      : t.approvalStatus === 'pending_approval'
+      ? `<span style="font-size:11px;color:#b45309;font-weight:700;background:#fffbeb;padding:3px 8px;border-radius:6px;border:1px solid #fde68a;">⏳ Awaiting Adopter Approval</span>`
       : `<button type="button" class="btn-release-payout" onclick="openReleasePayoutModal('${t.id}')">
           <span>💸 Release GCash Payout</span>
         </button>`;
@@ -3129,7 +3131,9 @@ function renderClaimedPayoutsTable(trees) {
           ${isReleased 
             ? `<span style="font-size:11px; font-weight:800; color:#166534; background:#dcfce7; padding:3px 8px; border-radius:6px; border:1px solid #86efac;">✅ Released</span>
                <div style="font-size:10px; color:#64748b; margin-top:2px;">${t.payoutReleasedAt ? new Date(t.payoutReleasedAt).toLocaleDateString() : 'Nov 23, 2026'}</div>`
-            : `<span style="font-size:11px; font-weight:800; color:#92400e; background:#fef3c7; padding:3px 8px; border-radius:6px; border:1px solid #fde68a;">⏳ Pending Release</span>`
+            : t.approvalStatus === 'pending_approval'
+            ? `<span style="font-size:11px; font-weight:800; color:#b45309; background:#fffbeb; padding:3px 8px; border-radius:6px; border:1px solid #fde68a;">⏳ Pending Adopter Approval</span>`
+            : `<span style="font-size:11px; font-weight:800; color:#92400e; background:#fef3c7; padding:3px 8px; border-radius:6px; border:1px solid #fde68a;">⏳ 30-Day Escrow Active</span>`
           }
         </td>
         <td class="text-center" style="white-space:nowrap;">

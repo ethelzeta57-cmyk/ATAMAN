@@ -1842,9 +1842,11 @@ function isTreeAwaitingCaretaker(t) {
     ct === 'unassigned' ||
     ct === 'none' ||
     ct === 'awaiting caretaker' ||
+    ct === 'awaiting caretaker claim' ||
     ct === 'awaiting' ||
     !ctId ||
     t.caretakerStatus === 'awaiting' ||
+    t.caretakerStatus === 'awaiting_claim' ||
     t.caretakerStatus === 'unassigned';
 
   return hasAdopter && isUnassignedCt;
@@ -2091,8 +2093,12 @@ function renderZonePlotMatrix(treesList = null) {
     if (isAwaiting) {
       ctStatusHtml = '<span class="status-badge-awaiting">⏳ Awaiting Caretaker Claim</span>';
       actionHtml = `<button type="button" class="btn-claim-tree" data-claim-tree="${t.id}" style="padding:5px 11px;font-size:11.5px;">🤝 Take Tree</button>`;
+    } else if (t.approvalStatus === 'pending_approval') {
+      ctStatusHtml = `<span class="status-badge-claimed" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;">⏳ Pending Adopter Approval (${ctAssignedName || ct.name})</span>`;
+      actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;">View Profile</button>`;
     } else {
-      ctStatusHtml = `<span class="status-badge-claimed">✅ ${ctAssignedName || ct.name} (${ctAssignedId || ct.id})</span>`;
+      const isPaid = t.payoutStatus === 'Released' || String(t.fundState || '').includes('Released');
+      ctStatusHtml = `<span class="status-badge-claimed">✅ ${ctAssignedName || ct.name} (${ctAssignedId || ct.id})</span>${isPaid ? `<span style="display:block;font-size:10px;font-weight:700;color:#15803d;margin-top:2px;">💰 ₱50 GCash Disbursed</span>` : ''}`;
       actionHtml = `<button type="button" class="btn-inspect-queue" data-tree-inspect="${t.id}" style="padding:5px 10px;font-size:11.5px;">View Profile</button>`;
     }
 
@@ -2303,7 +2309,8 @@ async function executeClaimTree(treeId) {
   tree.caretaker = ct.name;
   tree.caretakerId = ct.id; // Single unified ID: 'CT-101'
   tree.caretakerEmail = ct.email;
-  tree.caretakerStatus = 'assigned';
+  tree.caretakerStatus = 'pending_approval';
+  tree.approvalStatus = 'pending_approval';
   tree.claimedAt = now.toISOString();
   tree.claimedTimestamp = now.getTime();
   tree.lastCheck = dateStr;
@@ -2311,8 +2318,9 @@ async function executeClaimTree(treeId) {
   tree.dueCategory = 'Due Today';
   tree.status = 'healthy';
   tree.health = 'Healthy';
-  tree.state = 'active'; // Transition from floating to active
-  tree.fundState = tree.fundState || 'Funded';
+  tree.state = 'pending-adopter-approval';
+  tree.fundState = 'Funded (Pending Adopter Approval)';
+  tree.payoutStatus = 'Held in Escrow (Pending Adopter Approval)';
 
   // Lock in verified field location
   tree.lat = finalLat;
@@ -2332,12 +2340,42 @@ async function executeClaimTree(treeId) {
     date: dateStr,
     health: 'Healthy',
     class: 'healthy',
-    notes: `Tree claimed & verified by Caretaker ${ct.name} (Unified ID: ${ct.id}). Field GPS Coordinates pinned: ${finalLat.toFixed(6)}° N, ${finalLng.toFixed(6)}° E (${finalSource}) in ${finalBarangay} (${finalPlot}). Linked with Adopter ${tree.adopter || tree.sponsorName || 'Community Adopter'}.`
+    notes: `Tree claimed & GPS pinned by Caretaker ${ct.name} (Unified ID: ${ct.id}) at ${finalLat.toFixed(6)}° N, ${finalLng.toFixed(6)}° E (${finalSource}) in ${finalBarangay} (${finalPlot}). Sent formal stewardship approval notification to Adopter ${tree.adopter || tree.sponsorName || 'Community Adopter'}.`
   });
 
   // Save updated trees array
   localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
   localStorage.setItem('saplink_trees_cache', JSON.stringify(allTrees));
+
+  // Dispatch In-App Notification to Adopter
+  try {
+    const rawNotifs = localStorage.getItem('ATAMAN_notifications_cache');
+    let notifs = rawNotifs ? JSON.parse(rawNotifs) : [];
+    if (!Array.isArray(notifs)) notifs = [];
+    const notifItem = {
+      id: 'notif-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      targetAdopter: tree.adopter || tree.sponsorName || '',
+      targetAdopterId: tree.adopterId || '',
+      type: 'caretaker_claimed',
+      title: `Caretaker Claimed Tree ${tree.id}`,
+      message: `Field Caretaker ${ct.name} (${ct.id}) has claimed your adopted ${tree.commonName || tree.speciesCommon || 'tree'} and recorded GPS coordinates at ${finalBarangay} (${finalLat.toFixed(4)}° N, ${finalLng.toFixed(4)}° E). Please review and approve stewardship.`,
+      treeId: tree.id,
+      species: tree.commonName || tree.speciesCommon || 'Tree',
+      caretakerName: ct.name,
+      caretakerId: ct.id,
+      caretakerGcash: '0918-333-4455',
+      barangay: finalBarangay,
+      lat: finalLat,
+      lng: finalLng,
+      source: finalSource,
+      createdAt: now.toISOString(),
+      read: false
+    };
+    notifs.unshift(notifItem);
+    localStorage.setItem('ATAMAN_notifications_cache', JSON.stringify(notifs));
+  } catch (err) {
+    console.warn('Error saving notification:', err);
+  }
 
   // 2. Maintain Single Unified Caretaker Profile in ATAMAN_caretakers_cache
   try {
@@ -2385,14 +2423,16 @@ async function executeClaimTree(treeId) {
             matchTree.caretaker = ct.name;
             matchTree.caretakerId = ct.id;
             matchTree.caretakerEmail = ct.email;
-            matchTree.caretakerStatus = 'assigned';
+            matchTree.caretakerStatus = 'pending_approval';
+            matchTree.approvalStatus = 'pending_approval';
+            matchTree.claimedAt = now.toISOString();
             matchTree.lat = finalLat;
             matchTree.lng = finalLng;
             matchTree.barangay = finalBarangay;
             matchTree.location = `${finalBarangay}, Catbalogan City, Samar`;
             matchTree.plantingZone = `${finalBarangay} Sector`;
             matchTree.plot = finalPlot;
-            matchTree.state = 'active';
+            matchTree.state = 'pending-adopter-approval';
             matchTree.locationSource = finalSource;
             adChanged = true;
           }

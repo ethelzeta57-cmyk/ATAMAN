@@ -599,6 +599,8 @@ function refreshAdopterDashboard() {
   renderRecentActivities(data);
   renderImpactSummary(data);
   renderTopSpecies(data);
+  renderAdoptedTreesRoster();
+  renderAdopterNotifications();
 }
 
 /* ─── 3. Stats Grid Render ─── */
@@ -1225,27 +1227,24 @@ function openAdoptTreeModal() {
             </div>
           </div>
 
-          <!-- 3. Location & Caretaker Dropdown Row -->
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div>
-              <label style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:6px;">
-                3. Planting Location <span style="color:#dc2626;">*</span>
-              </label>
-              <select id="adoptLocSelect" style="width:100%;height:42px;border-radius:10px;border:1.5px solid #cbd5e1;padding:0 10px;font-size:13px;color:#0f172a;background:#ffffff;outline:none;font-family:inherit;cursor:pointer;">
-                ${locationOptions.map((loc, i) => `
-                  <option value="${loc.name}" ${i === 0 ? 'selected' : ''}>${loc.name} (${loc.sector.split(' - ')[0]})</option>
-                `).join('')}
-              </select>
+          <!-- 3. Floating State Notice & Preferred Watershed Sector -->
+          <div style="background:#fbfbee;border:1.5px solid #bbf7d0;border-radius:12px;padding:12px 14px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:16px;">☁️</span>
+              <strong style="font-size:12.5px;color:#064e3b;">Floating State Assignment Workflow</strong>
             </div>
+            <p style="margin:0 0 10px;font-size:11.5px;color:#475569;line-height:1.45;">
+              Newly adopted trees enter the <strong>Floating Tree Pool</strong> without pre-assigned planting coordinates or caretaker. When an on-ground Field Caretaker claims the tree and records exact GPS coordinates, you will receive an in-app alert to review and formally approve the stewardship assignment before the 30-day care &amp; GCash payout cycle begins.
+            </p>
             <div>
-              <label style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:6px;">
-                4. Assigned Caretaker <span style="color:#dc2626;">*</span>
+              <label style="display:block;font-size:12px;font-weight:700;color:#1e293b;margin-bottom:4px;">
+                Preferred Watershed Sector / Barangay (Optional)
               </label>
-              <select id="adoptCaretakerSelect" style="width:100%;height:42px;border-radius:10px;border:1.5px solid #cbd5e1;padding:0 10px;font-size:13px;color:#0f172a;background:#ffffff;outline:none;font-family:inherit;cursor:pointer;">
-                ${caretakerOptions.map((ct, i) => {
-                  const locPart = ct.location && ct.location !== 'Not specified' ? `${ct.location} • ` : '';
-                  return `<option value="${ct.name}" data-id="${ct.id}" data-email="${ct.email || ''}" ${i === 0 ? 'selected' : ''}>🧑‍🌾 ${ct.name} (${locPart}Active)</option>`;
-                }).join('')}
+              <select id="adoptLocSelect" style="width:100%;height:38px;border-radius:8px;border:1.5px solid #cbd5e1;padding:0 10px;font-size:12.5px;color:#0f172a;background:#ffffff;outline:none;font-family:inherit;cursor:pointer;">
+                <option value="Unassigned (Open to All Sectors)" selected>🌐 Unassigned (Open to Any Samar Watershed Sector)</option>
+                ${locationOptions.map(loc => `
+                  <option value="${loc.name}">${loc.name} (${loc.sector.split(' - ')[0]})</option>
+                `).join('')}
               </select>
             </div>
           </div>
@@ -1492,16 +1491,20 @@ function openAdoptTreeModal() {
             targetAdminTree.adopterId = userUid;
             targetAdminTree.adopterEmail = userEmail;
             // Sapling adopted: remains UNASSIGNED location until claimed by Caretaker
-            targetAdminTree.status = 'adopted-floating';
-            targetAdminTree.state = 'awaiting-claim';
-            targetAdminTree.fundState = 'Funded (Awaiting Caretaker Claim)';
+            targetAdminTree.status = 'floating-awaiting-caretaker';
+            targetAdminTree.state = 'floating-awaiting-caretaker';
+            targetAdminTree.approvalStatus = 'awaiting_claim';
+            targetAdminTree.caretakerStatus = 'awaiting_claim';
+            targetAdminTree.fundState = 'Funded (GCash Escrow Held by Admin)';
+            targetAdminTree.payoutStatus = 'Held in Escrow';
+            targetAdminTree.fundingAmount = addedFunding;
             targetAdminTree.caretaker = 'Awaiting Caretaker Claim';
             targetAdminTree.caretakerId = '';
-            targetAdminTree.caretakerStatus = 'awaiting_claim';
+            targetAdminTree.caretakerEmail = '';
             targetAdminTree.barangay = '';
             targetAdminTree.municipality = '';
             targetAdminTree.province = '';
-            targetAdminTree.location = 'Unassigned (Awaiting Caretaker Claim)';
+            targetAdminTree.location = 'Unassigned (Floating – Awaiting Caretaker)';
             targetAdminTree.lat = null;
             targetAdminTree.lng = null;
             targetAdminTree.updatedAt = now.toISOString();
@@ -1533,15 +1536,19 @@ function openAdoptTreeModal() {
               adopter: userName,
               adopterId: userUid,
               adopterEmail: userEmail,
-              status: 'adopted-floating',
-              state: 'awaiting-claim',
-              fundState: 'Funded (Awaiting Caretaker Claim)',
+              status: 'floating-awaiting-caretaker',
+              state: 'floating-awaiting-caretaker',
+              approvalStatus: 'awaiting_claim',
+              caretakerStatus: 'awaiting_claim',
+              fundState: 'Funded (GCash Escrow Held by Admin)',
+              payoutStatus: 'Held in Escrow',
+              fundingAmount: addedFunding,
               caretaker: 'Awaiting Caretaker Claim',
               caretakerId: '',
-              caretakerStatus: 'awaiting_claim',
+              caretakerEmail: '',
               municipality: '',
               barangay: '',
-              location: 'Unassigned (Awaiting Caretaker Claim)',
+              location: 'Unassigned (Floating – Awaiting Caretaker)',
               province: '',
               lat: null,
               lng: null,
@@ -1602,32 +1609,20 @@ function openAdoptTreeModal() {
               },
               treeType: chosenSpeciesObj.type,
               treeCount: selectedQty,
-              status: 'healthy',
-              barangay: chosenLocName,
-              lat: resolvedLat,
-              lng: resolvedLng,
-              caretaker: chosenCaretakerName,
-              caretakerId: chosenCaretakerId,
-              caretakerEmail: chosenCaretakerEmail,
-              fundingAmount: 50
-            });
-
-            // Sanitize all items in treesList to ensure no sea/water coordinates persist
-            treesList.forEach((it, idx) => {
-              if (isCoordinateInWater(it.lat, it.lng)) {
-                const rep = resolveAccurateTreeCoordinates({
-                  existingLat: it.lat,
-                  existingLng: it.lng,
-                  treeId: it.id,
-                  barangay: it.barangay,
-                  caretaker: it.caretaker,
-                  adopter: userName,
-                  adopterLocation: userLocation,
-                  index: idx
-                });
-                it.lat = rep.lat;
-                it.lng = rep.lng;
-              }
+              status: 'floating-awaiting-caretaker',
+              state: 'floating-awaiting-caretaker',
+              approvalStatus: 'awaiting_claim',
+              caretakerStatus: 'awaiting_claim',
+              caretaker: 'Awaiting Caretaker Claim',
+              caretakerId: '',
+              caretakerEmail: '',
+              barangay: '',
+              lat: null,
+              lng: null,
+              location: 'Unassigned (Floating – Awaiting Caretaker)',
+              fundingAmount: 50,
+              payoutStatus: 'Held in Escrow',
+              adoptedAt: now.toISOString()
             });
 
             adopters[adIdx] = {
@@ -1666,14 +1661,20 @@ function openAdoptTreeModal() {
                 },
                 treeType: chosenSpeciesObj.type,
                 treeCount: selectedQty,
-                status: 'healthy',
-                barangay: chosenLocName,
-                lat: resolvedLat,
-                lng: resolvedLng,
-                caretaker: chosenCaretakerName,
-                caretakerId: chosenCaretakerId,
-                caretakerEmail: chosenCaretakerEmail,
-                fundingAmount: 50
+                status: 'floating-awaiting-caretaker',
+                state: 'floating-awaiting-caretaker',
+                approvalStatus: 'awaiting_claim',
+                caretakerStatus: 'awaiting_claim',
+                caretaker: 'Awaiting Caretaker Claim',
+                caretakerId: '',
+                caretakerEmail: '',
+                barangay: '',
+                lat: null,
+                lng: null,
+                location: 'Unassigned (Floating – Awaiting Caretaker)',
+                fundingAmount: 50,
+                payoutStatus: 'Held in Escrow',
+                adoptedAt: now.toISOString()
               }]
             });
           }
@@ -1916,13 +1917,9 @@ function initAdopterActions() {
     });
   }
 
-  const adNotifBtn = document.getElementById('adNotifBtn');
-  if (adNotifBtn) {
-    adNotifBtn.addEventListener('click', () => {
-      const data = getLoggedInAdopterData();
-      showAdToast(`🔔 ${data.total > 0 ? `${data.total} tree(s) currently being monitored.` : 'No new notifications.'}`);
-    });
-  }
+  // In-app Notifications Dropdown & Roster init
+  initAdopterNotifications();
+  initAdoptedTreesRosterWorkflow();
 
   const adLocSelect = document.getElementById('adLocSelect');
   if (adLocSelect) {
@@ -2017,3 +2014,647 @@ function showAdToast(msg) {
     toast.classList.remove('show');
   }, 3500);
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   11. In-App Notifications & Dropdown Popover
+   ════════════════════════════════════════════════════════════════════════════ */
+function initAdopterNotifications() {
+  const notifBtn = document.getElementById('adNotifBtn');
+  const dd = document.getElementById('adNotifDropdownMenu');
+  const markAllBtn = document.getElementById('adNotifMarkAllReadBtn');
+
+  if (notifBtn && dd) {
+    notifBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = dd.classList.contains('hide');
+      const profDd = document.getElementById('adProfileDropdown');
+      if (profDd) profDd.classList.add('hide');
+
+      dd.classList.toggle('hide', !isHidden);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!dd.contains(e.target) && !notifBtn.contains(e.target)) {
+        dd.classList.add('hide');
+      }
+    });
+  }
+
+  if (markAllBtn) {
+    markAllBtn.addEventListener('click', () => {
+      markAllAdopterNotificationsRead();
+    });
+  }
+
+  renderAdopterNotifications();
+}
+
+function getAdopterNotifications() {
+  const userName = (localStorage.getItem('ATAMAN_user_name') || 'Adopter').toLowerCase().trim();
+  const sessionUser = JSON.parse(localStorage.getItem('ATAMAN_current_user') || localStorage.getItem('saplink_user') || '{}');
+  const userUid = sessionUser.uid || sessionUser.id || '';
+
+  try {
+    const raw = localStorage.getItem('ATAMAN_notifications_cache');
+    const all = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(all)) return [];
+
+    return all.filter(n => {
+      if (!n) return false;
+      const target = (n.targetAdopter || '').toLowerCase().trim();
+      const tid = String(n.targetAdopterId || '').trim();
+      if (!target && !tid) return true;
+      if (userUid && tid && tid === userUid) return true;
+      if (userName && (target.includes(userName) || userName.includes(target))) return true;
+      return false;
+    });
+  } catch (_) {
+    return [];
+  }
+}
+
+function markAllAdopterNotificationsRead() {
+  try {
+    const raw = localStorage.getItem('ATAMAN_notifications_cache');
+    let all = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(all)) {
+      all.forEach(n => { if (n) n.read = true; });
+      localStorage.setItem('ATAMAN_notifications_cache', JSON.stringify(all));
+    }
+  } catch (_) {}
+  renderAdopterNotifications();
+  showAdToast('🔔 All notifications marked as read.');
+}
+window.markAllAdopterNotificationsRead = markAllAdopterNotificationsRead;
+
+function renderAdopterNotifications() {
+  const badge = document.getElementById('adNotifBadge');
+  const countPill = document.getElementById('adNotifUnreadCount');
+  const listEl = document.getElementById('adNotifDropdownList');
+  if (!listEl) return;
+
+  const notifs = getAdopterNotifications();
+  const unreadCount = notifs.filter(n => !n.read).length;
+
+  if (badge) {
+    if (unreadCount > 0) {
+      badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  if (countPill) {
+    countPill.textContent = `${unreadCount} Unread`;
+  }
+
+  if (notifs.length === 0) {
+    listEl.innerHTML = '<div class="ad-notif-empty">No notifications yet. You will be alerted when a Caretaker claims your tree.</div>';
+    return;
+  }
+
+  listEl.innerHTML = notifs.slice(0, 10).map(n => {
+    const isUnread = !n.read;
+    const timeAgo = formatTimeAgo(n.createdAt);
+    const isClaim = n.type === 'caretaker_claimed';
+    return `
+      <div class="ad-notif-item ${isUnread ? 'unread' : ''}" onclick="handleNotifClick('${n.id}', '${n.treeId || ''}')">
+        <div class="ad-notif-icon-wrap">${isClaim ? '🧑‍🌾' : '🔔'}</div>
+        <div style="flex:1;">
+          <div class="ad-notif-item-title">
+            <span>${n.title || 'ATAMAN Notification'}</span>
+            ${isUnread ? '<span style="width:7px;height:7px;border-radius:50%;background:#16a34a;display:inline-block;"></span>' : ''}
+          </div>
+          <div class="ad-notif-item-msg">${n.message || ''}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+            <span class="ad-notif-item-time">${timeAgo}</span>
+            ${isClaim && n.treeId ? `<button type="button" class="btn-roster-approve" style="font-size:10px;padding:2px 7px;" onclick="event.stopPropagation();openApproveCaretakerModal('${n.treeId}')">Review &amp; Approve</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+window.renderAdopterNotifications = renderAdopterNotifications;
+
+function handleNotifClick(notifId, treeId) {
+  try {
+    const raw = localStorage.getItem('ATAMAN_notifications_cache');
+    let all = raw ? JSON.parse(raw) : [];
+    const item = all.find(n => n && n.id === notifId);
+    if (item) {
+      item.read = true;
+      localStorage.setItem('ATAMAN_notifications_cache', JSON.stringify(all));
+    }
+  } catch (_) {}
+  renderAdopterNotifications();
+  if (treeId) {
+    openApproveCaretakerModal(treeId);
+  }
+}
+window.handleNotifClick = handleNotifClick;
+
+function formatTimeAgo(dateStr) {
+  if (!dateStr) return 'Just now';
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diffMs / (1000 * 60));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   12. My Adopted Trees & Caretaker Stewardship Roster
+   ════════════════════════════════════════════════════════════════════════════ */
+let activeRosterFilter = 'all';
+
+function initAdoptedTreesRosterWorkflow() {
+  const tabsWrap = document.getElementById('adRosterTabs');
+  if (tabsWrap && !tabsWrap.dataset.bound) {
+    tabsWrap.dataset.bound = 'true';
+    tabsWrap.addEventListener('click', (e) => {
+      const btn = e.target.closest('.ad-roster-tab');
+      if (btn) {
+        tabsWrap.querySelectorAll('.ad-roster-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeRosterFilter = btn.dataset.rosterFilter || 'all';
+        renderAdoptedTreesRoster();
+      }
+    });
+  }
+  renderAdoptedTreesRoster();
+}
+
+function getAdopterAdoptedTreesDetailed() {
+  const userName = (localStorage.getItem('ATAMAN_user_name') || 'Adopter').toLowerCase().trim();
+  const userEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
+  const sessionUser = JSON.parse(localStorage.getItem('ATAMAN_current_user') || localStorage.getItem('saplink_user') || '{}');
+  const userUid = sessionUser.uid || sessionUser.id || '';
+
+  let allTrees = [];
+  try {
+    allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || localStorage.getItem('saplink_trees_cache') || '[]');
+  } catch (_) { allTrees = []; }
+  if (!Array.isArray(allTrees)) allTrees = [];
+
+  const myTrees = allTrees.filter(t => {
+    if (!t) return false;
+    const ad = (t.adopter || t.sponsorName || '').toLowerCase().trim();
+    const em = (t.adopterEmail || '').toLowerCase().trim();
+    const aid = String(t.adopterId || '').trim();
+    return (userUid && aid === userUid) || (userEmail && em === userEmail) || (userName && ad.includes(userName)) || (userName && userName.includes(ad));
+  });
+
+  return myTrees;
+}
+
+function isTreeFloating(t) {
+  if (!t) return false;
+  const isFloatStatus = t.status === 'floating-awaiting-caretaker' || t.state === 'floating-awaiting-caretaker' || t.status === 'adopted-floating' || t.state === 'awaiting-claim';
+  const ct = (t.caretaker || '').toLowerCase();
+  const ctId = (t.caretakerId || '').trim();
+  const noCt = !ct || ct === 'awaiting caretaker claim' || ct === 'unassigned' || !ctId;
+  return isFloatStatus || (t.approvalStatus === 'awaiting_claim' && noCt);
+}
+
+function renderAdoptedTreesRoster() {
+  const tbody = document.getElementById('adRosterTbody');
+  if (!tbody) return;
+
+  const myTrees = getAdopterAdoptedTreesDetailed();
+
+  const totalCount = myTrees.length;
+  const floatingCount = myTrees.filter(t => isTreeFloating(t)).length;
+  const pendingCount = myTrees.filter(t => t.approvalStatus === 'pending_approval').length;
+  const approvedCount = myTrees.filter(t => t.approvalStatus === 'approved' && t.payoutStatus !== 'Released').length;
+  const paidCount = myTrees.filter(t => t.payoutStatus === 'Released').length;
+
+  const countAll = document.getElementById('rosterCountAll'); if (countAll) countAll.textContent = totalCount;
+  const countFloating = document.getElementById('rosterCountFloating'); if (countFloating) countFloating.textContent = floatingCount;
+  const countPending = document.getElementById('rosterCountPending'); if (countPending) countPending.textContent = pendingCount;
+  const countApproved = document.getElementById('rosterCountApproved'); if (countApproved) countApproved.textContent = approvedCount;
+  const countPaid = document.getElementById('rosterCountPaid'); if (countPaid) countPaid.textContent = paidCount;
+
+  // Banner handling
+  const banner = document.getElementById('adPendingApprovalsBanner');
+  const bannerDesc = document.getElementById('adPendingApprovalsDesc');
+  if (banner) {
+    if (pendingCount > 0) {
+      banner.classList.remove('hide');
+      const pendingTree = myTrees.find(t => t.approvalStatus === 'pending_approval');
+      const ctName = pendingTree?.caretaker || 'Dodong Zeta';
+      const ctId = pendingTree?.caretakerId || 'CT-101';
+      if (bannerDesc) {
+        bannerDesc.innerHTML = `You have <strong>${pendingCount} tree(s)</strong> claimed by Caretaker <strong>${ctName} (${ctId})</strong> awaiting your formal approval. Approving stewardship formalizes the on-ground care assignment, locks in GPS coordinates, and begins the 30-day performance evaluation window for direct GCash payout.`;
+      }
+    } else {
+      banner.classList.add('hide');
+    }
+  }
+
+  // Filter list
+  let filtered = myTrees;
+  if (activeRosterFilter === 'floating') {
+    filtered = myTrees.filter(t => isTreeFloating(t));
+  } else if (activeRosterFilter === 'pending') {
+    filtered = myTrees.filter(t => t.approvalStatus === 'pending_approval');
+  } else if (activeRosterFilter === 'approved') {
+    filtered = myTrees.filter(t => t.approvalStatus === 'approved' && t.payoutStatus !== 'Released');
+  } else if (activeRosterFilter === 'paid') {
+    filtered = myTrees.filter(t => t.payoutStatus === 'Released');
+  }
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" style="text-align:center;padding:36px 16px;color:#64748b;">
+          <div style="font-size:28px;margin-bottom:8px;">🌱</div>
+          <strong style="color:#0f172a;font-size:13.5px;">No trees found in this filter view.</strong>
+          <p style="margin:4px 0 0;font-size:12px;">Adopt a tree to view live floating claims, approvals, and 30-day GCash payouts.</p>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(t => {
+    const isSapling = (t.stage || '').toLowerCase().includes('sapling') || (parseInt(t.ageOfTree || t.age) || 0) <= 8;
+    const stageBadge = isSapling ? '<span style="font-size:10px;font-weight:700;background:#dcfce7;color:#166534;padding:2px 6px;border-radius:4px;">🌱 Sapling</span>' : '<span style="font-size:10px;font-weight:700;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;">🌳 Existing Tree</span>';
+    const rawSp = t.speciesCommon || (typeof t.species === 'object' && t.species ? t.species.common : t.species) || t.commonName || 'Narra';
+
+    const isFloating = isTreeFloating(t);
+    const isPending = t.approvalStatus === 'pending_approval';
+    const isApproved = t.approvalStatus === 'approved';
+    const isPaid = t.payoutStatus === 'Released' || String(t.fundState || '').includes('Released');
+
+    let ctDisplay = '';
+    let statusBadge = '';
+    let locationDisplay = '';
+
+    if (isFloating) {
+      ctDisplay = '<span style="color:#64748b;font-style:italic;">⏳ Awaiting Field Claim</span>';
+      statusBadge = '<span class="badge-stew-floating">☁️ Floating State</span>';
+      locationDisplay = '<span style="color:#64748b;font-style:italic;">Unassigned (Floating)</span>';
+    } else if (isPending) {
+      ctDisplay = `<strong>🧑‍🌾 ${t.caretaker || 'Dodong Zeta'}</strong> <span style="font-size:10.5px;color:#166534;font-weight:700;">(${t.caretakerId || 'CT-101'})</span>`;
+      statusBadge = '<span class="badge-stew-pending">⏳ Pending Adopter Approval</span>';
+      const coords = t.lat && t.lng ? `${Number(t.lat).toFixed(4)}°, ${Number(t.lng).toFixed(4)}°` : '';
+      locationDisplay = `<strong>${t.barangay || 'San Isidro'}</strong> ${coords ? `<div style="font-size:10.5px;color:#64748b;">${coords}</div>` : ''}`;
+    } else {
+      ctDisplay = `<strong>🧑‍🌾 ${t.caretaker || 'Dodong Zeta'}</strong> <span style="font-size:10.5px;color:#166534;font-weight:700;">(${t.caretakerId || 'CT-101'})</span>`;
+      statusBadge = '<span class="badge-stew-approved">🌿 Approved Stewardship</span>';
+      const coords = t.lat && t.lng ? `${Number(t.lat).toFixed(4)}°, ${Number(t.lng).toFixed(4)}°` : '';
+      locationDisplay = `<strong>${t.barangay || 'San Isidro'}</strong> ${coords ? `<div style="font-size:10.5px;color:#64748b;">${coords}</div>` : ''}`;
+    }
+
+    let progressHtml = '';
+    if (isFloating) {
+      progressHtml = '<span style="font-size:11px;color:#94a3b8;">Window starts upon approval</span>';
+    } else if (isPending) {
+      progressHtml = '<span style="font-size:11px;color:#b45309;font-weight:700;">Approve to start 30-day care</span>';
+    } else {
+      const claimDate = t.approvedAt || t.claimedAt || t.createdAt;
+      const daysElapsed = isPaid ? 30 : Math.min(30, Math.max(1, Math.floor((Date.now() - new Date(claimDate).getTime()) / (1000 * 60 * 60 * 24))));
+      const pct = Math.min(100, Math.round((daysElapsed / 30) * 100));
+      progressHtml = `
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="progress-30day-text">Day ${daysElapsed} of 30</span>
+            <span style="font-size:10px;font-weight:700;color:#166534;">🟢 Healthy</span>
+          </div>
+          <div class="progress-30day-wrap">
+            <div class="progress-30day-fill" style="width:${pct}%;"></div>
+          </div>
+          ${!isPaid ? `<button type="button" class="btn-roster-fasttrack" onclick="evaluate30DayPerformanceAndPayout('${t.id}', true)">⚡ Fast-Track 30-Day (Demo)</button>` : ''}
+        </div>
+      `;
+    }
+
+    let payoutHtml = '';
+    if (isPaid) {
+      payoutHtml = `
+        <div>
+          <span style="display:inline-block;font-size:11px;font-weight:800;color:#166534;background:#dcfce7;border:1px solid #86efac;padding:2px 7px;border-radius:6px;">
+            ✅ ₱50.00 GCash Paid
+          </span>
+          <div style="font-size:10px;color:#64748b;margin-top:2px;font-family:monospace;">Ref: ${t.payoutRef || 'GCASH-OUT'}</div>
+          <div style="font-size:9.5px;color:#475569;">To: ${t.payoutRecipient || t.caretaker || 'Dodong Zeta'}</div>
+        </div>
+      `;
+    } else if (isApproved) {
+      const claimDate = t.approvedAt || t.claimedAt || t.createdAt;
+      const daysElapsed = Math.floor((Date.now() - new Date(claimDate).getTime()) / (1000 * 60 * 60 * 24));
+      if (daysElapsed >= 30) {
+        payoutHtml = `
+          <div>
+            <span style="font-size:11px;font-weight:800;color:#0369a1;background:#e0f2fe;padding:2px 7px;border-radius:6px;display:inline-block;">
+              ⭐ 30-Day Care Evaluated
+            </span>
+            <div style="margin-top:4px;">
+              <button type="button" class="btn-roster-payout" onclick="evaluate30DayPerformanceAndPayout('${t.id}', false)">
+                💸 Release ₱50 GCash
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        payoutHtml = `
+          <div>
+            <span style="font-size:11px;font-weight:700;color:#92400e;background:#fef3c7;padding:2px 7px;border-radius:6px;display:inline-block;">
+              ⏳ Escrow Held (₱50.00)
+            </span>
+            <div style="font-size:10px;color:#64748b;margin-top:2px;">Disburses after 30 days</div>
+          </div>
+        `;
+      }
+    } else {
+      payoutHtml = `
+        <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;padding:2px 7px;border-radius:6px;display:inline-block;">
+          ⏳ Escrow Held (₱50.00)
+        </span>
+      `;
+    }
+
+    let actionBtnHtml = '';
+    if (isPending) {
+      actionBtnHtml = `<button type="button" class="btn-roster-approve" onclick="openApproveCaretakerModal('${t.id}')">✅ Approve Caretaker</button>`;
+    } else if (isFloating) {
+      actionBtnHtml = `<span style="font-size:11px;color:#64748b;">Awaiting Claim</span>`;
+    } else if (isApproved && !isPaid) {
+      actionBtnHtml = `<button type="button" class="btn-roster-approve" style="background:#0f172a;" onclick="viewTreeOnMap('${t.id}')">🔍 Locate</button>`;
+    } else {
+      actionBtnHtml = `<span style="font-size:11px;font-weight:700;color:#166534;">✓ Stewardship Active</span>`;
+    }
+
+    return `
+      <tr>
+        <td>
+          <strong style="color:#064e3b;font-family:monospace;font-size:12px;">${t.id}</strong>
+          <div style="margin-top:2px;">${stageBadge}</div>
+        </td>
+        <td>
+          <strong>${rawSp}</strong>
+          <div style="font-size:10.5px;color:#64748b;">${t.treeCount || 1} tree(s)</div>
+        </td>
+        <td>${ctDisplay}</td>
+        <td>${locationDisplay}</td>
+        <td>${statusBadge}</td>
+        <td>${progressHtml}</td>
+        <td>${payoutHtml}</td>
+        <td style="text-align:right;">${actionBtnHtml}</td>
+      </tr>
+    `;
+  }).join('');
+}
+window.renderAdoptedTreesRoster = renderAdoptedTreesRoster;
+
+/* ════════════════════════════════════════════════════════════════════════════
+   13. Caretaker Stewardship Formal Approval
+   ════════════════════════════════════════════════════════════════════════════ */
+let activeApproveTreeId = null;
+
+function openApproveCaretakerModal(treeId) {
+  const modal = document.getElementById('modalApproveCaretaker');
+  const body = document.getElementById('approveModalBody');
+  const confirmBtn = document.getElementById('btnConfirmApproveStewardship');
+  if (!modal || !body) return;
+
+  activeApproveTreeId = treeId;
+
+  let allTrees = [];
+  try {
+    allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
+  } catch (_) { allTrees = []; }
+  const tree = allTrees.find(t => String(t.id) === String(treeId)) || {};
+
+  const ctName = tree.caretaker || 'Dodong Zeta';
+  const ctId = tree.caretakerId || 'CT-101';
+  const ctGcash = '0918-333-4455';
+  const species = tree.commonName || tree.speciesCommon || (typeof tree.species === 'object' && tree.species ? tree.species.common : tree.species) || 'Tree';
+  const loc = tree.location || `${tree.barangay || 'San Isidro'}, Catbalogan City`;
+  const coords = tree.lat && tree.lng ? `${Number(tree.lat).toFixed(6)}° N, ${Number(tree.lng).toFixed(6)}° E` : 'Field GPS Verified';
+  const source = tree.locationSource || 'Real Mobile GPS';
+
+  body.innerHTML = `
+    <div style="background:#fbfbee;border:1.5px solid #dcfce7;border-radius:12px;padding:14px;margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div>
+          <span style="font-size:10px;font-weight:800;color:#166534;background:#dcfce7;padding:2px 7px;border-radius:999px;text-transform:uppercase;">
+            Tree &amp; Stewardship Summary
+          </span>
+          <h4 style="margin:4px 0 0;font-size:15px;color:#064e3b;font-weight:800;">Tree ${tree.id} • ${species}</h4>
+        </div>
+        <span style="font-size:12px;font-weight:800;color:#15803d;background:#ffffff;border:1px solid #86efac;padding:3px 8px;border-radius:6px;">
+          ₱50.00 GCash Escrow
+        </span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:#334155;margin-top:10px;">
+        <div><strong>Field Caretaker:</strong> ${ctName}</div>
+        <div><strong>Caretaker ID:</strong> <span style="font-weight:700;color:#166534;">${ctId}</span></div>
+        <div><strong>Caretaker GCash:</strong> <span style="font-family:monospace;font-weight:700;">${ctGcash}</span></div>
+        <div><strong>Claim Location:</strong> ${loc}</div>
+        <div style="grid-column:1 / -1;"><strong>Field GPS Coordinates:</strong> <span style="font-family:monospace;font-weight:700;color:#064e3b;">${coords} (${source})</span></div>
+      </div>
+    </div>
+
+    <div style="border-left:3px solid #166534;padding-left:12px;margin-bottom:14px;font-size:12px;color:#475569;line-height:1.5;">
+      <strong style="color:#064e3b;">Legalizing Transaction &amp; Stewardship Agreement:</strong>
+      <ol style="margin:6px 0 0;padding-left:16px;">
+        <li>You formally approve Caretaker <strong>${ctName} (${ctId})</strong> to take stewardship and nurture this tree.</li>
+        <li>The <strong>30-day care and growth performance window</strong> starts immediately upon approval.</li>
+        <li>Following 30 days of documented care, the <strong>₱50.00 GCash adoption stipend</strong> will be disbursed directly to Caretaker ${ctName} (${ctGcash}).</li>
+      </ol>
+    </div>
+  `;
+
+  if (confirmBtn) {
+    confirmBtn.onclick = () => approveCaretakerStewardship(treeId);
+  }
+
+  modal.classList.remove('hide');
+}
+window.openApproveCaretakerModal = openApproveCaretakerModal;
+
+function closeApproveCaretakerModal() {
+  const modal = document.getElementById('modalApproveCaretaker');
+  if (modal) modal.classList.add('hide');
+  activeApproveTreeId = null;
+}
+window.closeApproveCaretakerModal = closeApproveCaretakerModal;
+
+function approveCaretakerStewardship(treeId) {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+
+  let allTrees = [];
+  try {
+    allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
+  } catch (_) { allTrees = []; }
+
+  const tree = allTrees.find(t => String(t.id) === String(treeId));
+  if (!tree) {
+    showAdToast('Error: Tree not found.');
+    return;
+  }
+
+  tree.approvalStatus = 'approved';
+  tree.caretakerStatus = 'assigned';
+  tree.state = 'active';
+  tree.status = 'healthy';
+  tree.health = 'Healthy';
+  tree.approvedAt = now.toISOString();
+  tree.approvedTimestamp = now.getTime();
+  tree.fundState = 'Funded (30-Day Performance Window)';
+  tree.payoutStatus = 'Held in Escrow (30-Day Window Active)';
+  tree.performanceStatus = 'in_evaluation';
+
+  if (!Array.isArray(tree.history)) tree.history = [];
+  tree.history.unshift({
+    date: dateStr,
+    health: 'Healthy',
+    class: 'healthy',
+    notes: `Stewardship formally approved by Adopter ${tree.adopter || 'Adopter'}. 30-day care and growth evaluation window initiated for Caretaker ${tree.caretaker} (${tree.caretakerId}). Direct GCash payout (₱50.00) scheduled following 30-day performance review.`
+  });
+
+  localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
+  localStorage.setItem('saplink_trees_cache', JSON.stringify(allTrees));
+
+  try {
+    const rawAd = localStorage.getItem('ATAMAN_adopters_cache');
+    let adopters = rawAd ? JSON.parse(rawAd) : [];
+    if (Array.isArray(adopters)) {
+      adopters.forEach(a => {
+        if (!a || !Array.isArray(a.treesList)) return;
+        const match = a.treesList.find(it => String(it.id) === String(treeId));
+        if (match) {
+          match.approvalStatus = 'approved';
+          match.caretakerStatus = 'assigned';
+          match.state = 'active';
+          match.approvedAt = now.toISOString();
+          match.payoutStatus = 'Held in Escrow (30-Day Window Active)';
+        }
+      });
+      localStorage.setItem('ATAMAN_adopters_cache', JSON.stringify(adopters));
+    }
+  } catch (_) {}
+
+  try {
+    const rawNotifs = localStorage.getItem('ATAMAN_notifications_cache');
+    let notifs = rawNotifs ? JSON.parse(rawNotifs) : [];
+    if (Array.isArray(notifs)) {
+      notifs.forEach(n => {
+        if (n && n.treeId === treeId) n.read = true;
+      });
+      localStorage.setItem('ATAMAN_notifications_cache', JSON.stringify(notifs));
+    }
+  } catch (_) {}
+
+  closeApproveCaretakerModal();
+  refreshAdopterDashboard();
+  showAdToast(`✅ Stewardship approved for Tree ${treeId}! 30-day care cycle initiated with Caretaker ${tree.caretaker}.`);
+}
+window.approveCaretakerStewardship = approveCaretakerStewardship;
+
+/* ════════════════════════════════════════════════════════════════════════════
+   14. 30-Day Performance Evaluation & Direct Caretaker GCash Payout
+   ════════════════════════════════════════════════════════════════════════════ */
+function evaluate30DayPerformanceAndPayout(treeId, forceDemo = false) {
+  let allTrees = [];
+  try {
+    allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
+  } catch (_) { allTrees = []; }
+
+  const tree = allTrees.find(t => String(t.id) === String(treeId));
+  if (!tree) {
+    showAdToast('Error: Tree not found.');
+    return;
+  }
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+  const ctName = tree.caretaker || 'Dodong Zeta';
+  const ctId = tree.caretakerId || 'CT-101';
+  const ctGcash = '0918-333-4455';
+  const gcashRef = 'GCASH-PAY-' + Math.floor(100000 + Math.random() * 900000);
+
+  if (forceDemo) {
+    const thirtyDaysAgo = new Date(Date.now() - (31 * 24 * 60 * 60 * 1000));
+    tree.claimedAt = thirtyDaysAgo.toISOString();
+    tree.approvedAt = thirtyDaysAgo.toISOString();
+    tree.approvalStatus = 'approved';
+    tree.caretakerStatus = 'assigned';
+    tree.state = 'active';
+  }
+
+  tree.performanceStatus = 'completed_verified';
+  tree.payoutStatus = 'Released';
+  tree.fundState = 'Released to Caretaker';
+  tree.payoutAmount = 50;
+  tree.payoutRef = gcashRef;
+  tree.payoutReleasedAt = now.toISOString();
+  tree.payoutRecipient = ctName;
+  tree.payoutRecipientId = ctId;
+  tree.payoutRecipientGcash = ctGcash;
+
+  if (!Array.isArray(tree.history)) tree.history = [];
+  tree.history.unshift({
+    date: dateStr,
+    health: 'Healthy',
+    class: 'healthy',
+    notes: `💸 30-day care performance successfully evaluated and verified (Health: 100% Healthy). ₱50.00 GCash payout released directly to Caretaker ${ctName} (${ctId}) under Reference: ${gcashRef} (GCash: ${ctGcash}).`
+  });
+
+  localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
+  localStorage.setItem('saplink_trees_cache', JSON.stringify(allTrees));
+
+  try {
+    const rawAd = localStorage.getItem('ATAMAN_adopters_cache');
+    let adopters = rawAd ? JSON.parse(rawAd) : [];
+    if (Array.isArray(adopters)) {
+      adopters.forEach(a => {
+        if (!a || !Array.isArray(a.treesList)) return;
+        const match = a.treesList.find(it => String(it.id) === String(treeId));
+        if (match) {
+          match.payoutStatus = 'Released';
+          match.payoutRef = gcashRef;
+          match.payoutReleasedAt = now.toISOString();
+          match.fundState = 'Released to Caretaker';
+        }
+      });
+      localStorage.setItem('ATAMAN_adopters_cache', JSON.stringify(adopters));
+    }
+  } catch (_) {}
+
+  try {
+    const rawCt = localStorage.getItem('ATAMAN_caretakers_cache');
+    let caretakers = rawCt ? JSON.parse(rawCt) : [];
+    const ctIdx = caretakers.findIndex(c => c && (c.id === ctId || (c.name && c.name.toLowerCase() === ctName.toLowerCase())));
+    if (ctIdx !== -1) {
+      const targetCt = caretakers[ctIdx];
+      targetCt.totalEarned = (parseFloat(targetCt.totalEarned) || 0) + 50;
+      targetCt.payoutCount = (parseInt(targetCt.payoutCount) || 0) + 1;
+      localStorage.setItem('ATAMAN_caretakers_cache', JSON.stringify(caretakers));
+    }
+  } catch (_) {}
+
+  refreshAdopterDashboard();
+  showAdToast(`💸 30-Day performance verified! ₱50.00 GCash paid directly to Caretaker ${ctName} (Ref: ${gcashRef}).`);
+}
+window.evaluate30DayPerformanceAndPayout = evaluate30DayPerformanceAndPayout;
+
+function scrollToAdoptedRoster() {
+  const sec = document.getElementById('adAdoptedTreesSection');
+  if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+window.scrollToAdoptedRoster = scrollToAdoptedRoster;
+
+function viewTreeOnMap(treeId) {
+  const mapSec = document.getElementById('adopterMap') || document.querySelector('.ad-mid-grid');
+  if (mapSec) mapSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  showAdToast(`📍 Locating Tree ${treeId} on map...`);
+}
+window.viewTreeOnMap = viewTreeOnMap;

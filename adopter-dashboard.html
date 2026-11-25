@@ -221,14 +221,31 @@
           <span>Adopt a Tree</span>
         </button>
 
-        <!-- Notification Bell -->
-        <button class="ad-hdr-btn" type="button" id="adNotifBtn" aria-label="Notifications">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-          </svg>
-          <span class="ad-badge-red" style="display:none;">0</span>
-        </button>
+        <!-- Notification Bell & Dropdown Wrapper -->
+        <div class="ad-notif-dropdown-wrapper" id="adNotifDropdownWrapper">
+          <button class="ad-hdr-btn" type="button" id="adNotifBtn" aria-label="Notifications" title="Adopter Notifications & Caretaker Claims">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span class="ad-badge-red" id="adNotifBadge" style="display:none;">0</span>
+          </button>
+
+          <!-- Notification Dropdown Popover Menu -->
+          <div class="ad-notif-dropdown hide" id="adNotifDropdownMenu" role="menu">
+            <div class="ad-notif-dd-header">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:16px;">🔔</span>
+                <span style="font-weight:800;font-size:13px;color:#064e3b;">Notifications</span>
+                <span class="ad-notif-count-pill" id="adNotifUnreadCount">0 Unread</span>
+              </div>
+              <button type="button" class="ad-notif-clear-btn" id="adNotifMarkAllReadBtn">Mark all read</button>
+            </div>
+            <div class="ad-notif-dd-body" id="adNotifDropdownList">
+              <div class="ad-notif-empty">No new notifications</div>
+            </div>
+          </div>
+        </div>
 
         <!-- Live Real-Time Date & Clock Pill -->
         <button class="ad-hdr-pill ad-date-pill" type="button" id="adDatePill" title="Live Real-Time Date & Clock">
@@ -457,6 +474,25 @@
 
       </section>
 
+      <!-- ─── PENDING CARETAKER APPROVAL ALERT BANNER ─── -->
+      <section class="ad-pending-approval-banner hide" id="adPendingApprovalsBanner">
+        <div class="ad-pab-icon">
+          <span class="ad-pab-pulse"></span>
+          🔔
+        </div>
+        <div class="ad-pab-content">
+          <div class="ad-pab-title">Action Required: Field Caretaker Claim Awaiting Your Formal Approval</div>
+          <div class="ad-pab-desc" id="adPendingApprovalsDesc">
+            Caretaker <strong>Dodong Zeta (CT-101)</strong> claimed your adopted tree and recorded field GPS coordinates. Please review and formally approve stewardship to initiate the 30-day care monitoring window and enable direct GCash payouts.
+          </div>
+        </div>
+        <div class="ad-pab-action">
+          <button type="button" class="ad-pab-btn" id="btnBannerReviewApproval" onclick="scrollToAdoptedRoster()">
+            ✅ Review &amp; Approve Stewardship
+          </button>
+        </div>
+      </section>
+
       <!-- ─── FUND & TREE POOL ALLOCATION + CERTIFICATE & QR HUB ─── -->
       <section class="ad-card" id="adPoolAllocationSection"
         style="margin-bottom:20px; padding:20px; border:1px solid #bbf7d0; background:linear-gradient(135deg,#f0fdf4 0%,#ffffff 65%);">
@@ -515,6 +551,56 @@
             <div style="font-size:0.75rem; color:#15803d; font-weight:600;" id="adPoolRemainingSub">All funded trees
               assigned</div>
           </div>
+        </div>
+      </section>
+
+      <!-- ─── MY ADOPTED TREES & CARETAKER STEWARDSHIP ROSTER ─── -->
+      <section class="ad-card" id="adAdoptedTreesSection" style="margin-bottom:20px; padding:20px; border:1px solid #cbd5e1; background:#ffffff;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:14px;">
+          <div>
+            <div style="display:inline-flex; align-items:center; gap:6px; background:#dcfce7; color:#166534; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">
+              🌿 Complete Stewardship Cycle • Tanom. Ataman. Padayon.
+            </div>
+            <h2 style="margin:0; font-size:1.15rem; font-weight:800; color:#064e3b;">My Adopted Trees &amp; Caretaker Stewardship Roster</h2>
+            <p style="margin:4px 0 0; font-size:0.83rem; color:#475569;">
+              Track your adopted trees through the complete lifecycle: Floating State ➔ Caretaker Claim ➔ Adopter Approval ➔ 30-Day Growth &amp; Care Evaluation ➔ Direct Caretaker GCash Payout (₱50.00 / tree).
+            </p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" class="ad-hdr-adopt-btn" style="padding:7px 14px; font-size:0.82rem;" onclick="openAdoptTreeModal()">
+              <span>+ Adopt Another Tree</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="ad-roster-tabs" id="adRosterTabs">
+          <button type="button" class="ad-roster-tab active" data-roster-filter="all">All Adopted (<span id="rosterCountAll">0</span>)</button>
+          <button type="button" class="ad-roster-tab" data-roster-filter="floating">☁️ Floating State (<span id="rosterCountFloating">0</span>)</button>
+          <button type="button" class="ad-roster-tab" data-roster-filter="pending">⏳ Pending Approval (<span id="rosterCountPending">0</span>)</button>
+          <button type="button" class="ad-roster-tab" data-roster-filter="approved">🌿 Approved &amp; Monitored (<span id="rosterCountApproved">0</span>)</button>
+          <button type="button" class="ad-roster-tab" data-roster-filter="paid">💸 30-Day GCash Paid (<span id="rosterCountPaid">0</span>)</button>
+        </div>
+
+        <!-- Roster Table Container -->
+        <div class="ad-roster-table-wrap">
+          <table class="ad-roster-table">
+            <thead>
+              <tr>
+                <th>Tree ID &amp; Type</th>
+                <th>Species</th>
+                <th>Assigned Caretaker</th>
+                <th>Field GPS &amp; Location</th>
+                <th>Stewardship Status</th>
+                <th>30-Day Care Performance</th>
+                <th>GCash Payout (₱50)</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adRosterTbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -725,6 +811,35 @@
   <!-- Toast Notification -->
   <div class="ad-toast" id="adToast">
     <span id="adToastMsg">Action completed</span>
+  </div>
+
+  <!-- Modal: Approve Caretaker Stewardship Assignment -->
+  <div class="ad-approve-modal-overlay hide" id="modalApproveCaretaker">
+    <div class="ad-approve-modal-card">
+      <div class="ad-approve-modal-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:40px;height:40px;border-radius:10px;background:#dcfce7;color:#166534;display:flex;align-items:center;justify-content:center;font-size:20px;">
+            🤝
+          </div>
+          <div>
+            <h3 style="margin:0;font-size:1.15rem;font-weight:800;color:#064e3b;">Approve Caretaker Stewardship</h3>
+            <p style="margin:2px 0 0;font-size:0.8rem;color:#64748b;">Formalize on-ground care assignment &amp; start 30-day payout window</p>
+          </div>
+        </div>
+        <button type="button" class="ad-approve-modal-close" onclick="closeApproveCaretakerModal()">&times;</button>
+      </div>
+
+      <div class="ad-approve-modal-body" id="approveModalBody">
+        <!-- Dynamically injected details -->
+      </div>
+
+      <div class="ad-approve-modal-footer">
+        <button type="button" class="ad-approve-btn-cancel" onclick="closeApproveCaretakerModal()">Cancel</button>
+        <button type="button" class="ad-approve-btn-confirm" id="btnConfirmApproveStewardship">
+          ✅ Formally Approve Stewardship Assignment
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Firebase SDK (Compat - Universal) -->
