@@ -697,6 +697,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function openAddUserModal() {
     currentWizardStep = 1;
+    if (submitCreateUserBtn) {
+      submitCreateUserBtn.disabled = false;
+      submitCreateUserBtn.textContent = '⚡ Create User Account';
+    }
+    const step5SaveBtn = document.getElementById('step5SaveBtn');
+    if (step5SaveBtn) {
+      step5SaveBtn.disabled = false;
+      step5SaveBtn.textContent = '⚡ Save & Create User Account Now';
+    }
+    const step5Alert = document.getElementById('step5Alert');
+    if (step5Alert) step5Alert.style.display = 'none';
     updateWizardUI();
     updateAssignmentFieldsForRole();
     // Reset fields for a clean form and auto-generate consecutive Reference ID
@@ -734,13 +745,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (currentWizardStep === 5) {
       if (nextWizardBtn) {
-        nextWizardBtn.classList.add('hidden');
-        nextWizardBtn.style.display = 'none';
+        nextWizardBtn.classList.remove('hidden');
+        nextWizardBtn.style.display = 'inline-flex';
+        nextWizardBtn.textContent = '⚡ Save & Create User';
+        nextWizardBtn.style.background = '#092e18';
+        nextWizardBtn.style.color = '#ffffff';
+        nextWizardBtn.style.borderColor = '#092e18';
       }
     } else {
       if (nextWizardBtn) {
         nextWizardBtn.classList.remove('hidden');
         nextWizardBtn.style.display = 'inline-flex';
+        nextWizardBtn.textContent = 'Next Step →';
+        nextWizardBtn.style.background = '';
+        nextWizardBtn.style.color = '';
+        nextWizardBtn.style.borderColor = '';
       }
     }
   }
@@ -753,6 +772,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (currentWizardStep < 5) {
         currentWizardStep++;
         updateWizardUI();
+      } else {
+        handleCreateUserSubmit();
       }
     });
   }
@@ -810,68 +831,253 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Submit Wizard and create user with credentials
-  if (submitCreateUserBtn) {
-    submitCreateUserBtn.addEventListener('click', async () => {
-      const fullName = (document.getElementById('addFullName')?.value || '').trim();
-      const rawUser  = (document.getElementById('addUsername')?.value || '').trim();
-      const email    = (document.getElementById('addEmail')?.value || '').trim();
-      const phone    = (document.getElementById('addPhone')?.value || '').trim();
-      const role     = document.querySelector('input[name="addRole"]:checked')?.value || 'Caretaker';
-      const rawEmpId = (document.getElementById('addEmpId')?.value || '').trim();
-      const empId    = (rawEmpId && document.getElementById('addEmpId')?.dataset?.manualEdit === 'true')
-        ? rawEmpId
-        : getNextConsecutiveRefId(role);
-      const rawLocation = document.getElementById('addLocation')?.value || '';
-      const isFieldUserRole = role.toLowerCase().includes('caretaker') || role.toLowerCase().includes('adopter');
-      const location = isFieldUserRole
-        ? (role.toLowerCase().includes('caretaker') ? 'Dynamic Field GPS (Active on Claim)' : 'Unassigned (Floating State)')
-        : (rawLocation || 'All Locations');
-      const password = document.getElementById('addPassword')?.value || '';
-      const confirmPass = document.getElementById('addConfirmPassword')?.value || '';
+  // ── Unified Robust User Creation Handler ──
+  async function handleCreateUserSubmit() {
+    const fullNameInp = document.getElementById('addFullName');
+    const userInp     = document.getElementById('addUsername');
+    const emailInp    = document.getElementById('addEmail');
+    const phoneInp    = document.getElementById('addPhone');
+    const passInp     = document.getElementById('addPassword');
+    const confirmInp  = document.getElementById('addConfirmPassword');
+    const step5Alert  = document.getElementById('step5Alert');
+    const step5SaveBtn= document.getElementById('step5SaveBtn');
 
-      if (!fullName) {
-        showToast('⚠️ Please enter the user\'s Full Name.');
-        currentWizardStep = 1;
-        updateWizardUI();
-        document.getElementById('addFullName')?.focus();
-        return;
-      }
-      if (!rawUser && !email) {
-        showToast('⚠️ Please enter a Username or Email Address.');
-        currentWizardStep = 1;
-        updateWizardUI();
-        document.getElementById('addUsername')?.focus();
-        return;
-      }
-      // If password is not entered, auto-generate temporary password as promised in Step 5 Security Setup
-      const effectivePassword = password || ('Ataman@' + Math.floor(1000 + Math.random() * 9000));
-      if (password && password.length < 6) {
-        showToast('⚠️ Custom password must be at least 6 characters.');
-        currentWizardStep = 1;
-        updateWizardUI();
-        document.getElementById('addPassword')?.focus();
-        return;
-      }
-      if (password && confirmPass && password !== confirmPass) {
-        showToast('⚠️ Passwords do not match. Please re-enter.');
-        currentWizardStep = 1;
-        updateWizardUI();
-        document.getElementById('addConfirmPassword')?.focus();
-        return;
-      }
+    const fullName = (fullNameInp?.value || '').trim();
+    let rawUser    = (userInp?.value || '').trim();
+    const email    = (emailInp?.value || '').trim();
+    const phone    = (phoneInp?.value || '').trim();
+    const role     = document.querySelector('input[name="addRole"]:checked')?.value || 'Caretaker';
+    const rawEmpId = (document.getElementById('addEmpId')?.value || '').trim();
+    const empId    = (rawEmpId && document.getElementById('addEmpId')?.dataset?.manualEdit === 'true')
+      ? rawEmpId
+      : getNextConsecutiveRefId(role);
+    const rawLocation = document.getElementById('addLocation')?.value || '';
+    const isFieldUserRole = role.toLowerCase().includes('caretaker') || role.toLowerCase().includes('adopter');
+    const location = isFieldUserRole
+      ? (role.toLowerCase().includes('caretaker') ? 'Dynamic Field GPS (Active on Claim)' : 'Unassigned (Floating State)')
+      : (rawLocation || 'All Locations');
+    const password = (passInp?.value || '').trim();
+    const confirmPass = (confirmInp?.value || '').trim();
 
+    function showFormError(msg, targetStep = 1, focusEl = null) {
+      if (step5Alert) {
+        step5Alert.style.display = 'block';
+        step5Alert.style.background = '#fef2f2';
+        step5Alert.style.color = '#991b1b';
+        step5Alert.style.border = '1px solid #fecaca';
+        step5Alert.textContent = msg;
+      }
+      showToast(msg);
+      if (targetStep) {
+        currentWizardStep = targetStep;
+        updateWizardUI();
+      }
+      if (focusEl) focusEl.focus();
+    }
+
+    if (!fullName) {
+      showFormError("⚠️ Please enter the user's Full Name in Step 1.", 1, fullNameInp);
+      return;
+    }
+
+    // Auto-generate username from Full Name if left empty
+    if (!rawUser && !email) {
+      rawUser = fullName.toLowerCase().replace(/[^a-z0-9]/g, '.').replace(/\.+/g, '.').replace(/^\.|\.$/g, '') || ('user' + Date.now().toString().slice(-4));
+      if (userInp) userInp.value = rawUser;
+    }
+
+    // Auto-generate temporary password if left empty (matches Step 5 promise)
+    const effectivePassword = password || ('Ataman@' + Math.floor(1000 + Math.random() * 9000));
+    if (password && password.length < 6) {
+      showFormError('⚠️ Custom password must be at least 6 characters in Step 1.', 1, passInp);
+      return;
+    }
+    if (password && confirmPass && password !== confirmPass) {
+      showFormError('⚠️ Passwords do not match in Step 1. Please re-enter.', 1, confirmInp);
+      return;
+    }
+
+    if (submitCreateUserBtn) {
       submitCreateUserBtn.disabled = true;
       submitCreateUserBtn.textContent = '⏳ Creating account...';
+    }
+    if (step5SaveBtn) {
+      step5SaveBtn.disabled = true;
+      step5SaveBtn.textContent = '⏳ Saving Account...';
+    }
+    if (nextWizardBtn && currentWizardStep === 5) {
+      nextWizardBtn.disabled = true;
+      nextWizardBtn.textContent = '⏳ Saving...';
+    }
+    if (step5Alert) {
+      step5Alert.style.display = 'block';
+      step5Alert.style.background = '#dcfce7';
+      step5Alert.style.color = '#166534';
+      step5Alert.style.border = '1px solid #bbf7d0';
+      step5Alert.textContent = '⏳ Creating and registering user account...';
+    }
+
+    try {
+      const cleanUsername = (rawUser || (email ? email.split('@')[0] : fullName.toLowerCase().replace(/\s+/g, '.')))
+        .toLowerCase().replace(/[^a-z0-9._-]/g, '') || ('user' + Date.now().toString().slice(-4));
+      const authEmail = email ? email.toLowerCase() : (cleanUsername + '@ataman.org');
+      const uid = 'USR-' + Date.now().toString().slice(-6);
+      const normRole = role.toLowerCase().includes('adopter') ? 'adopter' : (role.toLowerCase().includes('caretaker') ? 'caretaker' : (role.toLowerCase().includes('admin') ? 'admin' : role.toLowerCase()));
+
+      const newUser = {
+        id: uid,
+        uid: uid,
+        name: fullName,
+        username: cleanUsername,
+        email: email ? email.toLowerCase() : authEmail,
+        displayEmail: email || '',
+        hasRealEmail: !!email,
+        phone: phone || '—',
+        empId: empId,
+        role: role,
+        location: location,
+        password: effectivePassword,
+        lastLogin: 'Never logged in',
+        createdDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        status: 'Active',
+        tfa: false,
+        treesAssigned: 0,
+        areas: [location].filter(Boolean),
+        completionRate: '0%'
+      };
+
+      const userDoc = {
+        id: uid,
+        uid: uid,
+        name: fullName,
+        displayName: fullName,
+        username: cleanUsername,
+        email: authEmail,
+        displayEmail: email || '',
+        phone: phone || '—',
+        empId: empId,
+        role: normRole,
+        location: location,
+        address: location,
+        status: 'Active',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      const adopterDoc = {
+        id: uid,
+        name: fullName,
+        fullName: fullName,
+        contactPerson: fullName,
+        username: cleanUsername,
+        email: authEmail,
+        displayEmail: email || '',
+        phone: phone || '—',
+        address: 'Unassigned (Floating State)',
+        location: 'Unassigned (Floating State)',
+        type: 'Individual',
+        status: 'Active',
+        treesCount: 0,
+        treesAdopted: 0,
+        funding: 0,
+        fundingPaid: 0,
+        customFunding: false,
+        treesList: [],
+        joinedDate: new Date().toISOString().slice(0, 10),
+        startDate: new Date().toISOString().slice(0, 10),
+        expDate: 'Ongoing'
+      };
+
+      const caretakerDoc = {
+        id: uid,
+        userId: uid,
+        empId: empId,
+        name: fullName,
+        fullName: fullName,
+        username: cleanUsername,
+        email: authEmail,
+        displayEmail: email || '',
+        phone: phone || '—',
+        address: 'Catbalogan City, Samar',
+        location: 'Dynamic Field GPS (Active on Claim)',
+        municipality: 'Catbalogan City',
+        barangay: 'Dynamic Field GPS',
+        primaryArea: 'Dynamic Field GPS',
+        assignedBarangays: [],
+        assignedTreeType: 'Native Hardwood',
+        role: 'Field Caretaker',
+        status: 'Active',
+        treesAssigned: 0,
+        assignedTreeCount: 0,
+        inspectionsLogged: 0,
+        assignedTrees: 0,
+        treesList: [],
+        performanceRating: '100%',
+        survivalRate: '100%',
+        joinedDate: new Date().toISOString().slice(0, 10),
+        createdAt: new Date().toISOString()
+      };
+
+      // ── 1. Update Local Stores FIRST (Instant, offline-resilient) ──
+      usersData = [newUser, ...usersData.filter(u => u && u.id !== uid && (u.username || '').toLowerCase() !== cleanUsername)];
+      try {
+        localStorage.setItem('ATAMAN_users_cache', JSON.stringify(usersData));
+        localStorage.setItem('saplink_users_cache', JSON.stringify(usersData));
+        if (window.ATAMAN_SYNC && typeof window.ATAMAN_SYNC.notifyUsers === 'function') {
+          window.ATAMAN_SYNC.notifyUsers(usersData);
+        }
+      } catch (_) {}
 
       try {
-        const cleanUsername = (rawUser || (email ? email.split('@')[0] : fullName.toLowerCase().replace(/\s+/g, '.')))
-          .toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'user' + Date.now().toString().slice(-4);
-        const authEmail = email ? email.toLowerCase() : (cleanUsername + '@ataman.org');
-        const uid = 'USR-' + Date.now().toString().slice(-6);
-        const normRole = role.toLowerCase().includes('adopter') ? 'adopter' : (role.toLowerCase().includes('caretaker') ? 'caretaker' : (role.toLowerCase().includes('admin') ? 'admin' : role.toLowerCase()));
+        let regUsers = JSON.parse(localStorage.getItem('ATAMAN_registered_users') || '[]');
+        if (!Array.isArray(regUsers)) regUsers = [];
+        const targetEmail = (email || authEmail).toLowerCase();
+        const regEntry = {
+          uid: uid,
+          id: uid,
+          name: fullName,
+          displayName: fullName,
+          username: cleanUsername,
+          email: targetEmail,
+          displayEmail: email || '',
+          role: normRole,
+          password: effectivePassword,
+          empId: empId,
+          status: 'Active',
+          location: location
+        };
+        regUsers = [
+          regEntry,
+          ...regUsers.filter(u => u && (u.email || '').toLowerCase() !== targetEmail && (u.username || '').toLowerCase() !== cleanUsername)
+        ];
+        localStorage.setItem('ATAMAN_registered_users', JSON.stringify(regUsers));
+        localStorage.setItem('saplink_registered_users', JSON.stringify(regUsers));
+      } catch (_) {}
 
-        // Non-blocking Firebase Auth creation
+      if (normRole === 'adopter') {
+        try {
+          let adList = JSON.parse(localStorage.getItem('ATAMAN_adopters_cache') || '[]');
+          if (!Array.isArray(adList)) adList = [];
+          adList = [adopterDoc, ...adList.filter(a => a && a.id !== uid && (a.email || '').toLowerCase() !== authEmail.toLowerCase() && (a.username || '').toLowerCase() !== cleanUsername)];
+          localStorage.setItem('ATAMAN_adopters_cache', JSON.stringify(adList));
+          localStorage.setItem('saplink_adopters_cache', JSON.stringify(adList));
+          window.dispatchEvent(new CustomEvent('ATAMAN:adopters-updated', { detail: adList }));
+        } catch (_) {}
+      }
+
+      if (normRole === 'caretaker') {
+        try {
+          let ctList = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]');
+          if (!Array.isArray(ctList)) ctList = [];
+          ctList = [caretakerDoc, ...ctList.filter(c => c && c.id !== uid && (c.empId || '').toLowerCase() !== empId.toLowerCase() && (c.email || '').toLowerCase() !== authEmail.toLowerCase() && (c.username || '').toLowerCase() !== cleanUsername)];
+          localStorage.setItem('ATAMAN_caretakers_cache', JSON.stringify(ctList));
+          localStorage.setItem('saplink_caretakers_cache', JSON.stringify(ctList));
+          window.dispatchEvent(new CustomEvent('ATAMAN:caretakers-updated', { detail: ctList }));
+        } catch (_) {}
+      }
+
+      // ── 2. Background Cloud Sync (Non-blocking via setTimeout) ──
+      setTimeout(() => {
         if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length > 0) {
           try {
             let secondaryApp;
@@ -881,7 +1087,7 @@ document.addEventListener('DOMContentLoaded', () => {
               secondaryApp = firebase.initializeApp(firebase.app().options, 'AdminUserCreator');
             }
             const secondaryAuth = secondaryApp.auth();
-            secondaryAuth.createUserWithEmailAndPassword(authEmail, password).then((cred) => {
+            secondaryAuth.createUserWithEmailAndPassword(authEmail, effectivePassword).then((cred) => {
               if (cred && cred.user && cred.user.updateProfile) {
                 cred.user.updateProfile({ displayName: fullName }).catch(() => {});
               }
@@ -894,101 +1100,6 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
 
-        const newUser = {
-          id: uid,
-          uid: uid,
-          name: fullName,
-          username: cleanUsername,
-          email: email ? email.toLowerCase() : authEmail,
-          displayEmail: email || '',
-          hasRealEmail: !!email,
-          phone: phone || '—',
-          empId: empId,
-          role: role,
-          location: location,
-          password: (typeof effectivePassword !== 'undefined' ? effectivePassword : password),
-          lastLogin: 'Never logged in',
-          createdDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          status: 'Active',
-          tfa: false,
-          treesAssigned: 0,
-          areas: [location].filter(Boolean),
-          completionRate: '0%'
-        };
-
-        const userDoc = {
-          id: uid,
-          uid: uid,
-          name: fullName,
-          displayName: fullName,
-          username: cleanUsername,
-          email: authEmail,
-          displayEmail: email || '',
-          phone: phone || '—',
-          empId: empId,
-          role: normRole,
-          location: location,
-          address: location,
-          status: 'Active',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-
-        const adopterDoc = {
-          id: uid,
-          name: fullName,
-          fullName: fullName,
-          contactPerson: fullName,
-          username: cleanUsername,
-          email: authEmail,
-          displayEmail: email || '',
-          phone: phone || '—',
-          address: 'Unassigned (Floating State)',
-          location: 'Unassigned (Floating State)',
-          type: 'Individual',
-          status: 'Active',
-          treesCount: 0,
-          treesAdopted: 0,
-          funding: 0,
-          fundingPaid: 0,
-          customFunding: false,
-          treesList: [],
-          joinedDate: new Date().toISOString().slice(0, 10),
-          startDate: new Date().toISOString().slice(0, 10),
-          expDate: 'Ongoing'
-        };
-
-        const caretakerDoc = {
-          id: uid,
-          userId: uid,
-          empId: empId,
-          name: fullName,
-          fullName: fullName,
-          username: cleanUsername,
-          email: authEmail,
-          displayEmail: email || '',
-          phone: phone || '—',
-          address: 'Catbalogan City, Samar',
-          location: 'Dynamic Field GPS (Active on Claim)',
-          municipality: 'Catbalogan City',
-          barangay: 'Dynamic Field GPS',
-          primaryArea: 'Dynamic Field GPS',
-          assignedBarangays: [],
-          assignedTreeType: 'Native Hardwood',
-          role: 'Field Caretaker',
-          status: 'Active',
-          treesAssigned: 0,
-          assignedTreeCount: 0,
-          inspectionsLogged: 0,
-          assignedTrees: 0,
-          treesList: [],
-          performanceRating: '100%',
-          survivalRate: '100%',
-          joinedDate: new Date().toISOString().slice(0, 10),
-          createdAt: new Date().toISOString()
-        };
-
-        // Non-blocking Firestore writes
         const db = window.ATAMAN_FIRESTORE || (typeof firebase !== 'undefined' && firebase.firestore ? firebase.firestore() : null);
         if (db) {
           try {
@@ -1004,81 +1115,36 @@ document.addEventListener('DOMContentLoaded', () => {
             console.warn('Firestore write notice:', dbErr);
           }
         }
+      }, 0);
 
-        // Local cache updates
-        usersData = [newUser, ...usersData.filter(u => u && u.id !== uid && (u.username || '').toLowerCase() !== cleanUsername)];
-        try {
-          localStorage.setItem('ATAMAN_users_cache', JSON.stringify(usersData));
-          localStorage.setItem('saplink_users_cache', JSON.stringify(usersData));
-          if (window.ATAMAN_SYNC && typeof window.ATAMAN_SYNC.notifyUsers === 'function') {
-            window.ATAMAN_SYNC.notifyUsers(usersData);
-          }
-        } catch (_) {}
-
-        // ATAMAN_registered_users update (login store)
-        try {
-          let regUsers = JSON.parse(localStorage.getItem('ATAMAN_registered_users') || '[]');
-          if (!Array.isArray(regUsers)) regUsers = [];
-          const targetEmail = (email || authEmail).toLowerCase();
-          const regEntry = {
-            uid: uid,
-            id: uid,
-            name: fullName,
-            displayName: fullName,
-            username: cleanUsername,
-            email: targetEmail,
-            displayEmail: email || '',
-            role: normRole,
-            password: (typeof effectivePassword !== 'undefined' ? effectivePassword : password),
-            empId: empId,
-            status: 'Active',
-            location: location
-          };
-          regUsers = [
-            regEntry,
-            ...regUsers.filter(u => u && (u.email || '').toLowerCase() !== targetEmail && (u.username || '').toLowerCase() !== cleanUsername)
-          ];
-          localStorage.setItem('ATAMAN_registered_users', JSON.stringify(regUsers));
-          localStorage.setItem('saplink_registered_users', JSON.stringify(regUsers));
-        } catch (_) {}
-
-        // Adopters cache update if role is adopter
-        if (normRole === 'adopter') {
-          try {
-            let adList = JSON.parse(localStorage.getItem('ATAMAN_adopters_cache') || '[]');
-            if (!Array.isArray(adList)) adList = [];
-            adList = [adopterDoc, ...adList.filter(a => a && a.id !== uid && (a.email || '').toLowerCase() !== authEmail.toLowerCase() && (a.username || '').toLowerCase() !== cleanUsername)];
-            localStorage.setItem('ATAMAN_adopters_cache', JSON.stringify(adList));
-            localStorage.setItem('saplink_adopters_cache', JSON.stringify(adList));
-            window.dispatchEvent(new CustomEvent('ATAMAN:adopters-updated', { detail: adList }));
-          } catch (_) {}
-        }
-
-        // Caretakers cache update if role is caretaker
-        if (normRole === 'caretaker') {
-          try {
-            let ctList = JSON.parse(localStorage.getItem('ATAMAN_caretakers_cache') || '[]');
-            if (!Array.isArray(ctList)) ctList = [];
-            ctList = [caretakerDoc, ...ctList.filter(c => c && c.id !== uid && (c.empId || '').toLowerCase() !== empId.toLowerCase() && (c.email || '').toLowerCase() !== authEmail.toLowerCase() && (c.username || '').toLowerCase() !== cleanUsername)];
-            localStorage.setItem('ATAMAN_caretakers_cache', JSON.stringify(ctList));
-            localStorage.setItem('saplink_caretakers_cache', JSON.stringify(ctList));
-            window.dispatchEvent(new CustomEvent('ATAMAN:caretakers-updated', { detail: ctList }));
-          } catch (_) {}
-        }
-
-        // UI refresh & close modal
-        closeAddUserModal();
-        applyFilters();
-        showToast(`🎉 User account created for ${fullName} (${role})! Login is now active.`, 'success');
-      } catch (err) {
-        console.error('Error during account creation:', err);
-        showToast('⚠️ Could not complete account creation: ' + (err.message || err), 'error');
-      } finally {
+      // ── 3. Immediate UI Feedback and Modal Close ──
+      closeAddUserModal();
+      applyFilters();
+      showToast(`🎉 User account created for ${fullName} (${role})! Login is now active.`, 'success');
+    } catch (err) {
+      console.error('Error during account creation:', err);
+      showFormError('⚠️ Could not complete account creation: ' + (err.message || err));
+    } finally {
+      if (submitCreateUserBtn) {
         submitCreateUserBtn.disabled = false;
         submitCreateUserBtn.textContent = '⚡ Create User Account';
       }
-    });
+      const step5SaveBtn = document.getElementById('step5SaveBtn');
+      if (step5SaveBtn) {
+        step5SaveBtn.disabled = false;
+        step5SaveBtn.textContent = '⚡ Save & Create User Account Now';
+      }
+      if (nextWizardBtn) {
+        nextWizardBtn.disabled = false;
+      }
+    }
   }
+
+  // Attach submit handler to both buttons
+  if (submitCreateUserBtn) {
+    submitCreateUserBtn.addEventListener('click', handleCreateUserSubmit);
+  }
+  document.getElementById('step5SaveBtn')?.addEventListener('click', handleCreateUserSubmit);
 
   /* ── 7. Export and Import Buttons ── */
   function exportUsersToCsv() {

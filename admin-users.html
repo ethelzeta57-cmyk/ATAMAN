@@ -892,6 +892,13 @@
             <label class="perm-item"><input type="checkbox" checked id="require2FA"> ☑ Enforce Two-Factor Authentication
               (2FA)</label>
           </div>
+
+          <!-- Direct In-Step Save Action -->
+          <div id="step5Alert" style="display:none; padding:12px 14px; border-radius:8px; font-size:0.86rem; font-weight:600; margin-top:16px;"></div>
+          <button type="button" id="step5SaveBtn" class="btn btn-primary"
+            style="background:#092e18; border-color:#092e18; color:#fff; width:100%; padding:14px; font-size:1rem; font-weight:700; border-radius:10px; margin-top:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+            ⚡ Save &amp; Create User Account Now
+          </button>
         </div>
       </div>
 
@@ -943,7 +950,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js?v=20261121_v11"></script>
   <script src="realtime-admin.js?v=20261110_v14"></script>
-  <script src="admin-users.js?v=20261125_v21"></script>
+  <script src="admin-users.js?v=20261125_v22"></script>
   <!-- Mobile Bottom Navigation Bar -->
   <script src="ataman-bottom-nav.js?v=20261113_v1"></script>
 
