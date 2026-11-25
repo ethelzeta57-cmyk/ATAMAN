@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.3.05-dynamic-gps-on-claim';
+const CACHE_NAME = 'ataman-pwa-v2.3.06-remove-assigned-project';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [
