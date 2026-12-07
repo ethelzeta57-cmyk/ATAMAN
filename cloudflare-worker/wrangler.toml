@@ -1,0 +1,8 @@
+name = "ataman-ai-scan"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Optional comma-separated extra origins if needed
+ALLOWED_ORIGINS = ""
+REQUIRE_SIGNIN = "false"

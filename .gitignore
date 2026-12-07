@@ -21,7 +21,8 @@ npm-debug.log*
 # Node modules
 node_modules/
 
-# Local Netlify folder
+# Local Netlify & Cloudflare Wrangler folders
 .netlify
+.wrangler/
 
 backups/
