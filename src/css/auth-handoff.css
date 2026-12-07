@@ -1,0 +1,100 @@
+.auth-handoff[open] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  overflow: auto;
+  border: 0;
+  background:
+    radial-gradient(ellipse at 50% 30%, #2c65484d, transparent 64%),
+    repeating-radial-gradient(circle at 50% 46%, transparent 0 53px, #b9d7b912 54px 55px, transparent 56px 74px),
+    #0d3025;
+  color: #fffdf6;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.auth-handoff::backdrop { background: #0d3025; }
+
+.auth-handoff-card {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 27rem);
+  box-sizing: border-box;
+  padding: clamp(24px, 7vw, 46px);
+  border: 1px solid #c6e1c53b;
+  border-radius: 24px;
+  background: linear-gradient(150deg, #224e39, #15382c);
+  box-shadow: 0 26px 65px -28px #061b15;
+  text-align: center;
+}
+
+.auth-handoff-mark {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 13px;
+  border: 1px solid #dfd6a1a6;
+  border-radius: 18px;
+  background: #e8f1d9;
+}
+
+.auth-handoff-mark img { display: block; width: 36px; height: 36px; }
+
+.auth-handoff-brand {
+  color: #e9d49e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .24em;
+}
+
+.auth-handoff-title {
+  margin: 15px 0 5px;
+  color: inherit;
+  font-size: clamp(23px, 5vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.045em;
+}
+
+.auth-handoff-title:focus { outline: none; }
+.auth-handoff-destination { margin: 0; color: #cae2d3; font-size: 14px; line-height: 1.4; }
+
+.auth-handoff-meter {
+  width: min(75%, 11rem);
+  height: 4px;
+  margin-top: 24px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #c9e1ca36;
+}
+
+.auth-handoff-meter span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a0cb9b, #efd6a0);
+  animation: auth-handoff-progress 1.1s ease-in-out infinite alternate;
+}
+
+.auth-handoff-continue { margin-top: 16px; color: #f3dfab; font-size: 13px; font-weight: 750; }
+.auth-handoff-continue:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+@keyframes auth-handoff-progress {
+  from { transform: translateX(0); }
+  to { transform: translateX(150%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-handoff-meter span { animation: none; transform: translateX(75%); }
+}

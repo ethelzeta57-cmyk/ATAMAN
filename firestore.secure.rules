@@ -1,0 +1,169 @@
+rules_version = '2';
+// ─────────────────────────────────────────────────────────────────────────────
+// ATAMAN — role-enforced Firestore rules (NOT deployed; firebase.json still
+// points at firestore.rules).
+//
+// The live firestore.rules allows anyone to read/write almost everything, so a
+// caretaker or adopter (or anyone with the web config) could approve claims or
+// change payouts by calling Firestore directly. These rules make the SERVER
+// enforce the roles.
+//
+// Before switching firebase.json "rules" to this file:
+//  1. Every user signs in with Firebase Auth (demo accounts that only exist in
+//     the browser cannot read or write cloud data under these rules).
+//  2. Each account has users/{uid} with  role: 'admin' | 'caretaker' | 'adopter'
+//     (the app also writes copies keyed by email/username — those stay readable
+//     only to their owner and admins).
+//  3. Login by *username* currently reads the users collection BEFORE sign-in.
+//     Under these rules that lookup is refused, so users sign in with email
+//     (or add a small Cloud Function / `usernames/{name}` lookup doc).
+//  4. Test with the Firebase emulator:  firebase emulators:start --only firestore
+// ─────────────────────────────────────────────────────────────────────────────
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── helpers ──────────────────────────────────────────────────────────────
+    // authed() = holds a Firebase token. signedIn() = token AND an active users/{uid} profile.
+    // Deleting the profile (done by the deleteUserAccount function) therefore cuts off a deleted
+    // user immediately, even while their ID token is still within its 1-hour lifetime.
+    function authed() { return request.auth != null; }
+    function myEmail() { return authed() && request.auth.token.email != null ? request.auth.token.email.lower() : ''; }
+    function hasUidProfile() { return authed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function hasEmailProfile() { return authed() && myEmail() != '' && exists(/databases/$(database)/documents/users/$(myEmail())); }
+    function hasProfile() { return hasUidProfile() || hasEmailProfile(); }
+    function signedIn() { return hasProfile() || myEmail() == 'admin@ataman.catbalogan.gov.ph'; }
+    function profile() {
+      return hasUidProfile()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+        : get(/databases/$(database)/documents/users/$(myEmail())).data;
+    }
+    function role() { return hasProfile() && profile().role != null ? profile().role.lower() : ''; }
+    function isAdmin() { return signedIn() && (role() == 'admin' || role() == 'administrator' || myEmail() == 'admin@ataman.catbalogan.gov.ph'); }
+    function isCaretaker() { return role() == 'caretaker'; }
+    function isAdopter() { return role() == 'adopter'; }
+    function changes() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function onlyChanges(keys) { return changes().hasOnly(keys); }
+
+    // Fields a caretaker may change on a tree batch: monitoring + claiming.
+    function caretakerTreeFields() {
+      return ['health', 'status', 'state', 'lastCheck', 'lastMon', 'nextMonitoring', 'nextMonitor', 'dueCategory',
+              'latestPhotoUrl', 'latestRemarks', 'adopterEvaluationNeeded', 'history', 'height', 'trunkDiam',
+              'updatedAt', 'savedTimestamp',
+              // claiming an awaiting batch
+              'caretaker', 'caretakerEmail', 'caretakerId', 'caretakerPhone', 'caretakerStatus', 'claims',
+              'claimedCount', 'claimedAt', 'claimedTimestamp', 'remainingCount', 'floatingCount',
+              'hasFloatingRemainder', 'totalBatchCount', 'treeCount', 'count', 'takenCount'];
+    }
+    // Fields an adopter may change when adopting or approving caretaker stewardship (treeCount is NEVER editable by adopters).
+    function adopterTreeFields() {
+      return ['adopter', 'adopterEmail', 'adopterId', 'adopterType', 'sponsorName', 'dedication', 'takenCount',
+              'fundState', 'payoutStatus', 'fundingAmount', 'status', 'state', 'health', 'approvalStatus', 'caretakerStatus',
+              'approvedAt', 'approvedTimestamp', 'performanceStatus', 'commissionRate', 'escrowCommission', 'payoutEscrowBase',
+              'caretaker', 'caretakerId', 'caretakerEmail', 'claims', 'history', 'barangay', 'municipality', 'province', 'location',
+              'lat', 'lng', 'updatedAt', 'savedTimestamp'];
+    }
+    // Prevent overselling on the server: takenCount must increase and never exceed treeCount.
+    function validAdoptionStock() {
+      let prevTaken = ('takenCount' in resource.data && resource.data.takenCount is int) ? resource.data.takenCount : 0;
+      let total = ('treeCount' in resource.data && resource.data.treeCount is int) ? resource.data.treeCount : 0;
+      return !('takenCount' in changes())
+        || (request.resource.data.takenCount is int
+            && request.resource.data.takenCount > prevTaken
+            && request.resource.data.takenCount <= total);
+    }
+    function isMyBatch() {
+      return resource.data.caretakerEmail != null && resource.data.caretakerEmail.lower() == myEmail();
+    }
+    function isAwaitingClaim() {
+      return resource.data.caretakerStatus in ['awaiting', 'awaiting_claim', 'unassigned'];
+    }
+
+    // ── trees ────────────────────────────────────────────────────────────────
+    match /trees/{treeId} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        // caretaker: own batch, or claiming an awaiting one — never approvals/payouts
+        || (isCaretaker() && (isMyBatch() || isAwaitingClaim()) && onlyChanges(caretakerTreeFields()))
+        // adopter: adoption fields only, with server-side stock validation (no overselling)
+        || (isAdopter() && onlyChanges(adopterTreeFields()) && validAdoptionStock());
+    }
+
+    // ── accounts ─────────────────────────────────────────────────────────────
+    match /users/{docId} {
+      // Allow any authenticated user to read their own profile doc (keyed by uid or email)
+      // so sign-in can verify whether an active profile exists without a chicken-and-egg denial.
+      allow get: if isAdmin() || (authed() && (docId == request.auth.uid || docId == myEmail()));
+      allow list: if isAdmin() || (authed() && resource.data.email != null && resource.data.email.lower() == myEmail());
+      // a user may create their own profile (by uid) but never give themselves admin
+      allow create: if isAdmin() || (authed() && docId == request.auth.uid
+                      && request.resource.data.role.lower() in ['caretaker', 'adopter']);
+      // users can edit their own details, never their role
+      allow update: if isAdmin() || (signedIn() && (docId == request.auth.uid || docId == myEmail())
+                      && !('role' in changes()));
+      allow delete: if isAdmin();
+    }
+
+    match /accountProfiles/{uid} {
+      function isOwner() { return signedIn() && request.auth.uid == uid; }
+      function validProfile(data) {
+        return data.keys().hasOnly(['displayName', 'phone', 'address', 'criticalAlerts', 'scheduleReminders', 'realtimeSync'])
+          && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100
+          && data.phone is string && data.phone.size() <= 32
+          && data.address is string && data.address.size() <= 500
+          && data.criticalAlerts is bool && data.scheduleReminders is bool && data.realtimeSync is bool;
+      }
+      allow get: if isOwner() || isAdmin();
+      allow create, update: if isOwner() && validProfile(request.resource.data);
+    }
+
+    // ── role registries (approval & payout data: admin-controlled) ───────────
+    match /adopters/{docId} {
+      allow read: if isAdmin() || (signedIn() && (docId == request.auth.uid || docId == myEmail()
+                    || resource.data.email.lower() == myEmail()));
+      allow create: if isAdmin() || (isAdopter() && request.resource.data.email.lower() == myEmail());
+      allow update: if isAdmin() || (isAdopter() && resource.data.email.lower() == myEmail()
+                    && !changes().hasAny(['status', 'paymentStatus', 'approvalStatus', 'role']));
+      allow delete: if isAdmin();
+    }
+    match /caretakers/{docId} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (isCaretaker() && request.resource.data.email.lower() == myEmail());
+      allow update: if isAdmin() || (isCaretaker() && resource.data.email.lower() == myEmail()
+                    && !changes().hasAny(['status', 'approvalStatus', 'payoutStatus', 'incentiveReleased', 'role']));
+      allow delete: if isAdmin();
+    }
+
+    // ── logs & notifications ─────────────────────────────────────────────────
+    match /monitoring_logs/{docId} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || isCaretaker();
+      allow update, delete: if isAdmin();
+    }
+    match /inspectionLogs/{docId} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || isCaretaker();
+      allow update, delete: if isAdmin();
+    }
+    match /maintenanceLogs/{docId} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || isCaretaker();
+      allow update, delete: if isAdmin();
+    }
+    match /notifications/{docId} {
+      allow read, create: if signedIn();
+      allow update: if signedIn();
+      allow delete: if isAdmin();
+    }
+    match /system_logs/{docId} {
+      allow create: if signedIn();
+      allow read, update, delete: if isAdmin();
+    }
+    match /systemLogs/{docId} {
+      allow create: if signedIn();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Everything else is closed by default.
+  }
+}

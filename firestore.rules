@@ -7,6 +7,24 @@ service cloud.firestore {
     match /users/{docId} {
       allow read, write: if true;
     }
+    match /accountProfiles/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function validProfile(data) {
+        return data.keys().hasOnly([
+          'displayName', 'phone', 'address', 'criticalAlerts', 'scheduleReminders', 'realtimeSync'
+        ])
+          && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100
+          && data.phone is string && data.phone.size() <= 32
+          && data.address is string && data.address.size() <= 500
+          && data.criticalAlerts is bool && data.scheduleReminders is bool && data.realtimeSync is bool;
+      }
+
+      allow get: if isOwner();
+      allow create, update: if isOwner() && validProfile(request.resource.data);
+    }
     match /adopters/{docId} {
       allow read, write: if true;
     }

@@ -1,0 +1,26 @@
+/* Login card — always present, so the links and text stay readable on the photo background
+   even when the premium stylesheet is not loaded (old cached page, or a page without it).
+   Matches the premium look exactly. */
+.lv-page .lv-center {
+  max-width: 486px;
+  padding: clamp(24px, 3vw, 42px) clamp(20px, 3vw, 44px);
+  background: rgba(255, 254, 249, .95);
+  border: 1px solid rgba(255, 255, 255, .75);
+  border-radius: 24px;
+  box-shadow: 0 30px 80px rgba(4, 31, 19, .28), inset 0 1px rgba(255, 255, 255, .8);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.lv-page .lv-forgot,
+.lv-page .lv-register-link { color: #1f6a45; font-weight: 700; }
+.lv-page .lv-register-text { color: #33393f; }
+.lv-page .lv-footer { color: #f4f6ed !important; text-shadow: 0 2px 10px rgba(2, 24, 14, .7); font-weight: 500; }
+
+/* Sign-up links: adopter and caretaker */
+.lv-page .lv-register { display: grid; justify-items: center; gap: 6px; }
+.lv-register-links { display: grid; justify-items: center; gap: 6px; }
+.lv-register-links .lv-register-sep { display: none; }
+.lv-page .lv-register-note {
+  max-width: 340px; margin: 4px auto 0; padding: 10px 12px; border-radius: 12px;
+  background: #eef6ef; border: 1px solid #d3e6d5; color: #1f4a33; font-size: 12.5px; line-height: 1.45; text-align: center;
+}

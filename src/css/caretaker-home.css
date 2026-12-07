@@ -1,0 +1,428 @@
+/* Caretaker Home — polish. Same palette (forest greens, cream, gold); nothing removed. */
+
+/* ── All sizes ─────────────────────────────────────────────── */
+.ct-dash-tagline { display: none; }
+
+/* Zero mortality deduction is good news: neutral, not red */
+html:root body.caretaker-dashboard-page .ct-wallet-deduction.is-zero {
+  border-color: #e3ebe1 !important;
+  background: #f7faf6 !important;
+}
+html:root body.caretaker-dashboard-page .ct-wallet-deduction.is-zero strong { color: #6f8577 !important; }
+
+/* Adopter pool: label + three chips instead of one long sentence */
+html:root body.caretaker-dashboard-page #ctAdopterPoolLinkNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ct-pool-label { color: #3f5a4a; font-size: 12px; }
+.ct-pool-label strong { color: #173b2a; }
+.ct-pool-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-pool-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px solid #dbe8d9;
+  border-radius: 999px;
+  background: #fffefa;
+  color: #5d7566;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.ct-pool-chip b { color: #1f6a45; font-size: 13px; font-weight: 800; }
+
+/* The health card is the phone version of the four health tiles */
+.ct-health-summary { display: none; }
+
+/* ── Phones ────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* 1. One header instead of two green banners: the intro line moves under the greeting */
+  html:root body.caretaker-dashboard-page .role-page-intro { display: none !important; }
+  html:root body.caretaker-dashboard-page .ct-dash-tagline {
+    display: block;
+    margin: 1px 0 0;
+    color: #4b6a58;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 7. Even rhythm: same gap and corners for every block */
+  html:root body.caretaker-dashboard-page .ct-body.mobile-screen-content > :not(.mobile-screen-inactive) + :not(.mobile-screen-inactive) { margin-top: 12px !important; }
+  html:root body.caretaker-dashboard-page :is(.ct-wallet-balance-card, #ctRewardsIncentivesSection, .ct-health-summary, .ct-tree-stats > .ct-stat-card) {
+    border-radius: 18px !important;
+  }
+
+  /* 2. Wallet shortcuts: icon tiles with a label underneath */
+  html:root body.caretaker-dashboard-page .ct-wallet-balance-card .mobile-screen-switcher {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px !important;
+    padding: 12px 0 0 !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, .14) !important;
+    background: transparent !important;
+  }
+  html:root body.caretaker-dashboard-page .ct-wallet-balance-card .mobile-screen-switcher > button {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 70px !important;
+    padding: 8px 2px !important;
+    border: 1px solid rgba(255, 255, 255, .16) !important;
+    border-radius: 16px !important;
+    background: rgba(255, 255, 255, .08) !important;
+    color: #f3faf5 !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.15;
+    text-align: center;
+    box-shadow: none !important;
+  }
+  html:root body.caretaker-dashboard-page .ct-wallet-balance-card .mobile-screen-switcher > button::before {
+    content: "";
+    display: block;
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background-color: #e6d2a0;
+    -webkit-mask: var(--ico) center / 20px 20px no-repeat, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: var(--ico) center / 20px 20px no-repeat exclude, linear-gradient(#000 0 0);
+  }
+  html:root body.caretaker-dashboard-page .ct-wallet-balance-card .mobile-screen-switcher > button[aria-pressed="true"] {
+    background: rgba(230, 210, 160, .2) !important;
+    border-color: rgba(230, 210, 160, .55) !important;
+  }
+  .mobile-screen-switcher > button[data-screen="claims"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z'/%3E%3Cpath d='M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 12 13'/%3E%3C/svg%3E"); }
+  .mobile-screen-switcher > button[data-screen="check"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='2'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
+  .mobile-screen-switcher > button[data-screen="schedule"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E"); }
+  .mobile-screen-switcher > button[data-screen="zones-map"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3C/svg%3E"); }
+
+  /* 3. One main action, two quieter ones */
+  html:root body.caretaker-dashboard-page .ct-wallet-details-header { display: block !important; }
+  html:root body.caretaker-dashboard-page .ct-wallet-actions {
+    width: 100% !important;
+    max-width: none !important;
+    margin-top: 10px !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px !important;
+  }
+  html:root body.caretaker-dashboard-page .ct-wallet-actions > button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px !important;
+    padding: 8px 10px !important;
+    border-radius: 14px !important;
+    font-size: 13px !important;
+    font-weight: 750 !important;
+    box-shadow: none !important;
+  }
+  html:root body.caretaker-dashboard-page .ct-wallet-actions > #ctOpenMonthlyLogModalBtn {
+    grid-column: 1 / -1;
+    min-height: 48px !important;
+    border: 0 !important;
+    background: linear-gradient(120deg, #1d5a3d, #2c7350) !important;
+    color: #fffefa !important;
+    font-size: 14px !important;
+    box-shadow: 0 10px 20px -14px rgba(10, 60, 35, .8) !important;
+  }
+  html:root body.caretaker-dashboard-page .ct-wallet-actions > :is(#ctOpenCertBtn, #ctOpenQrHubBtn) {
+    border: 1px solid #d6e3d6 !important;
+    background: #fffefa !important;
+    color: #1f5a3c !important;
+  }
+
+  /* 5. Health: Assigned + Pending stay as numbers; the four health tiles become one card */
+  html:root body.caretaker-dashboard-page .ct-tree-stats:not(.mobile-screen-inactive) {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+  html:root body.caretaker-dashboard-page .ct-tree-stats > :is(.card-healthy, .card-needs, .card-critical, .card-dead) { display: none !important; }
+  html:root body.caretaker-dashboard-page .ct-tree-stats > .ct-health-summary {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid #e1eadf;
+    background: #fffefa;
+    box-shadow: 0 12px 26px -22px rgba(6, 40, 25, .55);
+  }
+  .ct-health-summary-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .ct-health-summary-head span { color: #173b2a; font-size: 14px; font-weight: 800; }
+  .ct-health-summary-head strong { color: #1f6a45; font-size: 13px; font-weight: 800; }
+  .ct-health-bar {
+    display: flex;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e8efe6;
+  }
+  .ct-health-bar i { display: block; height: 100%; transition: width .4s ease; }
+  .ct-health-bar .seg-healthy { background: #22a05a; }
+  .ct-health-bar .seg-needs { background: #e5a21d; }
+  .ct-health-bar .seg-critical { background: #dc3c3c; }
+  .ct-health-bar .seg-dead { background: #7b8a80; }
+  .ct-health-legend {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ct-health-legend li {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    color: #5d7566;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .ct-health-legend li::before { content: ""; width: 8px; height: 8px; margin-bottom: 2px; border-radius: 50%; background: currentColor; }
+  .ct-health-legend b { color: #173b2a; font-size: 17px; font-weight: 800; line-height: 1.1; }
+  .ct-health-legend .lg-healthy::before { background: #22a05a; }
+  .ct-health-legend .lg-needs::before { background: #e5a21d; }
+  .ct-health-legend .lg-critical::before { background: #dc3c3c; }
+  .ct-health-legend .lg-dead::before { background: #7b8a80; }
+
+  /* 6. Adopter pool block a little roomier on phones */
+  html:root body.caretaker-dashboard-page #ctAdopterPoolLinkNote { padding-top: 8px; }
+}
+
+/* ── GCash payout account (wallet) ─────────────────────────── */
+.ct-gcash-card {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #d7e6fb;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #f5f9ff, #fffefa 70%);
+}
+.ct-gcash-head { display: flex; align-items: center; gap: 12px; }
+.ct-gcash-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 6px 14px -10px rgba(0, 85, 200, .55);
+}
+.ct-gcash-logo svg { width: 26px; height: 26px; display: block; }
+.ct-gcash-logo b { color: #007dfe; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
+.ct-gcash-head-copy { min-width: 0; flex: 1 1 auto; }
+.ct-gcash-head-copy h3 { margin: 0; color: #173b2a; font-size: 14.5px; font-weight: 800; }
+.ct-gcash-head-copy p { margin: 2px 0 0; color: #5d7566; font-size: 12px; line-height: 1.35; }
+.ct-gcash-badge {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e8f1ff;
+  color: #0059c7;
+  font-size: 11px;
+  font-weight: 800;
+}
+.ct-gcash-badge[data-linked="true"] { background: #e7f6ec; color: #1f6a45; }
+.ct-gcash-summary {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e1eadf;
+  color: #3f5a4a;
+  font-size: 13px;
+}
+.ct-gcash-summary strong { color: #173b2a; }
+.ct-gcash-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ct-gcash-fields[hidden] { display: none; }
+.ct-gcash-fields label { display: grid; gap: 5px; min-width: 0; color: #2b4a39; font-size: 12.5px; font-weight: 700; }
+.ct-gcash-fields small { color: #5d7566; font-size: 11px; font-weight: 500; }
+.ct-gcash-fields input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #d3dfee;
+  border-radius: 12px;
+  background: #fff;
+  color: #183b2b;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ct-gcash-fields input:focus-visible { outline: none; border-color: #007dfe; box-shadow: 0 0 0 3px rgba(0, 125, 254, .16); }
+.ct-gcash-fields input[aria-invalid="true"] { border-color: #d64545; box-shadow: 0 0 0 3px rgba(214, 69, 69, .12); }
+.ct-gcash-phone { display: flex; align-items: center; border: 1px solid #d3dfee; border-radius: 12px; background: #fff; overflow: hidden; }
+.ct-gcash-phone > span { padding: 0 4px 0 12px; color: #3f5a4a; font-size: 14px; font-weight: 700; white-space: nowrap; }
+html:root body .ct-gcash-phone input, html:root body .ct-gcash-phone #ctGcashNumber { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; outline: none !important; padding-left: 6px !important; min-height: 44px !important; }
+.ct-gcash-phone:focus-within { border-color: #007dfe; box-shadow: 0 0 0 3px rgba(0, 125, 254, .16); }
+.ct-gcash-phone:has(input[aria-invalid="true"]) { border-color: #d64545; }
+.ct-gcash-actions { display: flex; gap: 8px; }
+.ct-gcash-save, .ct-gcash-edit {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ct-gcash-save { flex: 1 1 auto; border: 0; background: #007dfe; color: #fff; box-shadow: 0 10px 20px -14px rgba(0, 90, 200, .9); }
+.ct-gcash-edit { border: 1px solid #d3dfee; background: #fff; color: #0059c7; }
+.ct-gcash-save[hidden], .ct-gcash-edit[hidden] { display: none; }
+.ct-gcash-status { margin: 0; color: #1f6a45; font-size: 12.5px; font-weight: 600; }
+.ct-gcash-status:empty { display: none; }
+.ct-gcash-status[data-error="true"] { color: #b42323; }
+@media (max-width: 480px) {
+  .ct-gcash-fields { grid-template-columns: 1fr; }
+  .ct-gcash-head-copy p { display: none; }
+}
+
+/* ── GCash shortcut in the balance card ────────────────────── */
+.ct-gcash-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 5px 14px 5px 6px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 999px;
+  background: #fff;
+  color: #0059c7;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .5);
+}
+.ct-gcash-quick svg { width: 28px; height: 28px; flex: 0 0 auto; }
+.ct-gcash-quick[data-linked="true"] { color: #173b2a; }
+.ct-gcash-quick:active { transform: scale(.98); }
+@keyframes ctGcashFlash { 0% { box-shadow: 0 0 0 0 rgba(0, 125, 254, .45); } 100% { box-shadow: 0 0 0 14px rgba(0, 125, 254, 0); } }
+.ct-gcash-flash { animation: ctGcashFlash .9s ease-out 1; }
+
+/* ── Phones: the Wallet tab as clear, ordered sections ─────── */
+@media (max-width: 768px) {
+  /* Home tab stays compact: the GCash button is there, the full GCash form lives on the Wallet tab */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-gcash-card { display: none !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-gcash-quick { min-height: 36px; font-size: 12.5px; margin-top: 2px; }
+
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-balance-main {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 12px 10px;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-balance-main .ct-gcash-quick { grid-column: 1 / -1; justify-self: start; }
+
+  /* Release status: one slim strip instead of a big box */
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-validation {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2px 10px !important;
+    padding: 10px 12px !important;
+    margin-top: 12px;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-validation > .ct-wallet-validation-kicker { grid-column: 1 / -1; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-validation > .ct-wallet-rate { grid-column: 2; grid-row: 2 / span 2; margin: 0 !important; }
+
+  /* Details section becomes a stack of separate cards, GCash first */
+  html:root body .mobile-screen-content[data-mobile-screen="3"] #ctRewardsIncentivesSection {
+    margin-top: 12px !important;
+    display: grid !important;
+    gap: 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] :is(.ct-wallet-details-header, .ct-wallet-progress-row) { display: contents !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-gcash-card { order: 1; margin: 0 !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-actions { order: 2; margin: 0 !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-details-header > div:first-child { order: 3; margin: 6px 2px -4px; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-breakdown { order: 4; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-progress-main { order: 5; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] #ctAdopterPoolLinkNote { order: 6; }
+
+  html:root body .mobile-screen-content[data-mobile-screen="3"] :is(.ct-wallet-breakdown, .ct-wallet-progress-main, #ctAdopterPoolLinkNote) {
+    margin: 0 !important;
+    padding: 14px !important;
+    border: 1px solid #e1eadf !important;
+    border-radius: 18px !important;
+    background: #fffefa !important;
+    box-shadow: 0 12px 26px -22px rgba(6, 40, 25, .55) !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-details-header > div:first-child h2 { font-size: 16px !important; margin: 0 !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-details-header > div:first-child p { margin: 2px 0 0 !important; font-size: 12px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-details-eyebrow { display: none !important; }
+
+  /* Breakdown reads like a statement: label left, amount right, Net at the bottom */
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-breakdown { display: grid !important; grid-template-columns: 1fr !important; gap: 0 !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-breakdown-item {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0 12px !important;
+    padding: 10px 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #eef3ec !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-breakdown-item > span { grid-column: 1; font-size: 11px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-breakdown-item > small { grid-column: 1; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-breakdown-item > strong { grid-column: 2; grid-row: 1 / span 2; font-size: 20px !important; text-align: right; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-net { border-bottom: 0 !important; padding-bottom: 2px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-net > span { color: #173b2a !important; font-weight: 800 !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-net > strong { color: #1f6a45 !important; font-size: 22px !important; }
+}
+
+/* The Net line is only part of the phone Wallet statement */
+.ct-wallet-net { display: none !important; }
+@media (max-width: 768px) {
+  html:root body .mobile-screen-content[data-mobile-screen="3"] .ct-wallet-net { display: grid !important; }
+}
+
+/* ── Phones: compact balance card on the Home tab ──────────── */
+@media (max-width: 768px) {
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-balance-card { padding: 14px !important; gap: 10px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-eyebrow { font-size: 9.5px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-balance-label { font-size: 12px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-balance-amount { font-size: 34px !important; margin: 0 !important; line-height: 1.1 !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-balance-note { font-size: 11.5px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-balance-main { gap: 6px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .mobile-monitor-link {
+    min-height: 38px !important; padding: 8px 12px !important; border-radius: 12px !important; font-size: 12.5px !important;
+  }
+  /* GCash: a slim chip */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-gcash-quick {
+    min-height: 28px !important; padding: 2px 10px 2px 3px !important; gap: 6px !important; font-size: 11.5px !important; margin-top: 4px !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-gcash-quick svg { width: 22px !important; height: 22px !important; }
+  /* Shortcut tiles: shorter, smaller icons */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-balance-card .mobile-screen-switcher { padding-top: 10px !important; gap: 6px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-balance-card .mobile-screen-switcher > button {
+    min-height: 54px !important; padding: 6px 2px !important; gap: 4px !important; border-radius: 13px !important; font-size: 10.5px !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ct-wallet-balance-card .mobile-screen-switcher > button::before {
+    width: 26px !important; height: 26px !important; border-radius: 9px !important;
+    -webkit-mask-size: 16px 16px, auto !important; mask-size: 16px 16px, auto !important;
+  }
+}

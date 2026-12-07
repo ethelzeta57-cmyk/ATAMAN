@@ -1,0 +1,4 @@
+/* Tailwind source — builds to src/css/tailwind.css (do not edit the output file) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

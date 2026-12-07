@@ -23,7 +23,7 @@ const FRESH_ADMIN = {
   name: 'ATAMAN Administrator',
   role: 'admin',
   empId: 'EMP-001',
-  password: 'Ataman#2026!Padayon',
+  password: process.env.ATAMAN_ADMIN_PASSWORD || '',
   status: 'Active',
   createdAt: '2026-11-24T08:00:00.000Z'
 };
@@ -128,6 +128,8 @@ async function main() {
   console.log('  ATAMAN — Production Clean Slate & Admin Provisioning Routine  ');
   console.log('  Tanom. Ataman. Padayon. | Catbalogan City, Samar              ');
   console.log('================================================================\n');
+
+  if (!FRESH_ADMIN.password) { console.error('Set ATAMAN_ADMIN_PASSWORD (current admin password) in the environment first.'); process.exit(1); }
 
   // 1. Safety-First Confirmation Check
   const confirmArg = process.argv.find(a => a.startsWith('--confirm='));
@@ -256,7 +258,6 @@ async function main() {
   console.log(`- Fresh Admin Email:    ${FRESH_ADMIN.email}`);
   console.log(`- Fresh Admin Username: ${FRESH_ADMIN.username}`);
   console.log(`- Admin Display Name:   ${FRESH_ADMIN.displayName}`);
-  console.log(`- Initial Password:     ${FRESH_ADMIN.password}`);
   console.log(`- Role / Privileges:    ${FRESH_ADMIN.role} (Full Administrator Access)`);
   console.log(`- Employee ID:          ${FRESH_ADMIN.empId}`);
   console.log('================================================================\n');

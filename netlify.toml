@@ -1,6 +1,6 @@
 # Netlify Configuration for ATAMAN Tree Management and Monitoring System
 [build]
-  publish = "."
+  publish = "src"
   command = "echo 'ATAMAN static deploy ready'"
 
 # Service Worker header - Never cache so PWA updates deploy immediately
@@ -19,7 +19,7 @@
 
 # Connectivity guard script
 [[headers]]
-  for = "/ataman-connectivity.js"
+  for = "/js/ataman-connectivity.js"
   [headers.values]
     Cache-Control = "no-cache, must-revalidate"
 
@@ -29,3 +29,220 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Old flat page URLs -> role folders (pages moved into src/pages/<role>/)
+[[redirects]]
+  from = "/admin-adopters.html"
+  to = "/pages/admin/admin-adopters.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-adopters"
+  to = "/pages/admin/admin-adopters.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-analytics.html"
+  to = "/pages/admin/admin-analytics.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-analytics"
+  to = "/pages/admin/admin-analytics.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-caretakers.html"
+  to = "/pages/admin/admin-caretakers.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-caretakers"
+  to = "/pages/admin/admin-caretakers.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-content.html"
+  to = "/pages/admin/admin-content.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-content"
+  to = "/pages/admin/admin-content.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-impact.html"
+  to = "/pages/admin/admin-impact.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-impact"
+  to = "/pages/admin/admin-impact.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-notifications.html"
+  to = "/pages/admin/admin-notifications.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-notifications"
+  to = "/pages/admin/admin-notifications.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-reports.html"
+  to = "/pages/admin/admin-reports.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-reports"
+  to = "/pages/admin/admin-reports.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-settings.html"
+  to = "/pages/admin/admin-settings.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-settings"
+  to = "/pages/admin/admin-settings.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-system-logs.html"
+  to = "/pages/admin/admin-system-logs.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-system-logs"
+  to = "/pages/admin/admin-system-logs.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-tree-map.html"
+  to = "/pages/admin/admin-tree-map.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-tree-map"
+  to = "/pages/admin/admin-tree-map.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-trees.html"
+  to = "/pages/admin/admin-trees.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-trees"
+  to = "/pages/admin/admin-trees.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-users.html"
+  to = "/pages/admin/admin-users.html"
+  status = 301
+
+[[redirects]]
+  from = "/admin-users"
+  to = "/pages/admin/admin-users.html"
+  status = 301
+
+[[redirects]]
+  from = "/dashboard.html"
+  to = "/pages/admin/dashboard.html"
+  status = 301
+
+[[redirects]]
+  from = "/dashboard"
+  to = "/pages/admin/dashboard.html"
+  status = 301
+
+[[redirects]]
+  from = "/adopter-dashboard.html"
+  to = "/pages/adopter/adopter-dashboard.html"
+  status = 301
+
+[[redirects]]
+  from = "/adopter-dashboard"
+  to = "/pages/adopter/adopter-dashboard.html"
+  status = 301
+
+[[redirects]]
+  from = "/my-trees.html"
+  to = "/pages/adopter/my-trees.html"
+  status = 301
+
+[[redirects]]
+  from = "/my-trees"
+  to = "/pages/adopter/my-trees.html"
+  status = 301
+
+[[redirects]]
+  from = "/login.html"
+  to = "/pages/auth/login.html"
+  status = 301
+
+[[redirects]]
+  from = "/login"
+  to = "/pages/auth/login.html"
+  status = 301
+
+[[redirects]]
+  from = "/register-adopter.html"
+  to = "/pages/auth/register-adopter.html"
+  status = 301
+
+[[redirects]]
+  from = "/register-adopter"
+  to = "/pages/auth/register-adopter.html"
+  status = 301
+
+[[redirects]]
+  from = "/register-caretaker.html"
+  to = "/pages/auth/register-caretaker.html"
+  status = 301
+
+[[redirects]]
+  from = "/register-caretaker"
+  to = "/pages/auth/register-caretaker.html"
+  status = 301
+
+[[redirects]]
+  from = "/splash.html"
+  to = "/pages/auth/splash.html"
+  status = 301
+
+[[redirects]]
+  from = "/splash"
+  to = "/pages/auth/splash.html"
+  status = 301
+
+[[redirects]]
+  from = "/caretaker-dashboard.html"
+  to = "/pages/caretaker/caretaker-dashboard.html"
+  status = 301
+
+[[redirects]]
+  from = "/caretaker-dashboard"
+  to = "/pages/caretaker/caretaker-dashboard.html"
+  status = 301
+
+[[redirects]]
+  from = "/caretaker-tree-map.html"
+  to = "/pages/caretaker/caretaker-tree-map.html"
+  status = 301
+
+[[redirects]]
+  from = "/caretaker-tree-map"
+  to = "/pages/caretaker/caretaker-tree-map.html"
+  status = 301
+
+# Relative asset paths saved in old data, resolved from a page folder
+[[redirects]]
+  from = "/pages/:role/assets/*"
+  to = "/assets/:splat"
+  status = 301

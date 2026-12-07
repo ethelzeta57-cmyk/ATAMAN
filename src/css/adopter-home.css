@@ -1,0 +1,284 @@
+/* Adopter Home — same look as the caretaker Home (forest greens, cream, gold). Nothing removed:
+   the existing parts are re-arranged into a green "Your forest" card + clean cards below. */
+
+.ad-health-summary, .ad-hero-adopt, .ad-home-allocation-chips { display: none; }
+
+@media (max-width: 768px) {
+  /* ── Layout: one grid; the green card is drawn behind its first three rows ── */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-panel {
+    position: relative;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-panel::before {
+    content: "" !important;
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    opacity: 1 !important;
+    transform: none !important;
+    grid-column: 1 / -1;
+    grid-row: 1 / 4;
+    margin: 0 -2px;
+    border-radius: 20px;
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .08), transparent 55%),
+      linear-gradient(135deg, #0f3a28 0%, #1d5a3d 55%, #2c7350 100%);
+    box-shadow: 0 16px 30px -20px rgba(6, 40, 25, .7);
+    z-index: 0 !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-panel > .ad-overview-header,
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-panel > .ad-stats-grid:not(.mobile-screen-inactive) { display: contents !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-panel > *,
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-header > *,
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > * { position: relative; z-index: 1; }
+
+  /* Row 1 — title + Adopt button */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-intro:not(.mobile-screen-inactive) {
+    grid-column: 1 / -1; grid-row: 1;
+    display: grid !important; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px;
+    padding: 16px 16px 4px !important; margin: 0 !important; position: relative; z-index: 1;
+  }
+  html:root body .ad-overview-intro .ad-overview-eyebrow { grid-column: 1 / -1; color: #e6d2a0 !important; font-size: 10px !important; font-weight: 800 !important; letter-spacing: .14em !important; text-transform: uppercase; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-intro h2 { margin: 0 !important; color: #fffefa !important; font-size: 22px !important; letter-spacing: -.02em; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-intro p { display: none !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-hero-adopt {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 7px 12px;
+    border: 0; border-radius: 12px; background: #e6d2a0; color: #173b2a;
+    font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 16px -12px rgba(0, 0, 0, .6);
+  }
+  html:root body .ad-hero-adopt svg { width: 16px; height: 16px; }
+
+  /* Row 2 — trees adopted + contribution, glass tiles on the green card */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) {
+    grid-row: 2; margin: 0 12px !important; padding: 12px !important; min-height: 0 !important;
+    border: 1px solid rgba(255, 255, 255, .16) !important; border-radius: 16px !important;
+    background: rgba(255, 255, 255, .09) !important; box-shadow: none !important; color: #fffefa !important;
+    display: flex !important; flex-direction: row !important; align-items: center !important; gap: 10px !important; text-align: left !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:nth-of-type(1) { grid-column: 1; margin-right: 0 !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:nth-of-type(6) { grid-column: 2; margin-left: 0 !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-icon-wrap {
+    flex: 0 0 34px; width: 34px !important; height: 34px !important; border-radius: 11px !important; background: #e6d2a0 !important; color: #173b2a !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-icon-wrap svg { width: 18px !important; height: 18px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-label { color: #d0e6d2 !important; font-size: 11px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-value { color: #fffefa !important; font-size: 22px !important; line-height: 1.1 !important; letter-spacing: -.03em; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-change { color: #bfe3cc !important; font-size: 10.5px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-info { min-width: 0; }
+
+  /* Row 3 — the four shortcuts as icon tiles (like Claims / Check / Schedule / Zones) */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-actions:not(.mobile-screen-inactive) {
+    grid-column: 1 / -1; grid-row: 3;
+    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px !important;
+    margin: 2px 12px 14px !important; padding: 10px 0 0 !important; border-top: 1px solid rgba(255, 255, 255, .14);
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-actions > .ad-overview-action {
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    min-height: 62px !important; padding: 6px 2px !important; border: 1px solid rgba(255, 255, 255, .16) !important;
+    border-radius: 14px !important; background: rgba(255, 255, 255, .08) !important; color: #f3faf5 !important;
+    font-size: 10.5px !important; font-weight: 700 !important; line-height: 1.15; text-align: center; box-shadow: none !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-actions > .ad-overview-action svg {
+    box-sizing: content-box; width: 16px !important; height: 16px !important; padding: 5px; border-radius: 9px;
+    background: #e6d2a0; color: #173b2a;
+  }
+
+  /* Row 4 — tree health as one card (the four health tiles are hidden on phones, not removed) */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(2), :nth-of-type(3), :nth-of-type(4), :nth-of-type(5)) { display: none !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-health-summary {
+    grid-column: 1 / -1; grid-row: 4;
+    display: grid; gap: 10px; padding: 14px; border: 1px solid #e1eadf; border-radius: 18px; background: #fffefa;
+    box-shadow: 0 12px 26px -22px rgba(6, 40, 25, .55);
+  }
+  .ad-health-summary-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .ad-health-summary-head span { color: #173b2a; font-size: 14px; font-weight: 800; }
+  .ad-health-summary-head strong { color: #1f6a45; font-size: 13px; font-weight: 800; }
+  .ad-health-bar { display: flex; height: 12px; overflow: hidden; border-radius: 999px; background: #e8efe6; }
+  .ad-health-bar i { display: block; height: 100%; transition: width .4s ease; }
+  .ad-health-bar .seg-healthy { background: #22a05a; } .ad-health-bar .seg-needs { background: #e5a21d; }
+  .ad-health-bar .seg-critical { background: #dc3c3c; } .ad-health-bar .seg-dead { background: #7b8a80; }
+  .ad-health-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .ad-health-legend li { display: grid; justify-items: center; gap: 1px; color: #5d7566; font-size: 10.5px; font-weight: 700; text-align: center; }
+  .ad-health-legend li::before { content: ""; width: 8px; height: 8px; margin-bottom: 2px; border-radius: 50%; }
+  .ad-health-legend b { color: #173b2a; font-size: 17px; font-weight: 800; line-height: 1.1; }
+  .ad-health-legend .lg-healthy::before { background: #22a05a; } .ad-health-legend .lg-needs::before { background: #e5a21d; }
+  .ad-health-legend .lg-critical::before { background: #dc3c3c; } .ad-health-legend .lg-dead::before { background: #7b8a80; }
+
+  /* Row 5 — caretaker allocation card with chips */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-home-allocation:not(.mobile-screen-inactive) {
+    grid-column: 1 / -1; grid-row: 5;
+    display: grid !important; grid-template-columns: 1fr auto; gap: 6px 10px; margin: 0 !important;
+    padding: 14px !important; border: 1px solid #e1eadf !important; border-radius: 18px !important; background: #fffefa !important;
+    box-shadow: 0 12px 26px -22px rgba(6, 40, 25, .55) !important; text-decoration: none !important;
+  }
+  html:root body .ad-home-allocation .ad-home-allocation-label { color: #173b2a !important; font-size: 14px !important; font-weight: 800 !important; }
+  html:root body .ad-home-allocation .ad-home-allocation-cta { justify-self: end; color: #1f6a45 !important; font-size: 12.5px !important; font-weight: 800 !important; }
+  html:root body .ad-home-allocation .ad-home-allocation-count { grid-column: 1 / -1; color: #5d7566 !important; font-size: 12px !important; }
+  html:root body .ad-home-allocation .ad-pool-progress-track { grid-column: 1 / -1; height: 10px !important; border-radius: 999px !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-home-allocation-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ad-alloc-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 10px; border: 1px solid #dbe8d9; border-radius: 999px; background: #f6faf5; color: #5d7566; font-size: 11.5px; font-weight: 600; }
+  .ad-alloc-chip b { color: #1f6a45; font-size: 13px; font-weight: 800; }
+}
+@media (max-width: 768px) {
+  /* Summary tiles: label / number / note stacked, never squeezed */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-info {
+    display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 1px !important; min-width: 0 !important; flex: 1 1 auto !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-value { white-space: nowrap !important; word-break: normal !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-stats-grid > .ad-stat-card:is(:nth-of-type(1), :nth-of-type(6)) .ad-stat-change { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  /* Four shortcut tiles always fit the card width */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-actions > .ad-overview-action { min-width: 0 !important; width: auto !important; max-width: none !important; flex: none !important; }
+}
+@media (max-width: 768px) {
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-actions:not(.mobile-screen-inactive) { width: auto !important; max-width: none !important; justify-self: stretch; }
+}
+
+/* ── Adopt-a-tree form: sponsorship summary card (all screen sizes) ── */
+.ad-sum-card {
+  display: grid; gap: 10px; padding: 14px; border-radius: 18px; color: #fffefa;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .08), transparent 55%), linear-gradient(135deg, #0f3a28 0%, #1d5a3d 55%, #2c7350 100%);
+  box-shadow: 0 14px 28px -20px rgba(6, 40, 25, .7);
+}
+.ad-sum-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ad-sum-title { color: #e6d2a0; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.ad-sum-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #d7f5df; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.ad-sum-pill svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ad-sum-label { display: block; color: #bfe3cc; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.ad-sum-tree, .ad-sum-figures > div { padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 14px; background: rgba(255, 255, 255, .08); min-width: 0; }
+.ad-sum-tree strong { display: block; margin-top: 2px; color: #fffefa; font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-sum-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ad-sum-figures strong { display: block; margin-top: 2px; color: #fffefa; font-size: 20px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; white-space: nowrap; }
+.ad-sum-total { background: #e6d2a0 !important; border-color: transparent !important; }
+.ad-sum-total .ad-sum-label { color: #5c4a1c; }
+.ad-sum-total strong { color: #173b2a !important; }
+.ad-sum-note { margin: 0; color: #cfe6d6; font-size: 11.5px; line-height: 1.45; text-align: left; }
+
+/* "View All" on Recent Activities lets the list grow instead of staying capped */
+.ad-activity-list.is-expanded { max-height: none !important; overflow: visible !important; }
+
+/* ── Adopt-a-tree form: number of trees (even chips + own-number box) ── */
+.ad-qty-presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.ad-qty-presets .qty-preset-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  min-height: 52px; padding: 4px 2px; border: 1.5px solid #d6e3d6; border-radius: 14px; background: #fff; color: #1f4a34;
+  font: inherit; cursor: pointer; transition: background .16s ease, border-color .16s ease, color .16s ease, transform .1s ease;
+}
+.ad-qty-presets .qty-preset-btn b { font-size: 17px; font-weight: 800; line-height: 1.1; }
+.ad-qty-presets .qty-preset-btn span { font-size: 10.5px; font-weight: 700; color: #5d7566; }
+.ad-qty-presets .qty-preset-btn:active { transform: scale(.97); }
+.ad-qty-presets .qty-preset-btn.active { background: linear-gradient(135deg, #1d5a3d, #2c7350); border-color: transparent; color: #fff; box-shadow: 0 8px 16px -10px rgba(10, 60, 35, .85); }
+.ad-qty-presets .qty-preset-btn.active span { color: #cdebd6; }
+.ad-qty-custom { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 12px; border: 1px dashed #cfe0cf; border-radius: 14px; background: #f7faf6; }
+.ad-qty-custom > span:first-child { color: #5d7566; font-size: 12.5px; font-weight: 600; }
+.ad-qty-custom-field { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 4px; border: 1.5px solid #d6e3d6; border-radius: 12px; background: #fff; }
+.ad-qty-custom-field:focus-within { border-color: #1f6a45; box-shadow: 0 0 0 3px rgba(31, 106, 69, .15); }
+.ad-qty-custom-field input { width: 64px; height: 40px; border: 0; background: transparent; color: #173b2a; font: inherit; font-size: 17px; font-weight: 800; text-align: center; outline: none; }
+.ad-qty-custom-field > span { color: #5d7566; font-size: 12.5px; font-weight: 700; }
+
+/* ── Adopt-a-tree form: action row ── */
+.ad-adopt-actions { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 6px; }
+.ad-adopt-cancel { min-height: 52px; padding: 0 18px; border: 1.5px solid #d6e3d6; border-radius: 14px; background: #fff; color: #3c5c49; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+.ad-adopt-confirm {
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 6px 16px;
+  border: 0; border-radius: 14px; background: linear-gradient(120deg, #1d5a3d, #2c7350); color: #fff;
+  font: inherit; cursor: pointer; box-shadow: 0 12px 22px -14px rgba(10, 60, 35, .9);
+}
+.ad-adopt-confirm:disabled { opacity: .7; cursor: default; }
+.ad-adopt-confirm svg { flex: 0 0 auto; width: 20px; height: 20px; fill: none; stroke: #e6d2a0; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ad-adopt-confirm-text { display: grid; text-align: left; line-height: 1.2; min-width: 0; }
+.ad-adopt-confirm-text b { font-size: 15px; font-weight: 800; }
+.ad-adopt-confirm-text small { color: #cdebd6; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ══ Other adopter screens on phones: Adoptions, Funding, Map, Health & activity ══ */
+@media (max-width: 768px) {
+  /* Shared card look (same as the Home cards) */
+  html:root body :is(#adAdoptedTreesSection, #adPoolAllocationSection, .ad-mid-grid > .ad-card, .ad-bot-grid > .ad-card):not(.mobile-screen-inactive) {
+    padding: 14px !important; border: 1px solid #e1eadf !important; border-radius: 18px !important;
+    background: #fffefa !important; box-shadow: 0 12px 26px -22px rgba(6, 40, 25, .55) !important; margin-bottom: 12px !important;
+  }
+  html:root body :is(.ad-mid-grid, .ad-bot-grid) .ad-card-title { font-size: 16px !important; color: #173b2a !important; }
+
+  /* ── Adoptions: compact header ── */
+  html:root body #adAdoptedTreesSection > div:first-child { display: grid !important; gap: 10px !important; margin-bottom: 10px !important; }
+  html:root body #adAdoptedTreesSection > div:first-child > div:first-child > div:first-child { font-size: 9.5px !important; padding: 3px 9px !important; margin-bottom: 6px !important; }
+  html:root body #adAdoptedTreesSection h2 { font-size: 18px !important; line-height: 1.25 !important; }
+  html:root body #adAdoptedTreesSection > div:first-child p {
+    font-size: 12px !important; line-height: 1.45 !important; color: #5d7566 !important;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  html:root body #adAdoptedTreesSection > div:first-child > div:last-child { display: block !important; }
+  html:root body #adAdoptedTreesSection .ad-hdr-adopt-btn {
+    width: 100%; justify-content: center; min-height: 44px; border-radius: 14px !important; font-size: 13.5px !important;
+    background: linear-gradient(120deg, #1d5a3d, #2c7350) !important; color: #fff !important; border: 0 !important;
+  }
+
+  /* Filter tabs: one swipeable row of chips */
+  html:root body .ad-roster-tabs { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 10px !important; }
+  html:root body .ad-roster-tabs::-webkit-scrollbar { display: none; }
+  html:root body .ad-roster-tab { flex: 0 0 auto; white-space: nowrap; min-height: 36px !important; padding: 6px 12px !important; border-radius: 999px !important; font-size: 12px !important; font-weight: 700 !important; border: 1px solid #d6e3d6 !important; background: #fff !important; color: #1f4a34 !important; }
+  html:root body .ad-roster-tab.active { background: #1f6a45 !important; border-color: #1f6a45 !important; color: #fff !important; }
+
+  /* Table → one card per tree */
+  html:root body .ad-roster-table-wrap { overflow: visible !important; border: 0 !important; background: transparent !important; }
+  html:root body .ad-roster-table,
+  html:root body .ad-roster-table tbody { display: block !important; width: 100% !important; min-width: 0 !important; }
+  html:root body .ad-roster-table thead { display: none !important; }
+  html:root body .ad-roster-table tbody > tr { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0 0 10px !important; padding: 12px !important; border: 1px solid #e1eadf !important; border-radius: 16px !important; background: #fff !important; }
+  html:root body .ad-roster-table tbody > tr > td { display: block !important; padding: 0 !important; border: 0 !important; min-width: 0 !important; width: auto !important; text-align: left !important; font-size: 12.5px !important; }
+  html:root body .ad-roster-table tbody > tr:not(.species-group-header-row) > td::before {
+    display: block; margin-bottom: 2px; color: #6d846e; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(1)::before { content: "Tree"; }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(2)::before { content: "Species"; }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(3)::before { content: "Caretaker"; }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(4)::before { content: "Location"; }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(5)::before { content: "Status"; }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(6)::before { content: "Care performance"; }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(7)::before { content: "Payout"; }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(8) { grid-column: 1 / -1; }
+  html:root body .ad-roster-table tbody > tr > td:nth-child(8)::before { content: none !important; }
+  html:root body .ad-roster-table tbody > tr > td[colspan]::before { content: none !important; }
+  html:root body .ad-roster-table tbody > tr > td[colspan] { grid-column: 1 / -1; }
+  /* Species group headings: plain dividers, not cards */
+  html:root body .ad-roster-table tbody > tr.species-group-header-row { display: block !important; margin: 14px 0 8px !important; padding: 8px 10px !important; border: 0 !important; border-radius: 12px !important; background: #eef6ef !important; }
+  html:root body .ad-roster-table tbody > tr.species-group-header-row > td { font-size: 13px !important; }
+
+  /* ── Funding: the total as a green card, steps as clean tiles ── */
+  html:root body #adPoolAllocationSection .ad-pool-header { display: grid !important; gap: 10px !important; }
+  html:root body #adPoolAllocationSection .ad-pool-header > div:last-child {
+    padding: 14px !important; border: 0 !important; border-radius: 16px !important; color: #fffefa !important;
+    background: linear-gradient(135deg, #0f3a28, #1d5a3d 55%, #2c7350) !important;
+  }
+  html:root body #adPoolAllocationSection .ad-pool-header > div:last-child span { color: #cfe6d6 !important; }
+  html:root body #adPoolAllocationSection .ad-pool-header > div:last-child strong { color: #fffefa !important; font-size: 26px !important; }
+  html:root body #adPoolAllocationSection .ad-pool-step { padding: 12px 14px !important; border-radius: 14px !important; border: 1px solid #e1eadf !important; background: #fff !important; }
+
+  /* ── Health & activity: tidy activity list ── */
+  html:root body #adRecentActivitiesList > * { padding: 10px 0 !important; border-bottom: 1px solid #eef3ec !important; }
+  html:root body #adRecentActivitiesList > *:last-child { border-bottom: 0 !important; }
+}
+
+/* ── Adopter "My profile" screen (shares the caretaker profile design) ── */
+#adopter-profile { display: none; }
+#adopter-profile:target,
+.mobile-screen-content #adopter-profile:not(.mobile-screen-inactive) {
+  --pf-ink: #173b2a; --pf-muted: #5d7566; --pf-line: #e1eadf; --pf-paper: #fffefa; --pf-green: #1f6a45; --pf-tint: #eef6ef;
+  display: grid !important;
+  gap: 12px;
+  width: min(100%, 780px);
+  margin-inline: auto;
+  padding-bottom: 8px;
+  color: var(--pf-ink);
+}
+#adopter-profile .ad-profile-editable { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#adopter-profile .ad-profile-editable > :nth-child(n+3) { grid-column: 1 / -1; }
+@media (max-width: 380px) { #adopter-profile .ad-profile-editable { grid-template-columns: 1fr; } }

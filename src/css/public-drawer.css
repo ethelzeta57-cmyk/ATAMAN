@@ -1,0 +1,103 @@
+/* Public home on phones: the ☰ menu drops down under the header as a full-width panel with centred
+   section links (public-drawer.js adds Home, the current-section highlight and closing behaviour).
+   It replaces the Home / Map / Trees / Updates / More tab strip. Desktop keeps its top links. */
+.portal-nav .nav-li-home,
+.portal-nav .nav-li-install,
+.portal-nav .pd-head,
+.portal-nav .pd-ico,
+.pd-backdrop { display: none; }
+
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 600px) and (pointer: coarse) {
+  /* The tab strip is replaced by the menu */
+  html:root body.mobile-public-shell .mobile-screen-switcher { display: none !important; }
+
+  /* Menu panel: full width, under the header */
+  html:root body.mobile-public-shell .portal-nav .nav-links {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    position: fixed !important;
+    top: var(--pd-top, 66px) !important; left: 0 !important; right: 0 !important; bottom: auto !important;
+    width: auto !important;
+    max-height: calc(100vh - var(--pd-top, 66px)) !important;
+    max-height: calc(100dvh - var(--pd-top, 66px)) !important;
+    margin: 0 !important;
+    padding: 10px 24px calc(18px + env(safe-area-inset-bottom)) !important;
+    gap: 0 !important;
+    list-style: none;
+    overflow-y: auto !important;
+    background: rgba(6, 28, 14, .97) !important;
+    -webkit-backdrop-filter: blur(20px) !important; backdrop-filter: blur(20px) !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(134, 239, 172, .25) !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, .6) !important;
+    z-index: 2 !important;
+    opacity: 0;
+    transform: translateY(-8px);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s;
+  }
+  html:root body.mobile-public-shell .portal-nav .nav-links.open {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity .2s ease, transform .2s ease, visibility 0s;
+  }
+  html:root body.mobile-public-shell .portal-nav .nav-links > li:not(.pd-head) {
+    display: block !important;
+    width: 100% !important;
+    max-width: 420px;
+    margin: 0 !important;
+    text-align: center !important;
+  }
+
+  /* Links: centred, with a thin divider under each */
+  html:root body.mobile-public-shell .portal-nav .nav-links .nav-link {
+    display: block !important;
+    width: fit-content;
+    min-width: 60%;
+    margin: 0 auto !important;
+    padding: 18px 14px 16px !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .1) !important;
+    border-radius: 0 !important;
+    color: #f1f5f9 !important;
+    background: transparent !important;
+    font: 650 17px/1.2 'Plus Jakarta Sans', system-ui, sans-serif !important;
+    text-align: center !important;
+    text-decoration: none;
+  }
+  html:root body.mobile-public-shell .portal-nav .nav-links > li:last-child .nav-link { border-bottom: 0 !important; }
+  html:root body.mobile-public-shell .portal-nav .nav-links .nav-link:active { color: #86efac !important; }
+  html:root body.mobile-public-shell .portal-nav .nav-links .nav-link:focus-visible { outline: 2px solid #86efac; outline-offset: 2px; border-radius: 8px !important; }
+  /* The section on screen */
+  html:root body.mobile-public-shell .portal-nav .nav-links .nav-link.is-current { color: #86efac !important; }
+
+  /* Order on phones: Home first, Sign In last */
+  html:root body.mobile-public-shell .portal-nav .nav-links > li:has(> a[href="#hero"]) { order: -1; }
+  html:root body.mobile-public-shell .portal-nav .nav-links > li:has(> .nav-link-signin) { order: 9; }
+  html:root body.mobile-public-shell .portal-nav .nav-links > li.nav-li-install { order: 8; }
+  html:root body.mobile-public-shell .portal-nav .nav-links > li.nav-li-install[hidden] { display: none !important; }
+  html:root body.mobile-public-shell .portal-nav .nav-links .nav-link-install { color: #86efac !important; }
+
+  /* Tap outside to close (backdrop under the panel, over the page) */
+  html:root body.mobile-public-shell .pd-backdrop {
+    display: block;
+    position: fixed; inset: 0;
+    z-index: 1;
+    background: rgba(3, 15, 9, .35);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  html:root body.mobile-public-shell.pd-open .pd-backdrop { opacity: 1; pointer-events: auto; }
+  html:root body.mobile-public-shell.pd-open { overflow: hidden; }
+  html:root body.mobile-public-shell.pd-open :is(header, .portal-nav):has(#navLinks) { z-index: 100000 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body.mobile-public-shell .portal-nav .nav-links,
+  html:root body.mobile-public-shell .portal-nav .nav-links.open,
+  html:root body.mobile-public-shell .pd-backdrop { transition: none !important; }
+}

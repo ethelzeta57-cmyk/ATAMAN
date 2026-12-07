@@ -1,0 +1,22 @@
+rules_version = '2';
+// ATAMAN - proposed Storage rules (NOT deployed; add  "storage": { "rules": "storage.secure.rules" }  to firebase.json to use).
+// Only users with an active Firestore profile (users/{uid}) may touch files, so deleted accounts lose access.
+// Tree photos live under trees/ and are never removed by the user-deletion workflow.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function hasProfile() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+    match /trees/{allPaths=**} {
+      allow read: if hasProfile();
+      allow write: if hasProfile()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if hasProfile();
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

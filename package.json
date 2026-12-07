@@ -5,7 +5,25 @@
   "description": "ATAMAN Tree Management and Monitoring System",
   "scripts": {
     "build": "echo 'ATAMAN static site ready'",
-    "reset:prod": "node scripts/clean_reset_production.js --confirm=CONFIRM_RESET_ATAMAN_PRODUCTION_2026"
+    "reset:prod": "node scripts/clean_reset_production.js --confirm=CONFIRM_RESET_ATAMAN_PRODUCTION_2026",
+    "dev": "concurrently --restart-tries -1 --restart-after 1000 -n tw,ui,vite -c green,magenta,cyan \"npm:tw:watch\" \"npm:ui:watch\" \"vite --configLoader runner\"",
+    "tw:build": "tailwindcss -i styles/tailwind.input.css -o src/css/tailwind.css --minify && npm run ui:build",
+    "tw:watch": "tailwindcss -i styles/tailwind.input.css -o src/css/tailwind.css --watch",
+    "ui:build": "tailwindcss -i styles/ataman-ui.css -o src/css/ataman-ui.css",
+    "ui:watch": "tailwindcss -i styles/ataman-ui.css -o src/css/ataman-ui.css --watch",
+    "check": "node scripts/check.js",
+    "check:full": "node scripts/check.js --full"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tailwindcss": "^3.4.17",
+    "vite": "^6.3.5"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@4.40.2",
+    "esbuild": "npm:esbuild-wasm@0.25.4"
+  },
+  "dependencies": {
+    "jose": "^6.2.18"
   }
 }
-

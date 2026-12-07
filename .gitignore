@@ -20,3 +20,8 @@ npm-debug.log*
 
 # Node modules
 node_modules/
+
+# Local Netlify folder
+.netlify
+
+backups/

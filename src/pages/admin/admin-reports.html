@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <script>
+    function solveSimpleChallenge() { return true; }
+    var solveSimpleChallenge = solveSimpleChallenge;
+    window.solveSimpleChallenge = solveSimpleChallenge;
+    if (typeof globalThis !== 'undefined') globalThis.solveSimpleChallenge = solveSimpleChallenge;
+    if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChallenge;
+    window.addEventListener('error', function (e) {
+      if (e && e.message && e.message.indexOf('solveSimpleChallenge') !== -1) {
+        e.preventDefault();
+        return true;
+      }
+    });
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <script src="/js/ataman-page.js?v=20261130_p2"></script>
+  <script src="/js/ataman-swipe-hint.js?v=1" defer></script>
+  <title>ATAMAN — Reports & Analytics (Admin)</title>
+  <meta name="description"
+    content="ATAMAN Admin — View system-wide tree monitoring, survival, maintenance, caretaker, and adoption performance." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" type="image/png" href="/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="/css/tailwind.css?v=20261129_v1">
+  <link rel="stylesheet" href="/css/admin-reports.css?v=20261119_v15" />
+  <link rel="stylesheet" href="/css/ataman-bottom-nav.css?v=20261113_v1" />
+  <link rel="stylesheet" href="/css/ataman-ui.css?v=20261129_v1">
+  <script src="/js/emoji-icons.js?v=20261129_v1" defer></script>
+  <script src="/js/mobile-sections.js?v=20261129_m3x"></script>
+  <script src="/js/ataman-more-menu.js?v=20261130_mm2" defer></script>
+  <link rel="stylesheet" href="/css/premium.css?v=20261129_v6">
+  <link rel="stylesheet" href="/css/mobile-app.css?v=20261201_h5">
+  <link rel="stylesheet" href="/css/responsive-fixes.css?v=8">
+  <script src="/js/ataman-stats.js?v=20261129_s1"></script>
+  <script src="/js/ataman-geo.js?v=20261129_g1"></script>
+  <script src="/js/ataman-confirm.js?v=20261129_c1"></script>
+</head>
+
+<body class="admin-workspace admin-reports-page">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar">
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <svg class="sb-brand-icon" viewBox="0 0 48 48" fill="none">
+        <path d="M24 40V14" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M24 26C24 18 16 18 14 18C14 26 22 26 24 26Z" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"
+          stroke-linejoin="round" />
+        <path d="M24 20C24 12 32 12 34 12C34 20 26 20 24 20Z" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"
+          stroke-linejoin="round" />
+        <path d="M24 32C24 24 34 24 36 24C36 32 26 32 24 32Z" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"
+          stroke-linejoin="round" />
+        <path d="M12 40H36" stroke="#5a9970" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+      <div class="sb-brand-text">
+        <span class="sb-brand-name">ATAMAN</span>
+        <span class="sb-brand-tag">Tanom.Ataman.Padayon</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">ADMIN PANEL</div>
+
+    <nav class="sidebar-nav">
+      <ul class="nav-list">
+
+        <li class="nav-item ">
+          <a href="/pages/admin/dashboard.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect width="7" height="9" x="3" y="3" rx="1" />
+              <rect width="7" height="5" x="14" y="3" rx="1" />
+              <rect width="7" height="9" x="14" y="12" rx="1" />
+              <rect width="7" height="5" x="3" y="16" rx="1" />
+            </svg>
+            <span>Dashboard</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-tree-map.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span>Tree Map</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-trees.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+            </svg>
+            <span>Trees</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-adopters.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span>Adopters</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-caretakers.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span>Caretakers</span>
+          </a>
+        </li>
+
+        <li class="nav-item active">
+          <a href="/pages/admin/admin-reports.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <polyline points="10 9 9 9 8 9" />
+            </svg>
+            <span>Reports</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-analytics.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+            <span>Analytics</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-impact.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 14 14" />
+              <path d="m16 8-8 8" />
+              <path d="M16 16V8H8" />
+            </svg>
+            <span>Impact</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-users.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span>Users</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-content.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="15" y2="12" />
+              <line x1="3" y1="18" x2="9" y2="18" />
+            </svg>
+            <span>Content</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-notifications.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span>Notifications</span>
+          </a>
+        </li>
+
+        <li class="nav-item ">
+          <a href="/pages/admin/admin-system-logs.html" class="nav-link">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M12 7v5l3 3" />
+            </svg>
+            <span>System Logs</span>
+          </a>
+        </li>
+
+      </ul>
+    </nav>
+    <!-- User Account Profile in Sidebar Bottom -->
+    <div class="sidebar-user-row">
+      <a href="/pages/admin/admin-settings.html" class="sidebar-user" id="sidebarUserProfile" title="Open Admin Account & Settings"
+        style="text-decoration:none; flex:1;">
+        <div class="sb-user-avatar">AA</div>
+        <div class="sb-user-info">
+          <span class="sb-user-name">ATAMAN Administrator</span>
+          <span class="sb-user-role">Super Administrator</span>
+        </div>
+        <span class="sb-user-expand" title="Admin Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round"
+            style="width:16px;height:16px;max-width:16px;max-height:16px;">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </span>
+      </a>
+      <a href="/index.html" class="sb-logout-btn" title="Sign out of ATAMAN">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN CONTENT WRAPPER ================= -->
+  <div class="main-wrapper">
+
+    <!-- 1. PAGE HEADER -->
+    <header class="top-navbar">
+      <div class="nav-title-group">
+        <div>
+          <h1 class="nav-page-title">📊Reports & Analytics</h1>
+          <p class="nav-page-subtitle">View system-wide tree monitoring, survival, maintenance, caretaker, and adoption
+            performance.</p>
+        </div>
+      </div>
+      <div class="nav-actions-group">
+        <button class="btn btn-outline" id="exportReportBtn" type="button">📥 Export Report</button>
+        <button class="btn btn-outline" id="printReportBtn" type="button">🖨️ Print</button>
+        <button class="btn btn-primary" id="openReportGenModalBtn" type="button">⚡ Generate Report</button>
+
+
+      </div>
+    </header>
+
+    <main class="content-container">
+
+      <!-- CONSOLIDATED EXECUTIVE METRICS DASHBOARD (UNIFIED COMPACT VIEW) -->
+      <section class="consolidated-metrics-wrapper" id="secOverview">
+
+        <!-- ROW 1: 4 Primary KPI Stat Cards -->
+        <div class="metrics-kpi-grid">
+          <!-- Tree Population Card -->
+          <div class="card metric-card card-pop">
+            <div class="mc-head">
+              <span class="mc-label">🌳Tree Population</span>
+            </div>
+            <div class="mc-body">
+              <div class="mc-val-group">
+                <span class="mc-value" id="cardTotalTrees">310</span>
+                <span class="mc-badge badge-green" id="dispTotalTreesHeader">10 Batches</span>
+              </div>
+              <div class="mc-subtext" id="subTotalTrees">Across Samar sector locations</div>
+            </div>
+            <div class="mc-footer-chips">
+              <span class="mc-chip chip-green"><strong id="cardHealthyTrees">285</strong> Healthy</span>
+              <span class="mc-chip chip-yellow"><strong id="cardNeedsCareTrees">15</strong> Needs Care</span>
+              <span class="mc-chip chip-red"><strong id="cardCriticalTrees">10</strong> Critical</span>
+              <span class="mc-chip chip-gray"><strong id="cardDeadTrees">0</strong> Dead</span>
+            </div>
+          </div>
+
+          <!-- Survival Rate Card -->
+          <div class="card metric-card card-surv">
+            <div class="mc-head">
+              <span class="mc-label">📈Survival Rate</span>
+            </div>
+            <div class="mc-body">
+              <div class="mc-val-group">
+                <span class="mc-value text-success" id="cardSurvivalRate">100.0%</span>
+                <span class="mc-badge badge-green">Optimal</span>
+              </div>
+              <div class="mc-subtext text-success" id="subSurvivalRate">310 surviving trees</div>
+            </div>
+            <div class="mc-footer-chips">
+              <span class="mc-chip chip-neutral" id="dispSurvivalRateBadge">Cohort: Mar – Present</span>
+              <span class="mc-chip chip-green">0.0% Mortality</span>
+            </div>
+          </div>
+
+          <!-- Personnel & Caretakers Card -->
+          <div class="card metric-card card-care">
+            <div class="mc-head">
+              <span class="mc-label">👤Field Caretakers</span>
+            </div>
+            <div class="mc-body">
+              <div class="mc-val-group">
+                <span class="mc-value text-blue" id="cardTotalCaretakers">1</span>
+                <span class="mc-badge badge-blue">On Duty</span>
+              </div>
+              <div class="mc-subtext" id="subCaretakers">1 active on duty • Maria Cruz</div>
+            </div>
+            <div class="mc-footer-chips">
+              <span class="mc-chip chip-blue"><strong>42</strong> Inspections</span>
+              <span class="mc-chip chip-green"><strong>96.8%</strong> Comp. Rate</span>
+            </div>
+          </div>
+
+          <!-- Adopters & Funding Card -->
+          <div class="card metric-card card-fund">
+            <div class="mc-head">
+              <span class="mc-label">🤝Adopters & Funding</span>
+            </div>
+            <div class="mc-body">
+              <div class="mc-val-group">
+                <span class="mc-value text-purple" id="cardTotalAdopters">1</span>
+                <span class="mc-badge badge-purple" id="subFundingTotal">₱500 Paid</span>
+              </div>
+              <div class="mc-subtext" id="subAdopters">0 trees sponsored</div>
+            </div>
+            <div class="mc-footer-chips">
+              <span class="mc-chip chip-purple"><strong>₱50/tree</strong> Rate</span>
+              <span class="mc-chip chip-green">100% Cleared</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: Compact Integrated Operations Strip (4 Columns) -->
+        <div class="ops-strip-grid">
+          <!-- Monitoring Status -->
+          <div class="card ops-card">
+            <div class="ops-head">
+              <span class="ops-ico">📷</span>
+              <div class="ops-head-text">
+                <span class="ops-title">Monitoring Velocity</span>
+                <span class="ops-meta" id="dispOverallMonRate">96.8% overall rate</span>
+              </div>
+            </div>
+            <div class="ops-metric-row">
+              <div class="ops-stat-item">
+                <span class="ops-stat-val text-success" id="statMonCompleted">42</span>
+                <span class="ops-stat-lbl">Completed</span>
+              </div>
+              <div class="ops-stat-item">
+                <span class="ops-stat-val text-warning" id="statMonPending">1</span>
+                <span class="ops-stat-lbl">Pending</span>
+              </div>
+              <div class="ops-stat-item">
+                <span class="ops-stat-val text-danger" id="statMonOverdue">1</span>
+                <span class="ops-stat-lbl">Overdue</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Maintenance Tasks -->
+          <div class="card ops-card">
+            <div class="ops-head">
+              <span class="ops-ico">🔧</span>
+              <div class="ops-head-text">
+                <span class="ops-title">Field Maintenance</span>
+                <span class="ops-meta" id="statMaintSummary">54 total tasks conducted</span>
+              </div>
+            </div>
+            <div class="ops-metric-row">
+              <div class="ops-stat-item">
+                <span class="ops-stat-val text-success">54</span>
+                <span class="ops-stat-lbl">Completed</span>
+              </div>
+              <div class="ops-stat-item">
+                <span class="ops-stat-val text-warning">4</span>
+                <span class="ops-stat-lbl">Scheduled</span>
+              </div>
+              <div class="ops-stat-item">
+                <span class="ops-stat-val text-danger">1</span>
+                <span class="ops-stat-lbl">Priority</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- System & Surveillance Status -->
+          <div class="card ops-card">
+            <div class="ops-head">
+              <span class="ops-ico">🚨</span>
+              <div class="ops-head-text">
+                <span class="ops-title">Tree Health Alert</span>
+                <span class="ops-meta" id="dispCritBadge">10 Critical • 15 Needs Care</span>
+              </div>
+            </div>
+            <div class="ops-metric-row">
+              <div class="ops-stat-item">
+                <span class="ops-stat-val text-danger" id="miniCritCount">10</span>
+                <span class="ops-stat-lbl">Critical</span>
+              </div>
+              <div class="ops-stat-item">
+                <span class="ops-stat-val text-warning" id="miniCareCount">15</span>
+                <span class="ops-stat-lbl">Needs Care</span>
+              </div>
+              <div class="ops-stat-item">
+                <button type="button" class="btn btn-outline btn-sm" id="btnViewAllCritTrees"
+                  style="font-size:0.75rem; padding:4px 8px; margin-top:2px;">View List</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hidden compat elements for existing calculation hooks -->
+        <span id="subHealthyTrees" style="display:none;"></span>
+        <span id="subNeedsCareTrees" style="display:none;"></span>
+        <span id="subCriticalTrees" style="display:none;"></span>
+        <span id="subDeadTrees" style="display:none;"></span>
+        <span id="dispSurvivalRate" style="display:none;"></span>
+        <span id="repWaterVal" style="display:none;"></span>
+        <span id="repTotalUsersVal" style="display:none;"></span>
+        <span id="repAdminUsersVal" style="display:none;"></span>
+        <span id="repCaretakerUsersVal" style="display:none;"></span>
+        <span id="repAdopterUsersVal" style="display:none;"></span>
+      </section>
+
+      <!-- 3. REPORT FILTERS -->
+      <section class="card filter-card">
+        <div class="filter-header-row">
+          <h2 class="filter-title">🔍 Report Filter Matrix</h2>
+          <span style="font-size:0.8rem; color:var(--text-muted);">Dynamically recalculates all report charts, tables,
+            and statistics</span>
+        </div>
+
+        <div class="filters-grid-row">
+          <div class="filter-group">
+            <label for="filterStartDate">Date Range (Start)</label>
+            <input type="date" id="filterStartDate" value="2026-08-01" />
+          </div>
+
+          <div class="filter-group">
+            <label for="filterEndDate">Date Range (End)</label>
+            <input type="date" id="filterEndDate" value="2026-08-29" />
+          </div>
+
+          <div class="filter-group">
+            <label for="filterLocation">Location / Barangay</label>
+            <select id="filterLocation">
+              <option value="ALL">All Locations</option>
+              <option value="San Miguel">San Miguel</option>
+              <option value="San Isidro">San Isidro</option>
+              <option value="Mabini">Mabini</option>
+              <option value="Santiago">Santiago</option>
+              <option value="Mt. Banahaw Site">Mt. Banahaw Site</option>
+              <option value="Quezon Reserve">Quezon Reserve</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterSpecies">Tree Species</label>
+            <select id="filterSpecies">
+              <option value="ALL">All Species</option>
+              <option value="Narra">Narra</option>
+              <option value="Mahogany">Mahogany</option>
+              <option value="Acacia">Acacia</option>
+              <option value="Ipil-ipil">Ipil-ipil</option>
+              <option value="Banaba">Banaba</option>
+              <option value="Molave">Molave</option>
+              <option value="Yakal">Yakal</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterCaretaker">Caretaker</label>
+            <select id="filterCaretaker">
+              <option value="ALL">All Caretakers</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterAdopter">Adopter</label>
+            <select id="filterAdopter">
+              <option value="ALL">All Adopters</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterProject">Project</label>
+            <select id="filterProject">
+              <option value="ALL">All Projects</option>
+              <option value="Reforestation 2026">Reforestation 2026</option>
+              <option value="Community Trees">Community Trees</option>
+              <option value="School Tree Program">School Tree Program</option>
+              <option value="Mt. Banahaw Watershed">Mt. Banahaw Watershed</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filterHealth">Health Status</label>
+            <select id="filterHealth">
+              <option value="ALL">All Health Statuses</option>
+              <option value="Healthy">🟢 Healthy</option>
+              <option value="Needs Care">🟡 Needs Care</option>
+              <option value="Critical">🔴 Critical</option>
+              <option value="Dead">⚫ Dead</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-actions-row">
+          <button class="btn btn-ghost" id="resetFiltersBtn" type="button">🔄 Reset Filters</button>
+          <button class="btn btn-primary" id="applyFiltersBtn" type="button">Apply Filters</button>
+        </div>
+      </section>
+
+      <!-- 4 & 5. TREE HEALTH & SURVIVAL SECTION -->
+      <section class="report-grid-2" id="secHealth">
+        <!-- 4. Tree Health Report -->
+        <div class="card">
+          <div class="section-header-row">
+            <h3 class="section-title">🌳 Tree Health Distribution</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted);" id="dispTotalTreesHeader">0 Total Trees</span>
+          </div>
+
+          <div class="health-chart-container">
+            <!-- SVG Donut Representation -->
+            <div class="health-donut-wrap">
+              <svg class="donut-svg" viewBox="0 0 42 42">
+                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#e2e8f0" stroke-width="6">
+                </circle>
+                <!-- Healthy (0%) -->
+                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#22c55e" stroke-width="6"
+                  stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                <!-- Needs Care (0%) -->
+                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#f59e0b" stroke-width="6"
+                  stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                <!-- Critical (0%) -->
+                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#ef4444" stroke-width="6"
+                  stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+                <!-- Dead (0%) -->
+                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#475569" stroke-width="6"
+                  stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="donut-center-text">
+                <span class="donut-val">0%</span>
+                <span class="donut-lbl">Healthy</span>
+              </div>
+            </div>
+
+            <!-- Legend Bars -->
+            <div class="health-bars-legend">
+              <div class="health-leg-item">
+                <div class="hli-meta">
+                  <span>🟢 Healthy</span>
+                  <span><strong id="repHealthyCount">0</strong> (0%)</span>
+                </div>
+                <div class="hli-track">
+                  <div class="hli-fill bg-healthy" style="width:0%;"></div>
+                </div>
+              </div>
+
+              <div class="health-leg-item">
+                <div class="hli-meta">
+                  <span>🟡 Needs Care</span>
+                  <span><strong id="repCareCount">0</strong> (0%)</span>
+                </div>
+                <div class="hli-track">
+                  <div class="hli-fill bg-care" style="width:0%;"></div>
+                </div>
+              </div>
+
+              <div class="health-leg-item">
+                <div class="hli-meta">
+                  <span>🔴 Critical</span>
+                  <span><strong id="repCriticalCount">0</strong> (0%)</span>
+                </div>
+                <div class="hli-track">
+                  <div class="hli-fill bg-critical" style="width:0%;"></div>
+                </div>
+              </div>
+
+              <div class="health-leg-item">
+                <div class="hli-meta">
+                  <span>⚫ Dead</span>
+                  <span><strong id="repDeadCount">0</strong> (0%)</span>
+                </div>
+                <div class="hli-track">
+                  <div class="hli-fill bg-dead" style="width:0%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Tree Survival Rate -->
+        <div class="card survival-chart-card">
+          <div class="section-header-row">
+            <h3 class="section-title">📈 Overall Tree Survival Trend</h3>
+            <span class="status-badge active">Jan – Aug 2026</span>
+          </div>
+
+          <div class="survival-metric-big">
+            <span class="sm-value" id="dispSurvivalRate">0%</span>
+            <span class="sm-label">No survival cohorts recorded yet</span>
+          </div>
+
+          <div class="line-chart-canvas">
+            <svg class="chart-svg-line" viewBox="0 0 500 100" preserveAspectRatio="none">
+              <!-- Horizontal Gridlines -->
+              <line x1="0" y1="20" x2="500" y2="20" stroke="#f1f5f9" stroke-width="1" />
+              <line x1="0" y1="50" x2="500" y2="50" stroke="#f1f5f9" stroke-width="1" />
+              <line x1="0" y1="80" x2="500" y2="80" stroke="#f1f5f9" stroke-width="1" />
+
+              <!-- Trend Gradient Fill -->
+              <defs>
+                <linearGradient id="survivalGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#22c55e" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+              <path d="M0,95 L500,95 L500,100 L0,100 Z" fill="url(#survivalGrad)" />
+
+              <!-- Polyline Line -->
+              <polyline fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                points="0,95 500,95" />
+            </svg>
+            <div class="chart-months-labels">
+              <span>Jan (0%)</span>
+              <span>Feb (0%)</span>
+              <span>Mar (0%)</span>
+              <span>Apr (0%)</span>
+              <span>May (0%)</span>
+              <span>Jun (0%)</span>
+              <span>Jul (0%)</span>
+              <span>Aug (0%)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 & 7. SPECIES & GEOGRAPHIC SECTION -->
+      <section class="report-grid-2" id="secSpecies">
+        <!-- 6. Trees by Species -->
+        <div class="card table-card">
+          <div class="table-header-row">
+            <h3 class="section-title">🌱 Trees by Species</h3>
+            <span class="status-badge active" id="badgeSpeciesCount">0 Species</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>Species</th>
+                  <th class="text-right">Total</th>
+                  <th class="text-right">Healthy</th>
+                  <th class="text-right">Critical</th>
+                  <th class="text-right">Dead</th>
+                  <th class="text-right">Survival</th>
+                </tr>
+              </thead>
+              <tbody id="tbodySpecies">
+                <tr>
+                  <td colspan="6" style="text-align:center; padding:32px; color:#94a3b8; font-weight:600;">🌱 No species
+                    data recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 7. Geographic Report -->
+        <div class="card table-card">
+          <div class="table-header-row">
+            <h3 class="section-title">📍 Geographic Report (Barangays)</h3>
+            <a href="/pages/admin/admin-tree-map.html" class="btn btn-outline btn-sm">View on Tree Map 🗺️</a>
+          </div>
+
+          <div class="table-responsive">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>Location</th>
+                  <th class="text-right">Trees</th>
+                  <th class="text-right">Healthy</th>
+                  <th class="text-right">Needs Care</th>
+                  <th class="text-right">Critical</th>
+                  <th class="text-right">Dead</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyGeo">
+                <tr>
+                  <td colspan="6" style="text-align:center; padding:32px; color:#94a3b8; font-weight:600;">📍 No
+                    location data recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. CARETAKER PERFORMANCE SECTION -->
+      <section class="card table-card" id="secCaretakers">
+        <div class="table-header-row">
+          <div>
+            <h3 class="section-title">👤 Caretaker Monitoring Performance</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Ranked by field completion rate and monitoring
+              velocity</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <select id="sortCaretakersBy"
+              style="padding:6px 12px; font-size:0.78rem; border-radius:7px; border:1px solid var(--border-color);">
+              <option value="comp">Sort by: Completion Rate</option>
+              <option value="trees">Sort by: Assigned Trees</option>
+              <option value="overdue">Sort by: Overdue Records</option>
+            </select>
+            <a href="/pages/admin/admin-caretakers.html" class="btn btn-outline btn-sm">Manage Caretakers ↗</a>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="reports-table">
+            <thead>
+              <tr>
+                <th>Caretaker</th>
+                <th class="text-right">Assigned Trees</th>
+                <th class="text-right">Completed</th>
+                <th class="text-right">Pending</th>
+                <th class="text-right">Overdue</th>
+                <th class="text-right">Completion Rate</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyCaretakers">
+              <tr>
+                <td colspan="7" style="text-align:center; padding:32px; color:#94a3b8; font-weight:600;">👤 No caretaker
+                  performance records yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9 & 10. MONITORING & MAINTENANCE SECTION -->
+      <section class="report-grid-2" id="secMonitoring">
+        <!-- 9. Monitoring Report -->
+        <div class="card">
+          <div class="section-header-row">
+            <h3 class="section-title">📷 System-Wide Monitoring Activity</h3>
+            <span class="status-badge active">0% Overall Rate</span>
+          </div>
+
+          <div style="display:flex; justify-content:space-around; text-align:center; margin-bottom:16px;">
+            <div><span style="font-size:1.5rem; font-weight:800; color:#16a34a;">0</span><br><span
+                style="font-size:0.75rem; color:var(--text-muted);">Completed</span></div>
+            <div><span style="font-size:1.5rem; font-weight:800; color:#d97706;">0</span><br><span
+                style="font-size:0.75rem; color:var(--text-muted);">Pending</span></div>
+            <div><span style="font-size:1.5rem; font-weight:800; color:#dc2626;">0</span><br><span
+                style="font-size:0.75rem; color:var(--text-muted);">Overdue</span></div>
+          </div>
+
+          <div class="mon-monthly-bars">
+            <div class="mon-bar-col">
+              <div class="mon-pillar" style="height:4px;"><span class="mon-pillar-val">0</span></div><span
+                class="mon-lbl">Jan</span>
+            </div>
+            <div class="mon-bar-col">
+              <div class="mon-pillar" style="height:4px;"><span class="mon-pillar-val">0</span></div><span
+                class="mon-lbl">Feb</span>
+            </div>
+            <div class="mon-bar-col">
+              <div class="mon-pillar" style="height:4px;"><span class="mon-pillar-val">0</span></div><span
+                class="mon-lbl">Mar</span>
+            </div>
+            <div class="mon-bar-col">
+              <div class="mon-pillar" style="height:4px;"><span class="mon-pillar-val">0</span></div><span
+                class="mon-lbl">Apr</span>
+            </div>
+            <div class="mon-bar-col">
+              <div class="mon-pillar" style="height:4px;"><span class="mon-pillar-val">0</span></div><span
+                class="mon-lbl">May</span>
+            </div>
+            <div class="mon-bar-col">
+              <div class="mon-pillar" style="height:4px;"><span class="mon-pillar-val">0</span></div><span
+                class="mon-lbl">Jun</span>
+            </div>
+            <div class="mon-bar-col">
+              <div class="mon-pillar" style="height:4px;"><span class="mon-pillar-val">0</span></div><span
+                class="mon-lbl">Jul</span>
+            </div>
+            <div class="mon-bar-col">
+              <div class="mon-pillar" style="height:4px;"><span class="mon-pillar-val">0</span></div><span
+                class="mon-lbl">Aug</span>
+            </div>
+          </div>
+          <span style="display:block; text-align:center; font-size:0.72rem; color:var(--text-muted); margin-top:8px;">
+            Monthly field inspections completed (Jan → Aug 2026)
+          </span>
+        </div>
+
+        <!-- 10. Maintenance Report -->
+        <div class="card table-card">
+          <div class="table-header-row">
+            <div>
+              <h3 class="section-title">🔧 Maintenance Activities</h3>
+              <span style="font-size:0.75rem; color:var(--text-muted);">0 Total Activities (0 Completed • 0
+                Overdue)</span>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>Maintenance Task</th>
+                  <th class="text-right">Completed</th>
+                  <th class="text-right">Pending</th>
+                  <th class="text-right">Overdue</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyMaint">
+                <tr>
+                  <td colspan="4" style="text-align:center; padding:32px; color:#94a3b8; font-weight:600;">🔧 No
+                    maintenance activities recorded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. CRITICAL TREE REPORT -->
+      <section class="card table-card" id="secCritical">
+        <div class="table-header-row">
+          <div>
+            <h3 class="section-title">🚨 Critical Tree Surveillance</h3>
+            <span class="status-badge overdue" id="dispCritBadge">0 Critical Trees Identified</span>
+          </div>
+          <button class="btn btn-outline btn-sm" id="btnViewAllCritTrees" type="button">View Critical Trees (0)</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="reports-table">
+            <thead>
+              <tr>
+                <th>Tree ID</th>
+                <th>Species</th>
+                <th>Location</th>
+                <th>Flagged Issue</th>
+                <th>Assigned Caretaker</th>
+                <th>Last Check</th>
+                <th>Priority</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyCrit">
+              <tr>
+                <td colspan="8" style="text-align:center; padding:32px; color:#94a3b8; font-weight:600;">🚨 No critical
+                  trees flagged.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 12, 13 & 14. ADOPTER, FUNDING & PROJECT SECTION -->
+      <section class="report-grid-3" id="secAdopters">
+        <!-- 12. Adopter Report -->
+        <div class="card">
+          <div class="section-header-row">
+            <h3 class="section-title">🤝 Adopter Impact</h3>
+            <a href="/pages/admin/admin-adopters.html" class="btn btn-outline btn-sm">Directory ↗</a>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px; font-size:0.84rem;">
+            <div style="display:flex; justify-content:space-between;"><span>Total Registered Adopters:</span>
+              <strong>0</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Active Adopters:</span> <strong
+                class="text-success">0</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span>Trees Adopted:</span> <strong>0</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Expiring Soon (60d):</span> <strong
+                class="text-warning">0</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span>Expired:</span> <strong
+                class="text-danger">0</strong></div>
+            <hr style="border:none; border-top:1px solid var(--border-subtle);" />
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Adopted Trees Survival:</span>
+              <span class="stat-pill healthy">🟢 0% Survival</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 13. Funding Report -->
+        <div class="card">
+          <div class="section-header-row">
+            <h3 class="section-title">💰 Sponsorship Funding</h3>
+            <span class="status-badge active">₱0 Received</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px; font-size:0.84rem;">
+            <div style="display:flex; justify-content:space-between;"><span>Total Contributions:</span>
+              <strong>₱0</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Received & Cleared:</span> <strong
+                class="text-success">₱0</strong></div>
+            <div style="display:flex; justify-content:space-between;"><span>Pending Invoice Balance:</span> <strong
+                class="text-warning">₱0</strong></div>
+            <hr style="border:none; border-top:1px solid var(--border-subtle);" />
+            <div style="font-size:0.75rem; color:var(--text-muted); display:flex; flex-direction:column; gap:4px;">
+              <div>• No funding allocations yet</div>
+
+
+            </div>
+          </div>
+        </div>
+
+        <!-- 14. Project Performance -->
+        <div class="card" id="cardProjectPerf">
+          <div class="section-header-row">
+            <h3 class="section-title">🌱 Project Performance</h3>
+            <span class="status-badge active" id="badgeProjectCount">0 Active Programs</span>
+          </div>
+          <div id="projectPerfContainer" style="display:flex; flex-direction:column; gap:12px; font-size:0.82rem;">
+            <div style="padding:24px 12px; text-align:center; color:#94a3b8; font-weight:600;">
+              🌱 No active project data recorded yet.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 15. CROSS-DASHBOARD IMPACT, USERS & SYSTEM AUDIT SUMMARY -->
+      <section class="report-grid-3" id="secAllDashboards">
+        <!-- 15A. Environmental & Carbon Impact (from Impact Dashboard) -->
+        <div class="card">
+          <div class="section-header-row">
+            <h3 class="section-title">🌍 Environmental Impact</h3>
+            <a href="/pages/admin/admin-impact.html" class="btn btn-outline btn-sm">Impact Hub ↗</a>
+          </div>
+          <div id="repImpactContainer" style="display:flex; flex-direction:column; gap:10px; font-size:0.84rem;">
+            <div style="display:flex; justify-content:space-between;"><span>CO₂ Sequestered (Annual):</span>
+              <strong class="text-success" id="repCo2Val">0 kg/yr</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Oxygen Produced:</span>
+              <strong id="repO2Val">0 kg/yr</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Stormwater Intercepted:</span>
+              <strong id="repWaterVal">0 L/yr</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Restored Canopy Area:</span>
+              <strong id="repCanopyVal">0 m²</strong>
+            </div>
+            <hr style="border:none; border-top:1px solid var(--border-subtle);" />
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Ecological Health Index:</span>
+              <span class="stat-pill healthy" id="repEcoBadge">🟢 91.9% Optimal</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 15B. Registered Portal Users & Roles (from Users Dashboard) -->
+        <div class="card">
+          <div class="section-header-row">
+            <h3 class="section-title">👥 Portal Users & Accounts</h3>
+            <a href="/pages/admin/admin-users.html" class="btn btn-outline btn-sm">Users ↗</a>
+          </div>
+          <div id="repUsersContainer" style="display:flex; flex-direction:column; gap:10px; font-size:0.84rem;">
+            <div style="display:flex; justify-content:space-between;"><span>Total Verified Accounts:</span>
+              <strong id="repTotalUsersVal">3</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Super Administrators:</span>
+              <strong id="repAdminUsersVal">1 (ATAMAN Administrator)</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Field Caretakers:</span>
+              <strong class="text-success" id="repCaretakerUsersVal">1 (Maria Cruz)</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Tree Adopters:</span>
+              <strong class="text-success" id="repAdopterUsersVal">0</strong>
+            </div>
+            <hr style="border:none; border-top:1px solid var(--border-subtle);" />
+            <div style="font-size:0.75rem; color:var(--text-muted);" id="repUsersSub">
+              All accounts active & synced with Firestore / Local Registry
+            </div>
+          </div>
+        </div>
+
+        <!-- 15C. System Logs, Content & Notifications Summary -->
+        <div class="card">
+          <div class="section-header-row">
+            <h3 class="section-title">🛡️ System Audit & Alerts</h3>
+            <a href="/pages/admin/admin-system-logs.html" class="btn btn-outline btn-sm">Audit Logs ↗</a>
+          </div>
+          <div id="repSystemContainer" style="display:flex; flex-direction:column; gap:10px; font-size:0.84rem;">
+            <div style="display:flex; justify-content:space-between;"><span>GIS Map Markers Active:</span>
+              <strong class="text-success" id="repGisBatchesVal">10 Batches (310 Trees)</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Active System Alerts:</span>
+              <strong class="text-warning" id="repNotifAlertsVal">2 Field Alerts</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>Audit Log Events:</span>
+              <strong id="repAuditCountVal">18 Logged Actions</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;"><span>CMS Public Stories:</span>
+              <strong id="repContentCountVal">Active & Published</strong>
+            </div>
+            <hr style="border:none; border-top:1px solid var(--border-subtle);" />
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Cross-Dashboard Sync:</span>
+              <span class="stat-pill healthy" id="repSyncStatusBadge">🟢 Live (Present)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 16. RECENT GENERATED REPORTS HISTORY -->
+      <section class="card table-card" id="secRecentReports">
+        <div class="table-header-row">
+          <div>
+            <h3 class="section-title">📋 Recent Generated Reports Archive</h3>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Live compiled reports across all ATAMAN dashboards
+              (View, Print, or Download PDF/Excel/CSV)</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnGenNewTop" type="button">+ Compile New Report</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="reports-table">
+            <thead>
+              <tr>
+                <th>Report Title & Dashboard Scope</th>
+                <th>Generated By</th>
+                <th>Compiled Date & Period</th>
+                <th>Format</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyArchive">
+              <tr>
+                <td colspan="5" style="text-align:center; padding:32px; color:#94a3b8; font-weight:600;">📄 Loading
+                  compiled reports...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= 15. REPORT GENERATOR MODAL ================= -->
+  <div class="modal-overlay hidden" id="reportGenModal">
+    <div class="modal-card" style="max-width: 720px;">
+      <div class="modal-header">
+        <h2 class="modal-title"><span>⚡</span> Generate Custom ATAMAN Report</h2>
+        <button class="modal-close-btn" id="closeReportGenModalBtn" type="button">✕</button>
+      </div>
+      <form id="reportGenForm">
+        <div class="modal-body">
+          <!-- Step 1: Report Type -->
+          <div class="filter-group">
+            <label style="font-size:0.8rem; font-weight:800; color:var(--color-primary); text-transform:uppercase;">1.
+              Select Report Type</label>
+            <div class="report-types-grid">
+              <label class="report-type-option">
+                <input type="radio" name="repType" value="Tree Inventory Report" checked />
+                <div>
+                  <div class="report-type-label">🌳 Tree Inventory Report</div>
+                  <div class="report-type-desc">Full species, coordinates & planting batch log</div>
+                </div>
+              </label>
+
+              <label class="report-type-option">
+                <input type="radio" name="repType" value="Tree Survival Report" />
+                <div>
+                  <div class="report-type-label">📈 Tree Survival Report</div>
+                  <div class="report-type-desc">Cohort survival curve, health distribution</div>
+                </div>
+              </label>
+
+              <label class="report-type-option">
+                <input type="radio" name="repType" value="Monitoring Report" />
+                <div>
+                  <div class="report-type-label">📷 Monitoring Report</div>
+                  <div class="report-type-desc">Field photos, completed & overdue logs</div>
+                </div>
+              </label>
+
+              <label class="report-type-option">
+                <input type="radio" name="repType" value="Maintenance Report" />
+                <div>
+                  <div class="report-type-label">🔧 Maintenance Report</div>
+                  <div class="report-type-desc">Watering, fertilization, weed & pest treatments</div>
+                </div>
+              </label>
+
+              <label class="report-type-option">
+                <input type="radio" name="repType" value="Caretaker Performance" />
+                <div>
+                  <div class="report-type-label">👤 Caretaker Performance</div>
+                  <div class="report-type-desc">Personnel KPIs, task completion velocity</div>
+                </div>
+              </label>
+
+              <label class="report-type-option">
+                <input type="radio" name="repType" value="Adopter Impact Report" />
+                <div>
+                  <div class="report-type-label">🤝 Adopter Impact Report</div>
+                  <div class="report-type-desc">Corporate sponsorship CSR metrics & certificates</div>
+                </div>
+              </label>
+
+              <label class="report-type-option">
+                <input type="radio" name="repType" value="Critical Tree Report" />
+                <div>
+                  <div class="report-type-label">🚨 Critical Tree Report</div>
+                  <div class="report-type-desc">Urgent pest/damage intervention tracking</div>
+                </div>
+              </label>
+
+              <label class="report-type-option">
+                <input type="radio" name="repType" value="Complete ATAMAN Master Report" />
+                <div>
+                  <div class="report-type-label">🌟 Complete Master Report</div>
+                  <div class="report-type-desc">Comprehensive system-wide analytical dossier</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Step 2: Date & Scope -->
+          <div class="filter-group">
+            <label style="font-size:0.8rem; font-weight:800; color:var(--color-primary); text-transform:uppercase;">2.
+              Target Scope & Timeframe</label>
+            <div class="filters-grid-row" style="grid-template-columns: 1fr 1fr;">
+              <div class="filter-group">
+                <label for="genStartDate">Start Date</label>
+                <input type="date" id="genStartDate" value="2026-08-01" required />
+              </div>
+              <div class="filter-group">
+                <label for="genEndDate">End Date</label>
+                <input type="date" id="genEndDate" value="2026-08-29" required />
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Format -->
+          <div class="filter-group">
+            <label style="font-size:0.8rem; font-weight:800; color:var(--color-primary); text-transform:uppercase;">3.
+              Output File Format</label>
+            <div class="format-choices-row">
+              <div class="format-choice-pill selected" data-fmt="PDF">📄 PDF Document</div>
+              <div class="format-choice-pill" data-fmt="Excel">📊 Excel (.xlsx)</div>
+              <div class="format-choice-pill" data-fmt="CSV">📑 Raw CSV</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline" id="cancelGenBtn" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Compile & Generate Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= SUB-MODAL FOR CRITICAL TREES LIST ================= -->
+  <div class="modal-overlay hidden" id="critTreesModal">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h2 class="modal-title" id="critModalTitle">🚨 Complete Critical & Needs-Care Tree Registry</h2>
+        <button class="modal-close-btn" id="closeCritTreesModalBtn" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="reports-table">
+            <thead>
+              <tr>
+                <th>Tree ID</th>
+                <th>Species</th>
+                <th>Location / Barangay</th>
+                <th>Flagged Issue Details</th>
+                <th>Caretaker</th>
+                <th>Last Inspected</th>
+                <th>Priority</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyFullCritList">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="closeCritTreesBtn2" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LIVE COMPILED REPORT PREVIEW MODAL ================= -->
+  <div class="modal-overlay hidden" id="reportPreviewModal">
+    <div class="modal-card modal-xl" style="max-width: 960px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="previewModalTitle">📊 Official ATAMAN Compiled Report</h2>
+        <button class="modal-close-btn" id="closePreviewModalBtn" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="previewModalBody" style="overflow-y: auto; flex: 1; padding: 20px;">
+        <!-- Dynamically populated with full dashboard data -->
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <button class="btn btn-outline" id="closePreviewModalBtn2" type="button">Close</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" id="previewDownloadCsvBtn" type="button">📑 Download CSV / Excel</button>
+          <button class="btn btn-primary" id="previewPrintPdfBtn" type="button">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- JavaScript -->
+  <script src="/js/ATAMAN-init.js?v=20261129_m3"></script>
+  <!-- Real-Time Sync Engine -->
+  <script src="/js/realtime-admin.js?v=20261110_v14"></script>
+  <script src="/js/admin-reports.js?v=20261110_v14"></script>
+  <!-- Mobile Bottom Navigation Bar -->
+  <script src="/js/ataman-bottom-nav.js?v=20261129_m3b"></script>
+</body>
+
+</html>

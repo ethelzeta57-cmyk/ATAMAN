@@ -1,0 +1,48 @@
+/* Tree photo galleries (ataman-photos.js) */
+.atm-ph-host { display: block !important; }
+.atm-ph-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.atm-ph-thumb {
+  position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; margin: 0; overflow: hidden;
+  border: 1px solid #d6e3d6; border-radius: 12px; background: #eef4ec; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.atm-ph-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s ease; }
+.atm-ph-thumb:hover img { transform: scale(1.05); }
+.atm-ph-thumb:focus-visible { outline: 2px solid #1f6a45; outline-offset: 2px; }
+.atm-ph-dot { position: absolute; top: 6px; left: 6px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); background: #2f9e5e; }
+.atm-ph-dot.is-needs-care { background: #d9a23a; }
+.atm-ph-dot.is-critical { background: #c2463b; }
+.atm-ph-dot.is-dead { background: #6b7280; }
+.atm-ph-date {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 6px 4px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .65)); color: #fff;
+  font: 700 10px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.atm-ph-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(12, 40, 24, .62); color: #fff; font: 800 18px/1 'Plus Jakarta Sans', system-ui, sans-serif; }
+.atm-ph-empty { margin: 4px 0; color: #94a3b8; font-size: .8rem; }
+
+/* Full-size viewer */
+html.atm-ph-open, html.atm-ph-open body { overflow: hidden !important; }
+.atm-ph-viewer {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: grid; grid-template-rows: auto 1fr auto;
+  background: rgba(4, 14, 9, .94); color: #fff;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.atm-ph-viewer[hidden] { display: none; }
+.atm-ph-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 6px 16px; font: 700 13px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; color: #cfe8d6; }
+.atm-ph-x { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .08); color: #fff; font-size: 18px; cursor: pointer; }
+.atm-ph-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 0 8px; }
+.atm-ph-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
+.atm-ph-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%;
+  border: 0; background: rgba(255, 255, 255, .14); color: #fff; font-size: 28px; line-height: 1; cursor: pointer;
+}
+.atm-ph-nav.prev { left: 8px; } .atm-ph-nav.next { right: 8px; }
+.atm-ph-nav[hidden] { display: none; }
+.atm-ph-x:focus-visible, .atm-ph-nav:focus-visible { outline: 2px solid #86efac; outline-offset: 2px; }
+.atm-ph-cap { padding: 12px 18px 18px; font: 500 13px/1.45 'Plus Jakarta Sans', system-ui, sans-serif; color: #dbe9df; }
+.atm-ph-cap b { display: block; color: #86efac; font-weight: 800; margin-bottom: 2px; }
+.atm-ph-cap p { margin: 0; max-height: 7.5em; overflow-y: auto; }
+@media (max-width: 420px) { .atm-ph-grid { gap: 6px; } }

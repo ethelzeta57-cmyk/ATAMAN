@@ -1,0 +1,226 @@
+/* ATAMAN — responsive fixes for small phones, tablet portrait and tablet landscape.
+   Loaded last on every page. Layout only: no colours or styling changes. */
+
+/* ── 1. Tab strips: whole words only (no "Overvie / w") ───────────────────── */
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 600px) and (pointer: coarse) {
+  html:root body .mobile-screen-switcher > :is(button, select) {
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none;
+  }
+}
+@media (max-width: 400px) {
+  html:root body .mobile-screen-switcher > :is(button, select) {
+    font-size: 11px !important;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    letter-spacing: -.01em;
+  }
+  html:root body.mobile-public-shell .mobile-screen-switcher > button {
+    font-size: 11.5px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+}
+
+/* ── 2. My Adoptions cards: chips and buttons stay inside their own column ── */
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 600px) and (pointer: coarse) {
+  html:root body .ad-roster-table tbody > tr:not(.species-group-header-row) > td { overflow-wrap: break-word; }
+  html:root body .ad-roster-table tbody > tr:not(.species-group-header-row) > td :is(span, a, div, small, b, strong) {
+    max-width: 100%;
+    white-space: normal !important;
+  }
+  html:root body .ad-roster-table tbody > tr:not(.species-group-header-row) > td button {
+    max-width: 100%;
+    white-space: normal !important;
+    height: auto !important;
+    line-height: 1.25 !important;
+    text-align: center;
+  }
+
+  /* Caretaker wallet: the GCash chip shrinks instead of being cut off */
+  html:root body #ctGcashQuick {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal !important;
+    text-align: left;
+    line-height: 1.25;
+  }
+}
+
+/* ── 3. Tablet portrait (phone layout, 600–768 px wide): use the extra width ─ */
+@media (min-width: 600px) and (max-width: 768px) {
+  /* Adopter home: Tree health and Caretaker allocation side by side (dense = fill the gap beside it) */
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-panel { grid-auto-flow: row dense !important; }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-panel .ad-stats-grid > .ad-health-summary {
+    grid-column: 1 / 2 !important;
+  }
+  html:root body .mobile-screen-content[data-mobile-screen="0"] .ad-overview-panel > .ad-home-allocation {
+    grid-column: 2 / 3 !important;
+    grid-row: 4 !important;   /* same row as Tree health */
+  }
+
+  /* My Trees list: two cards per row */
+  html:root body .mobile-screen-content #treeTableBody {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    align-items: stretch;
+  }
+  html:root body .mobile-screen-content #treeTableBody > tr { margin: 0 !important; }
+  html:root body .mobile-screen-content #treeTableBody > tr:only-child,
+  html:root body .mobile-screen-content #treeTableBody > tr:has(> td[colspan]) { grid-column: 1 / -1; }
+
+  /* Caretaker Claims: two batches per row */
+  html:root body .mobile-screen-content #ctAwaitingTreesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    align-items: start;
+  }
+  html:root body .mobile-screen-content #ctAwaitingTreesGrid > :only-child { grid-column: 1 / -1; }
+
+  /* Adopter roster (My Adoptions): two cards per row */
+  html:root body .ad-roster-table-wrap > .ad-roster-table > tbody {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  html:root body .ad-roster-table-wrap > .ad-roster-table > tbody > tr { margin: 0 !important; }
+  html:root body .ad-roster-table-wrap > .ad-roster-table > tbody > tr.species-group-header-row,
+  html:root body .ad-roster-table-wrap > .ad-roster-table > tbody > tr:has(> td[colspan]) { grid-column: 1 / -1; margin: 6px 0 0 !important; }
+
+  /* Profile: section rows two per row; an opened section uses a comfortable width */
+  html:root body .ct-profile-screen.pf-paged:not(.pf-detail-open) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  html:root body .ct-profile-screen.pf-paged:not(.pf-detail-open) > :not(.pf-section) { grid-column: 1 / -1; }
+  html:root body .ct-profile-screen.pf-paged.pf-detail-open > .pf-current { width: 100%; max-width: 640px; justify-self: center; }
+}
+
+/* ── 4. Tablet landscape and small laptops (desktop layout, 769–1279 px) ──── */
+@media (min-width: 769px) {
+  /* Adopter "Your forest at a glance": the Contribution card fills the top row (no empty columns) */
+  html:root body.adopter-dashboard-page .ad-overview-panel .ad-stats-grid > .ad-stat-card:nth-of-type(6) {
+    grid-column: 3 / span 2 !important;
+  }
+}
+@media (min-width: 769px) and (max-width: 1279px) {
+  /* Caretaker header: title on the left, bell on the right, one line */
+  html:root body .ct-header {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+  html:root body .ct-header > .ct-header-left { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; }
+  html:root body .ct-header > .ct-header-right { flex: 0 0 auto !important; width: auto !important; justify-content: flex-end !important; }
+
+  /* Caretaker Tree Map summary: the five cards in one tidy row */
+  html:root body.caretaker-map-page .summary-cards-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  html:root body.caretaker-map-page .summary-cards-grid > * { grid-column: auto !important; }
+}
+
+/* ── 5. Wide tables (admin): a clear cue that they scroll sideways ───────── */
+.ataman-swipe-hint {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0 2px;
+  color: #5d7566;
+  font: 600 11.5px/1.3 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+.ataman-swipe-hint svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ataman-swipe-hint.is-on { display: flex; }
+.ataman-scroll-x { position: relative; }
+.ataman-scroll-x.has-more { box-shadow: inset -14px 0 12px -12px rgba(16, 51, 31, .28); }
+
+/* ── 6. Public Live Map on phones (also with large phone text sizes) ─────── */
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 600px) and (pointer: coarse) {
+  /* Quick filters wrap onto more rows instead of running off the screen */
+  html:root body #live-map .map-filter-group {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+  html:root body #live-map .map-filter-group .map-filter-btn {
+    flex: 1 1 auto !important;
+    justify-content: center;
+    white-space: normal !important;
+    text-align: center;
+    line-height: 1.2 !important;
+  }
+  /* Species on its own row, Satellite + Samar Center side by side below it */
+  html:root body #live-map .map-control-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  html:root body #live-map .map-control-group > select { grid-column: 1 / -1; width: 100% !important; }
+  html:root body #live-map .map-control-group > button {
+    width: 100% !important;
+    min-width: 0;
+    justify-content: center;
+    white-space: normal !important;
+    line-height: 1.2 !important;
+    text-align: center;
+  }
+
+  /* Tree pop-up: always fits inside the map, scrolls if long */
+  html:root body #live-map .leaflet-popup-content-wrapper {
+    max-width: calc(100vw - 56px) !important;
+    border-radius: 14px !important;
+  }
+  html:root body #live-map .leaflet-popup-content {
+    width: min(270px, calc(100vw - 96px)) !important;
+    max-width: none !important;
+    max-height: 44vh;
+    overflow-y: auto;
+    margin: 10px 12px !important;
+    font-size: 12px !important;
+  }
+  html:root body #live-map .portal-popup-card { min-width: 0 !important; width: auto !important; }
+  html:root body #live-map .popup-species-header { gap: 8px !important; flex-wrap: wrap; }
+  html:root body #live-map .popup-species-title { font-size: 15px !important; }
+  html:root body #live-map .popup-species-sci { font-size: 11.5px !important; }
+  html:root body #live-map .popup-batch-badge { font-size: 10.5px !important; padding: 3px 7px !important; }
+  html:root body #live-map :is(.popup-caretaker-box, .popup-avail-box) { padding: 8px 10px !important; margin: 6px 0 !important; }
+  html:root body #live-map :is(.popup-caretaker-box, .popup-avail-box) strong { font-size: 12.5px !important; line-height: 1.3 !important; }
+  html:root body #live-map :is(.popup-caretaker-box, .popup-avail-box) span { font-size: 11.5px !important; line-height: 1.35 !important; }
+  html:root body #live-map .popup-info-row { font-size: 11.5px !important; }
+  html:root body #live-map .popup-cta-btn { font-size: 12.5px !important; padding: 9px 10px !important; }
+  /* The same for every tree — leave it out on phones to keep the pop-up short */
+  html:root body #live-map .popup-caretaker-box > span { display: none !important; }
+  /* The "Public Demo Viewer" label steps aside while a pop-up is open */
+  html:root body #live-map .map-canvas-container:has(.leaflet-popup) .map-watermark-pill { opacity: 0; pointer-events: none; }
+  html:root body #live-map .map-watermark-pill { transition: opacity .2s ease; }
+  html:root body #live-map .leaflet-popup-close-button { width: 28px !important; height: 28px !important; font-size: 20px !important; line-height: 26px !important; }
+}
+
+/* ── 7. Pop-up forms (Record Monitoring, Add Maintenance): fit the screen, Save always visible ── */
+html:root body .modal-backdrop > .custom-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+}
+html:root body .modal-backdrop > .custom-modal > .modal-hdr { flex: 0 0 auto; }
+html:root body .modal-backdrop > .custom-modal > form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0 !important;   /* the pinned buttons sit flush at the bottom */
+}
+html:root body .modal-backdrop > .custom-modal > form > .modal-footer-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: 12px;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -10px 16px -14px rgba(16, 51, 31, .35);
+}
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 600px) and (pointer: coarse) {
+  html:root body .modal-backdrop:has(> .custom-modal) { padding: 8px !important; align-items: center; }
+  html:root body .modal-backdrop > .custom-modal { max-height: calc(100dvh - 16px); width: 100%; }
+  html:root body .modal-backdrop > .custom-modal > form > .modal-footer-actions > button { flex: 1 1 0; }
+}

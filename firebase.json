@@ -1,17 +1,12 @@
 {
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.secure.rules"
   },
   "hosting": {
-    "public": ".",
+    "public": "src",
     "ignore": [
-      "firebase.json",
       "**/.*",
-      "**/node_modules/**",
-      "scratch/**",
-      "temp_edge_profile/**",
-      "*.py",
-      "*.log"
+      "**/node_modules/**"
     ],
     "cleanUrls": true,
     "headers": [
@@ -42,7 +37,7 @@
         ]
       },
       {
-        "source": "/ataman-connectivity.js",
+        "source": "/js/ataman-connectivity.js",
         "headers": [
           {
             "key": "Cache-Control",
@@ -59,6 +54,234 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/admin-adopters.html",
+        "destination": "/pages/admin/admin-adopters",
+        "type": 301
+      },
+      {
+        "source": "/admin-adopters",
+        "destination": "/pages/admin/admin-adopters",
+        "type": 301
+      },
+      {
+        "source": "/admin-analytics.html",
+        "destination": "/pages/admin/admin-analytics",
+        "type": 301
+      },
+      {
+        "source": "/admin-analytics",
+        "destination": "/pages/admin/admin-analytics",
+        "type": 301
+      },
+      {
+        "source": "/admin-caretakers.html",
+        "destination": "/pages/admin/admin-caretakers",
+        "type": 301
+      },
+      {
+        "source": "/admin-caretakers",
+        "destination": "/pages/admin/admin-caretakers",
+        "type": 301
+      },
+      {
+        "source": "/admin-content.html",
+        "destination": "/pages/admin/admin-content",
+        "type": 301
+      },
+      {
+        "source": "/admin-content",
+        "destination": "/pages/admin/admin-content",
+        "type": 301
+      },
+      {
+        "source": "/admin-impact.html",
+        "destination": "/pages/admin/admin-impact",
+        "type": 301
+      },
+      {
+        "source": "/admin-impact",
+        "destination": "/pages/admin/admin-impact",
+        "type": 301
+      },
+      {
+        "source": "/admin-notifications.html",
+        "destination": "/pages/admin/admin-notifications",
+        "type": 301
+      },
+      {
+        "source": "/admin-notifications",
+        "destination": "/pages/admin/admin-notifications",
+        "type": 301
+      },
+      {
+        "source": "/admin-reports.html",
+        "destination": "/pages/admin/admin-reports",
+        "type": 301
+      },
+      {
+        "source": "/admin-reports",
+        "destination": "/pages/admin/admin-reports",
+        "type": 301
+      },
+      {
+        "source": "/admin-settings.html",
+        "destination": "/pages/admin/admin-settings",
+        "type": 301
+      },
+      {
+        "source": "/admin-settings",
+        "destination": "/pages/admin/admin-settings",
+        "type": 301
+      },
+      {
+        "source": "/admin-system-logs.html",
+        "destination": "/pages/admin/admin-system-logs",
+        "type": 301
+      },
+      {
+        "source": "/admin-system-logs",
+        "destination": "/pages/admin/admin-system-logs",
+        "type": 301
+      },
+      {
+        "source": "/admin-tree-map.html",
+        "destination": "/pages/admin/admin-tree-map",
+        "type": 301
+      },
+      {
+        "source": "/admin-tree-map",
+        "destination": "/pages/admin/admin-tree-map",
+        "type": 301
+      },
+      {
+        "source": "/admin-trees.html",
+        "destination": "/pages/admin/admin-trees",
+        "type": 301
+      },
+      {
+        "source": "/admin-trees",
+        "destination": "/pages/admin/admin-trees",
+        "type": 301
+      },
+      {
+        "source": "/admin-users.html",
+        "destination": "/pages/admin/admin-users",
+        "type": 301
+      },
+      {
+        "source": "/admin-users",
+        "destination": "/pages/admin/admin-users",
+        "type": 301
+      },
+      {
+        "source": "/dashboard.html",
+        "destination": "/pages/admin/dashboard",
+        "type": 301
+      },
+      {
+        "source": "/dashboard",
+        "destination": "/pages/admin/dashboard",
+        "type": 301
+      },
+      {
+        "source": "/adopter-dashboard.html",
+        "destination": "/pages/adopter/adopter-dashboard",
+        "type": 301
+      },
+      {
+        "source": "/adopter-dashboard",
+        "destination": "/pages/adopter/adopter-dashboard",
+        "type": 301
+      },
+      {
+        "source": "/my-trees.html",
+        "destination": "/pages/adopter/my-trees",
+        "type": 301
+      },
+      {
+        "source": "/my-trees",
+        "destination": "/pages/adopter/my-trees",
+        "type": 301
+      },
+      {
+        "source": "/login.html",
+        "destination": "/pages/auth/login",
+        "type": 301
+      },
+      {
+        "source": "/login",
+        "destination": "/pages/auth/login",
+        "type": 301
+      },
+      {
+        "source": "/register-adopter.html",
+        "destination": "/pages/auth/register-adopter",
+        "type": 301
+      },
+      {
+        "source": "/register-adopter",
+        "destination": "/pages/auth/register-adopter",
+        "type": 301
+      },
+      {
+        "source": "/register-caretaker.html",
+        "destination": "/pages/auth/register-caretaker",
+        "type": 301
+      },
+      {
+        "source": "/register-caretaker",
+        "destination": "/pages/auth/register-caretaker",
+        "type": 301
+      },
+      {
+        "source": "/splash.html",
+        "destination": "/pages/auth/splash",
+        "type": 301
+      },
+      {
+        "source": "/splash",
+        "destination": "/pages/auth/splash",
+        "type": 301
+      },
+      {
+        "source": "/caretaker-dashboard.html",
+        "destination": "/pages/caretaker/caretaker-dashboard",
+        "type": 301
+      },
+      {
+        "source": "/caretaker-dashboard",
+        "destination": "/pages/caretaker/caretaker-dashboard",
+        "type": 301
+      },
+      {
+        "source": "/caretaker-tree-map.html",
+        "destination": "/pages/caretaker/caretaker-tree-map",
+        "type": 301
+      },
+      {
+        "source": "/caretaker-tree-map",
+        "destination": "/pages/caretaker/caretaker-tree-map",
+        "type": 301
+      },
+      {
+        "source": "/pages/:role/assets/:file*",
+        "destination": "/assets/:file",
+        "type": 301
+      }
     ]
-  }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log"
+      ]
+    }
+  ]
 }

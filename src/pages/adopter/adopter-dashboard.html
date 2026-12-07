@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <script>
+    function solveSimpleChallenge() { return true; }
+    var solveSimpleChallenge = solveSimpleChallenge;
+    window.solveSimpleChallenge = solveSimpleChallenge;
+    if (typeof globalThis !== 'undefined') globalThis.solveSimpleChallenge = solveSimpleChallenge;
+    if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChallenge;
+    window.addEventListener('error', function (e) {
+      if (e && e.message && e.message.indexOf('solveSimpleChallenge') !== -1) {
+        e.preventDefault();
+        return true;
+      }
+    });
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <script src="/js/ataman-page.js?v=20261130_p2"></script>
+  <script src="/js/ataman-arrival.js?v=20261130_r6"></script>
+  <title>ATAMAN — Adopter Dashboard</title>
+  <meta name="description" content="ATAMAN Tree Monitoring System — Adopter Impact Dashboard." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" type="image/png" href="/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+
+  <!-- Adopter Dashboard Styles -->
+  <link rel="stylesheet" href="/css/tailwind.css?v=20261129_v1">
+  <link rel="stylesheet" href="/css/adopter-dashboard.css?v=20261110_v14" />
+  <script src="/js/ATAMAN-init.js?v=20261129_m4"></script>
+  <link rel="stylesheet" href="/css/ataman-bottom-nav.css?v=20261113_v1" />
+  <link rel="stylesheet" href="/css/ataman-ui.css?v=20261129_v1">
+  <script src="/js/emoji-icons.js?v=20261129_v1" defer></script>
+  <script src="/js/mobile-sections.js?v=20261129_m14x"></script>
+  <script src="/js/ataman-header-context.js?v=2" defer></script>
+  <script src="/js/ataman-more-menu.js?v=20261130_mm2" defer></script>
+  <link rel="stylesheet" href="/css/premium.css?v=20261129_v9">
+  <link rel="stylesheet" href="/css/role-workspaces.css?v=20261129_v3">
+  <link rel="stylesheet" href="/css/mobile-app.css?v=20261201_h5">
+  <link rel="stylesheet" href="/css/responsive-fixes.css?v=8">
+  <link rel="stylesheet" href="/css/caretaker-profile.css?v=5">
+  <link rel="stylesheet" href="/css/adopter-home.css?v=11">
+  <script src="/js/ataman-stats.js?v=20261129_s1"></script>
+  <script src="/js/ataman-geo.js?v=20261129_g1"></script>
+  <script src="/js/ataman-confirm.js?v=20261129_c1"></script>
+</head>
+
+<body class="role-workspace adopter-dashboard-page">
+
+  <!-- ══════════════════════════════════ SIDEBAR ══════════════════════════════════ -->
+  <aside class="ad-sidebar" id="sidebar">
+
+    <!-- Logo -->
+    <div class="ad-logo-wrap">
+      <div class="ad-brand-logo">
+        <svg class="ad-brand-icon" viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="22" stroke="#22c55e" stroke-width="2.5" fill="#0c381e" />
+          <path d="M24 38V14" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M24 24C24 16 16 16 14 16C14 24 22 24 24 24Z" stroke="#4ade80" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M24 18C24 10 32 10 34 10C34 18 26 18 24 18Z" stroke="#4ade80" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M24 30C24 22 34 22 36 22C36 30 26 30 24 30Z" stroke="#4ade80" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M14 38H34" stroke="#5a9970" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+        <div class="ad-brand-text">
+          <span class="ad-brand-name">ATAMAN</span>
+          <span class="ad-brand-tag">Tanom.Ataman.Padayon</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation List -->
+    <nav class="ad-nav">
+      <ul class="ad-nav-list">
+
+        <!-- 1. Dashboard (Active) -->
+        <li class="ad-nav-item active">
+          <a href="/pages/adopter/adopter-dashboard.html" class="ad-nav-link">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+            <span>Dashboard</span>
+          </a>
+        </li>
+
+        <!-- 2. Tree Map -->
+        <li class="ad-nav-item">
+          <a href="#" class="ad-nav-link" id="navTreeMap">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span>Tree Map</span>
+          </a>
+        </li>
+
+        <!-- 3. My Trees -->
+        <li class="ad-nav-item">
+          <a href="/pages/adopter/my-trees.html?role=adopter" class="ad-nav-link" id="navMyTrees">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+            </svg>
+            <span>My Trees</span>
+          </a>
+        </li>
+
+        <!-- 4. Adoption -->
+        <li class="ad-nav-item">
+          <a href="#" class="ad-nav-link" id="navAdoption">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            <span>Adoption</span>
+          </a>
+        </li>
+
+        <!-- 5. Reports -->
+        <li class="ad-nav-item">
+          <a href="#" class="ad-nav-link" id="navReports">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+            <span>Reports</span>
+          </a>
+        </li>
+
+        <!-- 6. Impact -->
+        <li class="ad-nav-item">
+          <a href="#" class="ad-nav-link" id="navImpact">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="m15 9-6 6" />
+              <path d="M9 9h6v6" />
+            </svg>
+            <span>Impact</span>
+          </a>
+        </li>
+
+        <!-- 7. Messages -->
+        <li class="ad-nav-item">
+          <a href="#" class="ad-nav-link" id="navMessages">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Messages</span>
+          </a>
+        </li>
+
+        <!-- 8. Events -->
+        <li class="ad-nav-item">
+          <a href="#" class="ad-nav-link" id="navEvents">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+              <line x1="16" x2="16" y1="2" y2="6" />
+              <line x1="8" x2="8" y1="2" y2="6" />
+              <line x1="3" x2="21" y1="10" y2="10" />
+            </svg>
+            <span>Events</span>
+          </a>
+        </li>
+
+        <!-- 9. Certificate & QR Codes -->
+        <li class="ad-nav-item">
+          <a href="#" class="ad-nav-link" id="navCertificateQr">
+            <svg class="ad-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="6" />
+              <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+            </svg>
+            <span>Certificate &amp; QR</span>
+          </a>
+        </li>
+
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- ════════════════════════════════ MAIN CONTENT WRAPPER ════════════════════════════════ -->
+  <div class="ad-main-wrapper">
+
+    <!-- ── TOP HEADER ── -->
+    <header class="ad-header">
+      <div class="ad-header-left">
+        <h1 class="ad-dash-title">Adopter Dashboard</h1>
+        <p class="ad-dash-subtitle">Welcome back, <span id="hdrUserName">Adopter</span>! <span
+            class="sprout-emoji">🌱</span></p>
+        <p class="ad-dash-tagline">Together, we grow a greener tomorrow.</p>
+      </div>
+
+      <div class="ad-header-right">
+        <!-- Location Dropdown Pill -->
+        <div class="ad-location-select-wrap">
+          <button class="ad-hdr-pill" type="button" id="adLocSelect">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span>All Locations</span>
+            <svg class="ad-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <!-- Adopt a Tree Button (Beside Location Button) -->
+        <button class="ad-hdr-adopt-btn" type="button" id="btnAdoptTree" onclick="openAdoptTreeModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+          <span>Adopt a Tree</span>
+        </button>
+
+        <!-- Notification Bell & Dropdown Wrapper -->
+        <div class="ad-notif-dropdown-wrapper" id="adNotifDropdownWrapper">
+          <button class="ad-hdr-btn" type="button" id="adNotifBtn" aria-label="Notifications" title="Adopter Notifications & Caretaker Claims">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span class="ad-badge-red" id="adNotifBadge" style="display:none;">0</span>
+          </button>
+
+          <!-- Notification Dropdown Popover Menu -->
+          <div class="ad-notif-dropdown hide" id="adNotifDropdownMenu" role="menu">
+            <div class="ad-notif-dd-header">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:16px;">🔔</span>
+                <span style="font-weight:800;font-size:13px;color:#064e3b;">Notifications</span>
+                <span class="ad-notif-count-pill" id="adNotifUnreadCount">0 Unread</span>
+              </div>
+              <button type="button" class="ad-notif-clear-btn" id="adNotifMarkAllReadBtn">Mark all read</button>
+            </div>
+            <div class="ad-notif-dd-body" id="adNotifDropdownList">
+              <div class="ad-notif-empty">No new notifications</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Real-Time Date & Clock Pill -->
+        <button class="ad-hdr-pill ad-date-pill" type="button" id="adDatePill" title="Live Real-Time Date & Clock">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+            <line x1="16" x2="16" y1="2" y2="6" />
+            <line x1="8" x2="8" y1="2" y2="6" />
+            <line x1="3" x2="21" y1="10" y2="10" />
+          </svg>
+          <span id="adLiveDateText">Live Date</span>
+        </button>
+
+        <!-- Adopter User Profile Dropdown Wrapper -->
+        <div class="ad-user-dropdown-wrapper" id="adUserDropdownWrapper">
+          <div class="ad-top-user-profile" id="adUserProfile" role="button" tabindex="0" aria-haspopup="true"
+            aria-expanded="false" aria-label="Open account menu">
+            <div class="ad-user-avatar" id="adUserAvatar">AD</div>
+            <div class="ad-user-info">
+              <span class="ad-user-name" id="adUserName">Adopter</span>
+              <div class="ad-user-role-row">
+                <span class="ad-user-role">Tree Adopter</span>
+              </div>
+            </div>
+            <svg class="ad-user-chevron" id="adUserChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
+
+          <!-- Account Dropdown Popover Menu (Support, Settings, Logout) -->
+          <div class="ad-profile-dropdown hide" id="adProfileDropdown" role="menu">
+            <div class="ad-profile-dd-header">
+              <div class="ad-profile-dd-avatar" id="ddAdUserAvatar">AD</div>
+              <div class="ad-profile-dd-user">
+                <div class="ad-profile-dd-name" id="ddAdUserName">Adopter</div>
+                <div class="ad-user-role-row">
+                  <span class="ad-profile-dd-badge">Tree Adopter</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ad-profile-dd-divider"></div>
+
+            <div class="ad-profile-dd-menu">
+              <!-- Support -->
+              <a href="#" class="ad-profile-dd-item" id="navSupport" role="menuitem">
+                <div class="ad-dd-item-icon ad-dd-icon-support">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                    <path
+                      d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                  </svg>
+                </div>
+                <div class="ad-dd-item-text">
+                  <span class="ad-dd-item-title">Support</span>
+                  <span class="ad-dd-item-subtitle">Help center &amp; adopter assistance</span>
+                </div>
+              </a>
+
+              <!-- Settings -->
+              <a href="#" class="ad-profile-dd-item" id="navSettings" role="menuitem">
+                <div class="ad-dd-item-icon ad-dd-icon-settings">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path
+                      d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </div>
+                <div class="ad-dd-item-text">
+                  <span class="ad-dd-item-title">Settings</span>
+                  <span class="ad-dd-item-subtitle">Account &amp; notification preferences</span>
+                </div>
+              </a>
+            </div>
+
+            <div class="ad-profile-dd-divider"></div>
+
+            <!-- Logout -->
+            <div class="ad-profile-dd-footer">
+              <button type="button" class="ad-profile-dd-item ad-dd-logout-item" id="adLogoutBtn" role="menuitem">
+                <div class="ad-dd-item-icon ad-dd-icon-logout">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                </div>
+                <div class="ad-dd-item-text">
+                  <span class="ad-dd-item-title">Logout</span>
+                  <span class="ad-dd-item-subtitle">Sign out of ATAMAN portal</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+        <script>
+          (function () {
+            try {
+              var n = localStorage.getItem('ATAMAN_user_name') || 'Adopter';
+              var ini = n.split(' ').filter(Boolean).map(function (w) { return w[0]; }).join('').toUpperCase().slice(0, 2) || 'AD';
+              var elN = document.getElementById('adUserName'); if (elN) elN.textContent = n;
+              var elH = document.getElementById('hdrUserName'); if (elH) elH.textContent = n;
+              var elA = document.getElementById('adUserAvatar'); if (elA) elA.textContent = ini;
+              var elDN = document.getElementById('ddAdUserName'); if (elDN) elDN.textContent = n;
+              var elDA = document.getElementById('ddAdUserAvatar'); if (elDA) elDA.textContent = ini;
+              var elDT = document.getElementById('adLiveDateText');
+              if (elDT) {
+                var now = new Date();
+                elDT.textContent = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+              }
+            } catch (e) { }
+          })();
+        </script>
+      </div>
+    </header>
+
+    <!-- ── MAIN DASHBOARD BODY ── -->
+    <main class="ad-body">
+
+      <!-- ─── PENDING CARETAKER APPROVAL ALERT BANNER ─── -->
+      <section class="ad-pending-approval-banner hide" id="adPendingApprovalsBanner">
+        <div class="ad-pab-icon">
+          <span class="ad-pab-pulse"></span>
+          🔔
+        </div>
+        <div class="ad-pab-content">
+          <div class="ad-pab-title">
+            <span class="ad-desktop-copy">Action Required: Field Caretaker Claim Awaiting Your Formal Approval</span>
+            <span class="ad-mobile-copy" id="adHomePendingClaims">Caretaker claims to review</span>
+          </div>
+          <div class="ad-pab-desc" id="adPendingApprovalsDesc">
+            A <strong>Field Caretaker</strong> claimed your adopted tree and recorded field GPS coordinates. Please review and formally approve stewardship to initiate the 30-day care monitoring window and enable direct GCash payouts.
+          </div>
+        </div>
+        <div class="ad-pab-action">
+          <button type="button" class="ad-pab-btn" id="btnBannerReviewApproval" onclick="handleBannerReviewApproval()">
+            <span class="ad-desktop-copy">✅ Review &amp; Approve Stewardship</span><span class="ad-mobile-copy">Review</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ─── ADOPTION IMPACT & FUNDING OVERVIEW ─── -->
+      <section class="ad-overview-panel" aria-labelledby="adOverviewTitle">
+        <div class="ad-overview-header">
+          <div class="ad-overview-intro">
+            <span class="ad-overview-eyebrow">Your adoption impact</span>
+            <h2 id="adOverviewTitle"><span class="ad-desktop-copy">Your forest at a glance</span><span class="ad-mobile-copy">Your forest</span></h2>
+            <p>See the trees you support, their health, and how your funding moves into caretaker stewardship.</p>
+            <!-- Phone: main action in the green "Your forest" card (same as Adopt in the bottom bar) -->
+            <button type="button" class="ad-hero-adopt" onclick="window.openAdoptTreeModal && window.openAdoptTreeModal()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+              Adopt more trees
+            </button>
+          </div>
+          <div class="ad-overview-actions">
+            <a href="#adAdoptedTreesSection" data-mobile-section-link class="ad-overview-action ad-overview-action-secondary" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6m-6 5h6"/></svg>
+              Adoptions
+            </a>
+            <a href="#adHealthActivity" data-mobile-section-link class="ad-overview-action ad-overview-action-secondary" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+              Health &amp; activity
+            </a>
+            <button type="button" id="adOpenCertBtn" class="ad-overview-action ad-overview-action-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h1Z"/><path d="M15 3v5h5M8 12h8M8 16h5"/></svg>
+              <span class="ad-desktop-copy">Certificate of Recognition</span><span class="ad-mobile-copy">Certificate</span>
+            </button>
+            <button type="button" id="adOpenQrHubBtn" class="ad-overview-action ad-overview-action-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="3" height="3" rx=".5"/><path d="M15 8h1v1h-1M8 15h1v1H8M15 15h1v1h-1"/></svg>
+              <span class="ad-desktop-copy">Tree QR Location Tags</span><span class="ad-mobile-copy">Tree QR tags</span>
+            </button>
+          </div>
+        </div>
+
+      <section class="ad-stats-grid" aria-label="Your adopted trees, funding, and tree health">
+
+        <!-- 1. Total Trees Adopted -->
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon-wrap ico-green-tint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+            </svg>
+          </div>
+          <div class="ad-stat-info">
+            <span class="ad-stat-label"><span class="ad-desktop-copy">Total Trees Adopted</span><span class="ad-mobile-copy">Trees adopted</span></span>
+            <span class="ad-stat-value" id="adStatTotalTrees">0</span>
+            <span class="ad-stat-change up" id="adStatTotalTreesChange">Your adopted trees</span>
+          </div>
+        </div>
+
+        <!-- 2. Healthy Trees -->
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon-wrap ico-blue-tint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <div class="ad-stat-info">
+            <span class="ad-stat-label"><span class="ad-desktop-copy">Healthy Trees</span><span class="ad-mobile-copy">Healthy</span></span>
+            <span class="ad-stat-value" id="adStatHealthy">0</span>
+            <span class="ad-stat-change neutral"><span id="adStatHealthyChange">0%</span><span class="ad-desktop-copy"> of total</span></span>
+          </div>
+        </div>
+
+        <!-- 3. Needs Care -->
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon-wrap ico-amber-tint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M18 11V6a2 2 0 0 0-4 0v5" />
+              <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+              <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+              <path
+                d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+            </svg>
+          </div>
+          <div class="ad-stat-info">
+            <span class="ad-stat-label">Needs Care</span>
+            <span class="ad-stat-value" id="adStatNeedsCare">0</span>
+            <span class="ad-stat-change neutral"><span id="adStatNeedsCareChange">0%</span><span class="ad-desktop-copy"> of total</span></span>
+          </div>
+        </div>
+
+        <!-- 4. Critical -->
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon-wrap ico-red-tint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </div>
+          <div class="ad-stat-info">
+            <span class="ad-stat-label">Critical</span>
+            <span class="ad-stat-value" id="adStatCritical">0</span>
+            <span class="ad-stat-change neutral"><span id="adStatCriticalChange">0%</span><span class="ad-desktop-copy"> of total</span></span>
+          </div>
+        </div>
+
+        <!-- 5. Dead Trees -->
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon-wrap ico-gray-tint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M2 22l7-7" />
+              <path d="M16 8c0-2.8-4-8-4-8S8 5.2 8 8a4 4 0 0 0 8 0" />
+              <path d="m12 12-1.5 7.5" />
+              <path d="M14.5 19.5h-5" />
+            </svg>
+          </div>
+          <div class="ad-stat-info">
+            <span class="ad-stat-label"><span class="ad-desktop-copy">Dead Trees</span><span class="ad-mobile-copy">Dead</span></span>
+            <span class="ad-stat-value" id="adStatDead">0</span>
+            <span class="ad-stat-change neutral"><span id="adStatDeadChange">0%</span><span class="ad-desktop-copy"> of total</span></span>
+          </div>
+        </div>
+
+        <!-- 6. Total Contribution -->
+        <div class="ad-stat-card">
+          <div class="ad-stat-icon-wrap ico-emerald-tint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+          </div>
+          <div class="ad-stat-info">
+            <span class="ad-stat-label"><span class="ad-desktop-copy">Total Contribution</span><span class="ad-mobile-copy">Contribution</span></span>
+            <span class="ad-stat-value" id="adStatFunding">₱0</span>
+            <span class="ad-stat-change up" id="adStatFundingStatus">Verified funding</span>
+          </div>
+        </div>
+
+        <!-- Phone: one health card replaces the four health tiles (tiles stay on larger screens) -->
+        <div class="ad-health-summary" aria-label="Tree health summary">
+          <div class="ad-health-summary-head"><span>Tree health</span><strong id="adHealthSummaryPct">0% healthy</strong></div>
+          <div class="ad-health-bar" role="img" id="adHealthBar" aria-label="No trees yet">
+            <i class="seg-healthy" style="width:0%"></i><i class="seg-needs" style="width:0%"></i><i class="seg-critical" style="width:0%"></i><i class="seg-dead" style="width:0%"></i>
+          </div>
+          <ul class="ad-health-legend">
+            <li class="lg-healthy"><b id="adHealthLgHealthy">0</b> Healthy</li>
+            <li class="lg-needs"><b id="adHealthLgNeeds">0</b> Needs care</li>
+            <li class="lg-critical"><b id="adHealthLgCritical">0</b> Critical</li>
+            <li class="lg-dead"><b id="adHealthLgDead">0</b> Dead</li>
+          </ul>
+        </div>
+
+      </section>
+
+      <a href="#adPoolAllocationSection" data-mobile-section-link class="ad-home-allocation" hidden>
+        <span class="ad-home-allocation-label">Caretaker allocation</span>
+        <span class="ad-home-allocation-cta">Funding <span aria-hidden="true">›</span></span>
+        <span class="ad-home-allocation-count" id="adHomeAllocationCount">0 of 0 trees assigned</span>
+        <span class="ad-pool-progress-track" aria-hidden="true"><span id="adHomeAssignedFill"></span></span>
+        <span class="ad-home-allocation-chips"><span class="ad-alloc-chip"><b id="adHomeAssignedChip">0</b> with caretaker</span><span class="ad-alloc-chip"><b id="adHomeWaitingChip">0</b> waiting</span></span>
+      </a>
+
+      <section class="ad-pool-allocation" id="adPoolAllocationSection" aria-labelledby="adPoolTitle" tabindex="-1">
+        <div class="ad-pool-header">
+          <div>
+            <span class="ad-pool-eyebrow">Funding &amp; stewardship</span>
+            <h3 id="adPoolTitle">Where your trees are allocated</h3>
+            <p>Funded trees move from your available pool when a caretaker takes responsibility for them.</p>
+          </div>
+          <div class="ad-pool-funding-meta">
+            <span id="adPoolRateSub">₱50 PHP × 0 funded trees</span>
+            <strong id="adPoolTotalPaid">₱0</strong>
+          </div>
+        </div>
+        <div class="ad-impact-grid">
+          <div class="ad-pool-step">
+            <span class="ad-pool-step-index">01 · Funded</span>
+            <span class="ad-pool-step-label">Total tree pool</span>
+            <strong id="adPoolTotalTrees">0 Trees</strong>
+            <span class="ad-pool-step-note">Supported by your contribution</span>
+          </div>
+          <div class="ad-pool-step">
+            <span class="ad-pool-step-index">02 · In care</span>
+            <span class="ad-pool-step-label">Assigned to caretakers</span>
+            <strong id="adPoolAssignedTrees">0 Trees</strong>
+            <span class="ad-pool-step-note" id="adPoolCaretakerSub">No trees assigned yet</span>
+          </div>
+          <div class="ad-pool-step">
+            <span class="ad-pool-step-index">03 · Available</span>
+            <span class="ad-pool-step-label">Ready for assignment</span>
+            <strong id="adPoolRemainingTrees">0 Trees</strong>
+            <span class="ad-pool-step-note" id="adPoolRemainingSub">Adopt a tree to begin funding pool</span>
+          </div>
+        </div>
+        <div class="ad-pool-progress-row">
+          <div class="ad-pool-progress-copy"><span>Caretaker allocation</span><strong id="adPoolAssignedPercent">0% assigned</strong></div>
+          <div class="ad-pool-progress-track" role="progressbar" aria-label="Funded trees assigned to caretakers" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="adPoolAssignedFill"></span>
+          </div>
+        </div>
+      </section>
+      </section>
+
+      <!-- ─── MY ADOPTED TREES & CARETAKER STEWARDSHIP ROSTER ─── -->
+      <section class="ad-card" id="adAdoptedTreesSection" tabindex="-1" style="margin-bottom:20px; padding:20px; border:1px solid #cbd5e1; background:#ffffff;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:14px;">
+          <div>
+            <div style="display:inline-flex; align-items:center; gap:6px; background:#dcfce7; color:#166534; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:6px;">
+              🌿 Complete Stewardship Cycle • Tanom. Ataman. Padayon.
+            </div>
+            <h2 style="margin:0; font-size:1.15rem; font-weight:800; color:#064e3b;">My Adopted Trees &amp; Caretaker Stewardship Roster</h2>
+            <p style="margin:4px 0 0; font-size:0.83rem; color:#475569;">
+              Track your adopted trees through the complete lifecycle: Floating State ➔ Caretaker Claim ➔ Adopter Approval ➔ 30-Day Growth &amp; Care Evaluation ➔ Direct Caretaker GCash Payout (₱50.00 / tree).
+            </p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" class="ad-hdr-adopt-btn" style="padding:7px 14px; font-size:0.82rem;" onclick="openAdoptTreeModal()">
+              <span>+ Adopt Another Tree</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="ad-roster-tabs" id="adRosterTabs">
+          <button type="button" class="ad-roster-tab active" data-roster-filter="all">All Adopted (<span id="rosterCountAll">0</span>)</button>
+          <button type="button" class="ad-roster-tab" data-roster-filter="floating">☁️ Floating State (<span id="rosterCountFloating">0</span>)</button>
+          <button type="button" class="ad-roster-tab" data-roster-filter="pending">⏳ Pending Approval (<span id="rosterCountPending">0</span>)</button>
+          <button type="button" class="ad-roster-tab" data-roster-filter="approved">🌿 Approved &amp; Monitored (<span id="rosterCountApproved">0</span>)</button>
+          <button type="button" class="ad-roster-tab" data-roster-filter="paid">💸 30-Day GCash Paid (<span id="rosterCountPaid">0</span>)</button>
+        </div>
+
+        <!-- Roster Table Container -->
+        <div class="ad-roster-table-wrap">
+          <table class="ad-roster-table">
+            <thead>
+              <tr>
+                <th>Tree ID &amp; Type</th>
+                <th>Species</th>
+                <th>Assigned Caretaker</th>
+                <th>Field GPS &amp; Location</th>
+                <th>Stewardship Status</th>
+                <th>30-Day Care Performance</th>
+                <th>GCash Payout (₱50)</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adRosterTbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ─── MIDDLE ROW: Tree Map Overview + Tree Health Donut ─── -->
+      <section class="ad-mid-grid">
+
+        <!-- Left: Tree Map Overview -->
+        <div class="ad-card">
+          <div class="ad-card-header">
+            <h2 class="ad-card-title">Tree Map Overview</h2>
+            <div class="ad-map-controls">
+              <select class="ad-select" id="adSpeciesSelect">
+                <option>All Species</option>
+                <option>Narra</option>
+                <option>Mahogany</option>
+                <option>Acacia</option>
+                <option>Ipil-Ipil</option>
+              </select>
+              <button class="ad-ctrl-btn" type="button" id="adFilterBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+                <span>Filter</span>
+              </button>
+              <button class="ad-icon-btn" type="button" id="adExpandMapBtn" title="Expand Map">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <line x1="21" x2="14" y1="3" y2="10" />
+                  <line x1="3" x2="10" y1="21" y2="14" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="ad-map-container">
+            <div id="adopterMap"></div>
+            <!-- Map Legend -->
+            <div class="ad-map-legend">
+              <div class="leg-row"><span class="leg-dot dot-healthy"></span>Healthy</div>
+              <div class="leg-row"><span class="leg-dot dot-needs"></span>Needs Care</div>
+              <div class="leg-row"><span class="leg-dot dot-critical"></span>Critical</div>
+              <div class="leg-row"><span class="leg-dot dot-dead"></span>Dead</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Tree Health Distribution Donut -->
+        <div class="ad-card" id="adHealthActivity" role="region" aria-labelledby="adHealthTitle" tabindex="-1">
+          <div class="ad-card-header">
+            <h2 class="ad-card-title" id="adHealthTitle">Tree Health Distribution</h2>
+          </div>
+
+          <div class="ad-donut-layout">
+            <div class="ad-donut-chart-wrap">
+              <canvas id="adHealthChart"></canvas>
+              <div class="ad-donut-center-text">
+                <span class="center-number" id="adDonutCenterNum">0</span>
+                <span class="center-label" id="adDonutCenterLbl">Trees</span>
+              </div>
+            </div>
+
+            <div class="ad-health-legend-list">
+              <div class="health-leg-item">
+                <span class="hl-dot bg-green"></span>
+                <div class="hl-text-block">
+                  <strong class="hl-name">Healthy</strong>
+                  <span class="hl-val" id="adLegHealthyVal">0 (0%)</span>
+                </div>
+              </div>
+
+              <div class="health-leg-item">
+                <span class="hl-dot bg-amber"></span>
+                <div class="hl-text-block">
+                  <strong class="hl-name">Needs Care</strong>
+                  <span class="hl-val" id="adLegNeedsVal">0 (0%)</span>
+                </div>
+              </div>
+
+              <div class="health-leg-item">
+                <span class="hl-dot bg-red"></span>
+                <div class="hl-text-block">
+                  <strong class="hl-name">Critical</strong>
+                  <span class="hl-val" id="adLegCriticalVal">0 (0%)</span>
+                </div>
+              </div>
+
+              <div class="health-leg-item">
+                <span class="hl-dot bg-gray"></span>
+                <div class="hl-text-block">
+                  <strong class="hl-name">Dead</strong>
+                  <span class="hl-val" id="adLegDeadVal">0 (0%)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ─── BOTTOM ROW: Recent Activities + Impact Summary + Top Tree Species ─── -->
+      <section class="ad-bot-grid">
+
+        <!-- 1. Recent Activities -->
+        <div class="ad-card" id="adRecentActivitiesCard" tabindex="-1">
+          <div class="ad-card-header">
+            <h2 class="ad-card-title">Recent Activities</h2>
+            <a href="#" class="ad-view-all-link" id="adActivitiesViewAll">View All</a>
+          </div>
+
+          <div class="ad-activity-list" id="adRecentActivitiesList">
+            <!-- Dynamically populated or clean empty state -->
+          </div>
+        </div>
+
+        <!-- 2. Impact Summary -->
+        <div class="ad-card" id="adImpactSummaryCard" tabindex="-1">
+          <div class="ad-card-header">
+            <h2 class="ad-card-title">Impact Summary</h2>
+            <a href="#" class="ad-view-all-link" id="adImpactViewReport">View Report</a>
+          </div>
+
+          <div class="ad-impact-grid">
+
+            <!-- 1. Carbon Sequestered -->
+            <div class="ad-impact-card">
+              <div class="ad-impact-ico ico-impact-green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                </svg>
+              </div>
+              <div class="ad-impact-body">
+                <span class="impact-label">Carbon Sequestered</span>
+                <strong class="impact-val" id="adImpactCarbon">0.0 <span class="unit">tCO₂e</span></strong>
+                <span class="impact-chg up" id="adImpactCarbonSub">0 kg CO₂ / yr</span>
+              </div>
+            </div>
+
+            <!-- 2. Estimated Oxygen -->
+            <div class="ad-impact-card">
+              <div class="ad-impact-ico ico-impact-teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                  <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                </svg>
+              </div>
+              <div class="ad-impact-body">
+                <span class="impact-label">Estimated Oxygen</span>
+                <strong class="impact-val" id="adImpactOxygen">0 <span class="unit">kg</span></strong>
+                <span class="impact-chg up" id="adImpactOxygenSub">Produced annually</span>
+              </div>
+            </div>
+
+            <!-- 3. Biodiversity Supported -->
+            <div class="ad-impact-card">
+              <div class="ad-impact-ico ico-impact-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1" />
+                  <path d="M18 8h4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4" />
+                </svg>
+              </div>
+              <div class="ad-impact-body">
+                <span class="impact-label">Biodiversity Supported</span>
+                <strong class="impact-val" id="adImpactBiodiv">0 <span class="unit">Species</span></strong>
+                <span class="impact-chg up" id="adImpactBiodivSub">Native Philippine species</span>
+              </div>
+            </div>
+
+            <!-- 4. Communities Involved -->
+            <div class="ad-impact-card">
+              <div class="ad-impact-ico ico-impact-purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <div class="ad-impact-body">
+                <span class="impact-label">Communities Involved</span>
+                <strong class="impact-val" id="adImpactComm">0 <span class="unit">Communities</span></strong>
+                <span class="impact-chg up" id="adImpactCommSub">Partner barangays</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 3. Top Tree Species -->
+        <div class="ad-card">
+          <div class="ad-card-header">
+            <h2 class="ad-card-title">Top Tree Species</h2>
+            <a href="#" class="ad-view-all-link">View All</a>
+          </div>
+
+          <div class="ad-species-list" id="adTopSpeciesList">
+            <!-- Dynamically populated or clean empty state -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Call to Action banner relocated to header button beside Location -->
+
+      <!-- ─── MY PROFILE (Profile tab in the bottom bar; same design as the caretaker profile) ─── -->
+      <section class="ct-profile-screen ad-profile-screen" id="adopter-profile" aria-labelledby="adProfileTitle">
+        <header class="ct-account-hero">
+          <div class="ct-account-avatar" id="adProfileAvatar" aria-hidden="true">AD</div>
+          <div class="ct-account-identity">
+            <h2 id="adProfileTitle" tabindex="-1">My profile</h2>
+            <p class="ct-account-name" id="adProfileName">Adopter</p>
+            <p class="ct-account-email" id="adProfileEmailLine"></p>
+            <div class="ct-account-chips">
+              <span class="ct-account-chip">Tree Adopter</span>
+              <span class="ct-account-chip ct-account-chip-soft" id="adProfileSince">ATAMAN member</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="ct-account-stats" aria-label="Your adoption at a glance">
+          <a class="ct-account-stat" href="#adAdoptedTreesSection"><strong id="adProfStatTrees">0</strong><span>Trees adopted</span></a>
+          <a class="ct-account-stat" href="#adHealthActivity"><strong id="adProfStatHealthy">0%</strong><span>Healthy</span></a>
+          <a class="ct-account-stat" href="#adPoolAllocationSection"><strong id="adProfStatFunding">₱0</strong><span>Contribution</span></a>
+        </div>
+
+        <form class="ct-account-card" id="adProfileForm">
+          <h3 class="ct-account-card-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+            Contact details
+          </h3>
+          <div class="ct-account-fields">
+            <label for="adProfileEmail">
+              <span class="ct-account-label-row">Gmail / account email <small id="adEmailNote">Read-only</small></span>
+              <input type="email" id="adProfileEmail" autocomplete="email" readonly aria-describedby="adEmailNote">
+            </label>
+            <fieldset class="ct-account-fields ad-profile-editable" id="adProfileEditable" disabled aria-label="Editable profile details">
+              <label for="adProfileNameInput">Display name
+                <input type="text" id="adProfileNameInput" autocomplete="name" maxlength="100" required>
+              </label>
+              <label for="adProfilePhone">Phone number
+                <input type="tel" id="adProfilePhone" autocomplete="tel" maxlength="32" placeholder="+63 9XX XXX XXXX">
+              </label>
+              <label for="adProfileAddress">Address
+                <textarea id="adProfileAddress" autocomplete="street-address" maxlength="500" rows="2" placeholder="Barangay, City, Province"></textarea>
+              </label>
+              <div class="ct-account-prefs" role="group" aria-labelledby="adPrefsTitle">
+                <h4 id="adPrefsTitle">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2.3 2.3 0 0 0 4 0"/></svg>
+                  Alerts &amp; updates
+                </h4>
+                <label class="ct-account-switch"><span><b>Tree health alerts</b><small>When one of your trees needs attention</small></span>
+                  <input type="checkbox" id="adPrefHealth" checked></label>
+                <label class="ct-account-switch"><span><b>Caretaker updates</b><small>Claims, approvals and monitoring reports</small></span>
+                  <input type="checkbox" id="adPrefCaretaker" checked></label>
+                <label class="ct-account-switch"><span><b>Real-time sync</b><small>Send updates to the cloud as soon as you are online</small></span>
+                  <input type="checkbox" id="adPrefSync" checked></label>
+              </div>
+              <button type="submit" class="btn-submit-green ct-account-save" id="adProfileSaveBtn">Save profile</button>
+            </fieldset>
+          </div>
+          <p class="ct-account-status" id="adProfileStatus" role="status"></p>
+        </form>
+
+        <div class="ct-account-card">
+          <h3 class="ct-account-card-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Security
+          </h3>
+          <dl class="ct-account-list">
+            <div><dt>Last sign-in</dt><dd id="adProfileLastLogin">This device</dd></div>
+          </dl>
+          <details class="ct-account-disclosure" id="adPasswordDetails">
+            <summary>Change password</summary>
+            <form id="adPasswordForm">
+              <p class="ct-account-status" id="adPasswordStatus" role="status"></p>
+              <fieldset class="ct-account-fields" id="adPasswordFields" disabled>
+                <label for="adCurrentPassword">Current password
+                  <input type="password" id="adCurrentPassword" autocomplete="current-password" required>
+                </label>
+                <label for="adNewPassword">New password
+                  <input type="password" id="adNewPassword" autocomplete="new-password" minlength="8" required>
+                  <small>Use 8 or more characters.</small>
+                </label>
+                <label for="adConfirmPassword">Confirm new password
+                  <input type="password" id="adConfirmPassword" autocomplete="new-password" minlength="8" required>
+                </label>
+                <button type="submit" class="btn-submit-green ct-account-save">Update password</button>
+              </fieldset>
+            </form>
+          </details>
+        </div>
+
+        <nav class="ct-account-card ct-account-links" aria-label="Shortcuts">
+          <h3 class="ct-account-card-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            Shortcuts
+          </h3>
+          <a href="/pages/adopter/my-trees.html?role=adopter"><span class="ct-account-link-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 12 13"/></svg></span>My trees</a>
+          <a href="#" id="adProfileAdopt"><span class="ct-account-link-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>Adopt a tree</a>
+          <a href="#adPoolAllocationSection"><span class="ct-account-link-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 10h-5a2.5 2.5 0 0 0 0 5h5"/></svg></span>Funding &amp; allocation</a>
+          <a href="#" id="adProfileCertificate"><span class="ct-account-link-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="m8.5 12.5-1.5 8.5 5-3 5 3-1.5-8.5"/></svg></span>Certificate &amp; QR</a>
+          <a href="#" id="adProfileAllMenu"><span class="ct-account-link-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>All menu items</a>
+        </nav>
+
+        <div class="ct-account-card">
+          <h3 class="ct-account-card-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+            Account &amp; app
+          </h3>
+          <dl class="ct-account-list">
+            <div><dt>Role</dt><dd>Tree Adopter</dd></div>
+            <div><dt>Adopter ID</dt><dd id="adProfileId">—</dd></div>
+            <div><dt>Connection</dt><dd id="adProfileConn">Online</dd></div>
+            <div><dt>App</dt><dd>ATAMAN Tree Monitoring · Catbalogan, Samar</dd></div>
+          </dl>
+        </div>
+
+        <button type="button" class="ct-account-logout" id="adProfileLogoutBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          Log out
+        </button>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="ad-toast" id="adToast">
+    <span id="adToastMsg">Action completed</span>
+  </div>
+
+  <!-- Modal: Approve Caretaker Stewardship Assignment -->
+  <div class="ad-approve-modal-overlay hide" id="modalApproveCaretaker">
+    <div class="ad-approve-modal-card">
+      <div class="ad-approve-modal-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:40px;height:40px;border-radius:10px;background:#dcfce7;color:#166534;display:flex;align-items:center;justify-content:center;font-size:20px;">
+            🤝
+          </div>
+          <div>
+            <h3 style="margin:0;font-size:1.15rem;font-weight:800;color:#064e3b;">Approve Caretaker Stewardship</h3>
+            <p style="margin:2px 0 0;font-size:0.8rem;color:#64748b;">Formalize on-ground care assignment &amp; start 30-day payout window</p>
+          </div>
+        </div>
+        <button type="button" class="ad-approve-modal-close" onclick="closeApproveCaretakerModal()">&times;</button>
+      </div>
+
+      <div class="ad-approve-modal-body" id="approveModalBody">
+        <!-- Dynamically injected details -->
+      </div>
+
+      <div class="ad-approve-modal-footer">
+        <button type="button" class="ad-approve-btn-cancel" onclick="closeApproveCaretakerModal()">Cancel</button>
+        <button type="button" class="ad-approve-btn-confirm" id="btnConfirmApproveStewardship" onclick="confirmApproveStewardshipAction()">
+          ✅ Formally Approve Stewardship Assignment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       Modal: 30-Day Growth & Health Evaluation & Direct GCash Payout
+       ══════════════════════════════════════════════════════════════════════ -->
+  <div class="ad-approve-modal-overlay hide" id="modalEvaluateAndPayout" style="z-index:99999 !important;">
+    <div class="ad-approve-modal-card" style="max-width:580px; max-height:calc(100vh - 30px); overflow-y:auto; border-radius:18px;">
+      <div class="ad-approve-modal-header" style="background:linear-gradient(135deg, #064e3b 0%, #15803d 100%); color:#ffffff; padding:16px 20px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,0.18);color:#86efac;display:flex;align-items:center;justify-content:center;font-size:22px;">
+            💸
+          </div>
+          <div>
+            <h3 style="margin:0;font-size:1.18rem;font-weight:800;color:#ffffff;">30-Day Health Evaluation &amp; GCash Payout</h3>
+            <p style="margin:2px 0 0;font-size:0.8rem;color:#bbf7d0;">Verify condition, apply deductions if damaged, &amp; upload receipt proof</p>
+          </div>
+        </div>
+        <button type="button" class="ad-approve-modal-close" onclick="closeEvaluateAndPayoutModal()" style="color:#ffffff;">&times;</button>
+      </div>
+
+      <div class="ad-approve-modal-body" id="evaluateModalBody" style="padding:18px 20px;">
+        <!-- Injected dynamically via openEvaluateAndPayoutModal -->
+      </div>
+
+      <div class="ad-approve-modal-footer" style="padding:14px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="ad-approve-btn-cancel" onclick="closeEvaluateAndPayoutModal()">Cancel</button>
+        <button type="button" class="ad-approve-btn-confirm" id="btnConfirmGcashPayout" onclick="confirmDisburseGcashPayoutAction()">
+          💸 Upload Receipt &amp; Release GCash Payout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       Modal: View Verified GCash Payment Receipt Proof
+       ══════════════════════════════════════════════════════════════════════ -->
+  <div class="ad-approve-modal-overlay hide" id="modalViewGcashReceipt" style="z-index:99999 !important;">
+    <div class="ad-approve-modal-card" style="max-width:480px; text-align:center; border-radius:16px;">
+      <div class="ad-approve-modal-header" style="background:#064e3b; color:#ffffff; padding:14px 18px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span>🧾</span>
+          <h3 style="margin:0;font-size:1.1rem;font-weight:800;color:#ffffff;">Verified GCash Payment Receipt</h3>
+        </div>
+        <button type="button" class="ad-approve-modal-close" onclick="closeViewReceiptModal()" style="color:#ffffff;">&times;</button>
+      </div>
+      <div class="ad-approve-modal-body" id="viewReceiptModalBody" style="padding:18px;">
+        <!-- Injected receipt preview -->
+      </div>
+      <div class="ad-approve-modal-footer" style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0;">
+        <button type="button" class="ad-approve-btn-cancel" onclick="closeViewReceiptModal()" style="width:100%; border-radius:8px; font-weight:700;">Close Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Compat - Universal) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+  <script src="/js/firebase-config.js?v=20261126_v2"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+  <!-- Adopter Logic -->
+  <script src="/js/adopter-dashboard.js?v=20261204_dt1"></script>
+  <script src="/js/adopter-profile.js?v=20261130_p3"></script>
+  <script src="/js/profile-collapse.js?v=2"></script>
+  <!-- Connectivity Guard & Native Mobile Browser Escape Engine -->
+  <script src="/js/ataman-connectivity.js"></script>
+  <!-- PWA Service Worker Registration & Project Updates -->
+  <script src="/js/pwa-register.js?v=20261201_i3" defer></script>
+  <!-- Mobile Bottom Navigation Bar -->
+  <script src="/js/ataman-bottom-nav.js?v=20261129_m3b"></script>
+</body>
+
+</html>

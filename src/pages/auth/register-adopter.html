@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <script>
+    function solveSimpleChallenge() { return true; }
+    var solveSimpleChallenge = solveSimpleChallenge;
+    window.solveSimpleChallenge = solveSimpleChallenge;
+    if (typeof globalThis !== 'undefined') globalThis.solveSimpleChallenge = solveSimpleChallenge;
+    if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChallenge;
+    window.addEventListener('error', function (e) {
+      if (e && e.message && e.message.indexOf('solveSimpleChallenge') !== -1) {
+        e.preventDefault(); return true;
+      }
+    });
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ATAMAN - Register as Adopter</title>
+  <meta name="description"
+    content="Create your ATAMAN Adopter account to start tracking, sponsoring, and protecting trees in Catbalogan City." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap"
+    rel="stylesheet">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" type="image/png" href="/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+
+  <link rel="stylesheet" href="/css/tailwind.css?v=20261129_v1">
+  <link rel="stylesheet" href="/css/register.css?v=20261120_v16" />
+  <script src="/js/ATAMAN-init.js?v=20261129_m3"></script>
+  <script src="/js/emoji-icons.js?v=20261129_v1" defer></script>
+  <link rel="stylesheet" href="/css/premium.css?v=20261129_v4">
+  <link rel="stylesheet" href="/css/role-workspaces.css?v=20261129_v3">
+  <link rel="stylesheet" href="/css/mobile-app.css?v=20261201_h5">
+  <link rel="stylesheet" href="/css/responsive-fixes.css?v=8">
+</head>
+
+<body class="role-registration-page adopter-registration-page">
+  <div class="reg-page">
+    <div class="reg-experience">
+      <aside class="reg-story" aria-label="About joining ATAMAN">
+        <span class="reg-story-kicker">ATAMAN <span aria-hidden="true">/</span> ADOPTER COMMUNITY</span>
+        <div class="reg-story-content">
+          <div class="reg-story-symbol" aria-hidden="true">✦</div>
+          <h2>Grow something that lasts.</h2>
+          <p>Support local trees in Catbalogan and follow the people, places, and progress behind your contribution.</p>
+          <div class="reg-story-rule"></div>
+          <div class="reg-story-point"><span>01</span> Sponsor a tree with a clear funding record</div>
+          <div class="reg-story-point"><span>02</span> Follow its health and caretaker journey</div>
+          <div class="reg-story-point"><span>03</span> See your impact grow over time</div>
+        </div>
+        <span class="reg-story-footer">TANOM. ATAMAN. PADAYON. <span aria-hidden="true">↗</span></span>
+      </aside>
+      <div class="reg-form-column">
+
+    <!-- Leaf decorations -->
+    <svg class="leaf-deco leaf-deco-tl" viewBox="0 0 80 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+      <path d="M40 0 C20 20 0 40 10 70 C20 100 60 95 70 65 C80 35 60 10 40 0Z" />
+      <line x1="40" y1="5" x2="35" y2="85" stroke="#15803d" stroke-width="1.5" />
+    </svg>
+    <svg class="leaf-deco leaf-deco-br" viewBox="0 0 80 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+      <path d="M40 0 C20 20 0 40 10 70 C20 100 60 95 70 65 C80 35 60 10 40 0Z" />
+    </svg>
+
+    <!-- Logo -->
+    <div class="reg-logo-wrap">
+      <img src="/assets/ataman-logo-stacked.png" alt="ATAMAN - Tanom. Ataman. Padayon." class="reg-logo-img" />
+    </div>
+
+    <!-- Registration Card -->
+    <div class="reg-card">
+      <!-- Header -->
+      <div class="reg-card-header">
+        <h1 class="reg-card-title">Register as an Adopter</h1>
+        <p class="reg-card-subtitle">Join the Samar Reforestation Initiative to sponsor and nurture trees.</p>
+      </div>
+
+      <!-- Form -->
+      <form class="reg-form" id="regForm" novalidate>
+
+        <!-- Row 1: Full Name -->
+        <div class="form-row">
+          <!-- Full Name -->
+          <div class="form-group full-width">
+            <label for="nameInput" class="form-label">Full Name <span class="req-star">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </span>
+              <input type="text" id="nameInput" name="fullname" class="form-input" placeholder="e.g. Maria Santos"
+                autocomplete="name" required />
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Username -->
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label for="usernameInput" class="form-label">Username <span class="req-star">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94" />
+                </svg>
+              </span>
+              <input type="text" id="usernameInput" name="username" class="form-input" placeholder="e.g. mariasantos"
+                autocomplete="username" autocapitalize="none" required />
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Password + Confirm Password (Simple) -->
+        <div class="form-row">
+          <!-- Password -->
+          <div class="form-group">
+            <label for="passwordInput" class="form-label">Password <span class="req-star">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <input type="password" id="passwordInput" name="password" class="form-input" placeholder="Create password"
+                autocomplete="new-password" required />
+              <button type="button" class="password-toggle" id="passwordToggle" aria-label="Toggle password visibility"
+                tabindex="-1">
+                <svg class="eye-icon eye-open hide" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="eye-icon eye-slash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Confirm Password -->
+          <div class="form-group">
+            <label for="confirmPasswordInput" class="form-label">Confirm Password <span
+                class="req-star">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <input type="password" id="confirmPasswordInput" name="confirmPassword" class="form-input"
+                placeholder="Confirm password" autocomplete="new-password" required />
+              <button type="button" class="password-toggle" id="confirmPasswordToggle"
+                aria-label="Toggle confirm password visibility" tabindex="-1">
+                <svg class="eye-icon eye-open hide" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="eye-icon eye-slash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Automatic Adopter Role Indicator (No public Caretaker or Admin role selection) -->
+        <div class="adopter-role-badge">
+          <div class="role-badge-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
+          <div class="role-badge-text">
+            <span class="role-badge-label">Account Role</span>
+            <span class="role-badge-title">Tree Adopter (Sponsor)</span>
+          </div>
+          <span class="role-badge-pill">Self-Registration</span>
+          <input type="hidden" id="roleSelect" name="role" value="adopter" />
+        </div>
+
+        <!-- Info Note -->
+        <div class="info-note">
+          <svg class="note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+          <span><strong>Easy Username Login:</strong> Use your chosen username and password anytime to sign in, track sponsored trees, and download certificates.</span>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="reg-submit-btn" id="submitBtn">
+          <span class="btn-spinner hide" id="btnSpinner"></span>
+          <svg class="btn-icon" id="btnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <line x1="19" x2="19" y1="8" y2="14" />
+            <line x1="22" x2="16" y1="11" y2="11" />
+          </svg>
+          <span id="btnText">Create Adopter Account</span>
+        </button>
+
+        <!-- Divider -->
+        <div class="reg-divider"><span>Or</span></div>
+
+        <!-- Back to Sign In Link -->
+        <a href="/pages/auth/login.html" class="reg-back-link" id="backToLoginBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M19 12H5" />
+            <path d="M12 5l-7 7 7 7" />
+          </svg>
+          Back to Sign In
+        </a>
+
+      </form>
+    </div><!-- /.reg-card -->
+      </div><!-- /.reg-form-column -->
+    </div><!-- /.reg-experience -->
+
+  </div><!-- /.reg-page -->
+
+  <!-- Toast -->
+  <div class="toast-notification" id="toast">
+    <div class="toast-content">
+      <span class="toast-icon" id="toastIcon">🌱</span>
+      <span class="toast-message" id="toastMessage">Welcome to ATAMAN!</span>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+  <script src="/js/firebase-config.js?v=20261121_v11"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      (function () {
+        'use strict';
+
+        const authAPI = window.ATAMAN_AUTH;
+
+        // --- Elements ---
+        const regForm = document.getElementById('regForm');
+        const nameInput = document.getElementById('nameInput');
+        const usernameInput = document.getElementById('usernameInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const confirmInput = document.getElementById('confirmPasswordInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnSpinner = document.getElementById('btnSpinner');
+        const btnIcon = document.getElementById('btnIcon');
+        const btnText = document.getElementById('btnText');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const toastIcon = document.getElementById('toastIcon');
+
+        // --- Password visibility toggle ---
+        function setupToggle(toggleBtn, input) {
+          if (!toggleBtn || !input) return;
+          const eyeOpen = toggleBtn.querySelector('.eye-open');
+          const eyeSlash = toggleBtn.querySelector('.eye-slash');
+          toggleBtn.addEventListener('click', () => {
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            if (eyeSlash) eyeSlash.classList.toggle('hide', isPass);
+            if (eyeOpen) eyeOpen.classList.toggle('hide', !isPass);
+            toggleBtn.setAttribute('aria-label', isPass ? 'Hide password' : 'Show password');
+          });
+        }
+        setupToggle(document.getElementById('passwordToggle'), passwordInput);
+        setupToggle(document.getElementById('confirmPasswordToggle'), confirmInput);
+
+        // --- Form Submit ---
+        regForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+
+          if (window.ATAMAN_NETWORK) {
+            const isOnline = await window.ATAMAN_NETWORK.verifyOnline();
+            if (!isOnline) {
+              showToast('Internet connection required to create an account.', '❌');
+              window.ATAMAN_NETWORK.showOfflineBlocker();
+              return;
+            }
+          } else if (!navigator.onLine) {
+            showToast('You are offline. Internet connection required.', '❌');
+            return;
+          }
+
+          const name = (nameInput ? nameInput.value : '').trim();
+          const username = (usernameInput ? usernameInput.value : '').trim().toLowerCase().replace(/\s+/g, '');
+          const address = '';
+          const password = passwordInput ? passwordInput.value : '';
+          const confirm = confirmInput ? confirmInput.value : '';
+          const selectedRole = 'adopter';
+
+          if (!name) {
+            if (nameInput) nameInput.focus();
+            showToast('Please enter your full name.', '⚠️');
+            return;
+          }
+          if (!username || username.length < 3) {
+            if (usernameInput) usernameInput.focus();
+            showToast('Please enter a username (at least 3 characters).', '⚠️');
+            return;
+          }
+
+          // Simple password validation (min 6 characters, no complex restrictions)
+          if (!password || password.length < 6) {
+            if (passwordInput) passwordInput.focus();
+            showToast('Please enter a password with at least 6 characters.', '⚠️');
+            return;
+          }
+          if (password !== confirm) {
+            if (confirmInput) confirmInput.focus();
+            showToast('Passwords do not match. Please re-enter.', '⚠️');
+            return;
+          }
+
+          const internalEmail = `${username}@ataman.local`;
+
+          // Check if username already exists locally
+          try {
+            const regUsers = JSON.parse(localStorage.getItem('ATAMAN_registered_users') || '[]');
+            const userTaken = regUsers.some(u =>
+              (u.username && u.username.toLowerCase() === username) ||
+              (u.email && u.email.toLowerCase() === internalEmail)
+            );
+            if (userTaken) {
+              showToast('This username is already taken. Please choose another username.', '⚠️');
+              return;
+            }
+          } catch (_) {}
+
+          setLoading(true, 'Creating account...');
+
+          try {
+            const destination = '/pages/adopter/adopter-dashboard.html';
+            let userUid = 'ADP-' + Date.now();
+
+            if (authAPI && typeof authAPI.signUp === 'function') {
+              try {
+                const res = await authAPI.signUp(internalEmail, password, name, selectedRole, { username, address });
+                if (res && res.user && res.user.uid) {
+                  userUid = res.user.uid;
+                }
+              } catch (signUpErr) {
+                if (signUpErr.code === 'auth/email-already-in-use') {
+                  try {
+                    const signInRes = await authAPI.signIn(username, password, 'adopter');
+                    if (signInRes && signInRes.user && signInRes.user.uid) {
+                      userUid = signInRes.user.uid;
+                    }
+                  } catch (_) {}
+                } else {
+                  throw signUpErr;
+                }
+              }
+            }
+
+            const now = new Date().toISOString();
+
+            // ── Save to registered users (Admin → Users) ──────────────────
+            try {
+              const regKey = 'ATAMAN_registered_users';
+              let existing = JSON.parse(localStorage.getItem(regKey) || '[]');
+              if (!Array.isArray(existing)) existing = [];
+              const adminIdx = existing.findIndex(u =>
+                (u.username && u.username.toLowerCase() === username) ||
+                (u.email && u.email.toLowerCase() === internalEmail)
+              );
+              const userObj = {
+                id: userUid,
+                uid: userUid,
+                name: name,
+                username: username,
+                email: internalEmail,
+                address: address,
+                role: 'adopter',
+                status: 'Active',
+                createdAt: now,
+                joinedDate: now.slice(0, 10),
+                lastLogin: now,
+                password: password
+              };
+              if (adminIdx >= 0) {
+                existing[adminIdx] = { ...existing[adminIdx], ...userObj };
+              } else {
+                existing.unshift(userObj);
+              }
+              localStorage.setItem(regKey, JSON.stringify(existing));
+              localStorage.setItem('saplink_registered_users', JSON.stringify(existing));
+            } catch (_) { }
+
+            // ── Save to Users Cache (Admin Dashboard) ─────────────────────
+            try {
+              let cached = JSON.parse(localStorage.getItem('ATAMAN_users_cache') || '[]');
+              if (!Array.isArray(cached)) cached = [];
+              const cIdx = cached.findIndex(u =>
+                (u.username && u.username.toLowerCase() === username) ||
+                (u.email && u.email.toLowerCase() === internalEmail)
+              );
+              const cacheObj = {
+                id: userUid,
+                name: name,
+                username: username,
+                email: internalEmail,
+                address: address,
+                role: 'Adopter',
+                status: 'Active',
+                joinedDate: now.slice(0, 10),
+                treesAdopted: 0
+              };
+              if (cIdx >= 0) cached[cIdx] = { ...cached[cIdx], ...cacheObj };
+              else cached.unshift(cacheObj);
+              localStorage.setItem('ATAMAN_users_cache', JSON.stringify(cached));
+              localStorage.setItem('saplink_users_cache', JSON.stringify(cached));
+            } catch (_) {}
+
+            // ── Create Active adopter profile (Admin → Adopters & Dashboard) ────────
+            try {
+              const adKey = 'ATAMAN_adopters_cache';
+              let existingAd = JSON.parse(localStorage.getItem(adKey) || '[]');
+              if (!Array.isArray(existingAd)) existingAd = [];
+              const adIdx = existingAd.findIndex(a =>
+                (a.username && a.username.toLowerCase() === username) ||
+                (a.email && a.email.toLowerCase() === internalEmail) ||
+                (a.id && a.id === userUid)
+              );
+              const adopterRecord = {
+                id: userUid,
+                uid: userUid,
+                name: name,
+                displayName: name,
+                username: username,
+                email: internalEmail,
+                address: address,
+                contact: username,
+                contactPerson: name,
+                type: 'Individual',
+                status: 'Active',
+                treesCount: 0,
+                treesAdopted: 0,
+                funding: 0,
+                fundingPaid: 0,
+                customFunding: false,
+                joinedDate: now.slice(0, 10),
+                createdAt: now,
+                treesList: []
+              };
+              if (adIdx >= 0) {
+                existingAd[adIdx] = { ...existingAd[adIdx], ...adopterRecord };
+              } else {
+                existingAd.unshift(adopterRecord);
+              }
+              localStorage.setItem(adKey, JSON.stringify(existingAd));
+              localStorage.setItem('saplink_adopters_cache', JSON.stringify(existingAd));
+            } catch (_) { }
+
+            // ── Save directly to Cloud Firestore users & adopters collections ──
+            if (typeof firebase !== 'undefined' && firebase.firestore) {
+              try {
+                const db = firebase.firestore();
+                await db.collection('users').doc(userUid).set({
+                  uid: userUid,
+                  name: name,
+                  displayName: name,
+                  username: username,
+                  email: internalEmail,
+                  address: address,
+                  role: 'adopter',
+                  status: 'Active',
+                  createdAt: now,
+                  updatedAt: now
+                }, { merge: true });
+
+                await db.collection('adopters').doc(userUid).set({
+                  id: userUid,
+                  name: name,
+                  displayName: name,
+                  username: username,
+                  email: internalEmail,
+                  address: address,
+                  contact: username,
+                  contactPerson: name,
+                  type: 'Individual',
+                  status: 'Active',
+                  treesCount: 0,
+                  treesAdopted: 0,
+                  funding: 0,
+                  fundingPaid: 0,
+                  treesList: [],
+                  createdAt: now
+                }, { merge: true });
+              } catch (fsErr) {
+                console.warn('[ATAMAN] Firestore adopter registration notice:', fsErr);
+              }
+            }
+
+            // ── Establish Session & Auto Sign In ─────────────────────────
+            const sessionUser = {
+              uid: userUid,
+              id: userUid,
+              name: name,
+              displayName: name,
+              username: username,
+              email: internalEmail,
+              address: address,
+              role: 'adopter'
+            };
+            localStorage.setItem('ATAMAN_current_user', JSON.stringify(sessionUser));
+            localStorage.setItem('saplink_user', JSON.stringify(sessionUser));
+            localStorage.setItem('ATAMAN_logged_in', 'true');
+            localStorage.setItem('ATAMAN_user_role', 'adopter');
+            localStorage.setItem('ATAMAN_user_name', name);
+            localStorage.setItem('ATAMAN_user_email', internalEmail);
+
+            showToast(`🎉 Welcome to ATAMAN, ${name}! Redirecting to your dashboard...`, '🌳');
+            setTimeout(() => {
+              window.location.href = destination;
+            }, 1000);
+
+          } catch (err) {
+            console.error('Registration error:', err);
+            showToast(getFriendlyError(err.code || err.message), '❌');
+            setLoading(false, 'Create Adopter Account');
+          }
+        });
+
+        function setLoading(on, text) {
+          submitBtn.disabled = on;
+          btnSpinner.classList.toggle('hide', !on);
+          btnIcon.classList.toggle('hide', on);
+          btnText.textContent = text;
+        }
+
+        function getFriendlyError(code) {
+          const map = {
+            'auth/email-already-in-use': 'This username is already registered. Please sign in.',
+            'auth/weak-password': 'Password is too short. Use at least 6 characters.',
+            'auth/invalid-email': 'Invalid account details. Please check your username.',
+            'auth/network-request-failed': 'Network error. Check your internet connection.'
+          };
+          return map[code] || (typeof code === 'string' && code.length > 5 ? code : 'Registration failed. Please check your details.');
+        }
+
+        let toastTimer = null;
+        function showToast(message, icon = '🌱') {
+          if (!toast) return;
+          if (toastTimer) clearTimeout(toastTimer);
+          toastMessage.textContent = message;
+          toastIcon.textContent = icon;
+          toast.classList.add('show');
+          toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+
+      })();
+    }); // DOMContentLoaded
+  </script>
+  <script src="/js/ataman-connectivity.js"></script>
+  <script src="/js/pwa-register.js?v=20261201_i3" defer></script>
+</body>
+
+</html>

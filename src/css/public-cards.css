@@ -1,0 +1,182 @@
+/* Public home: portal cards and map figures, in ATAMAN greens only */
+/* --forest was used by the page but never defined (blank active filter button) */
+:root {
+  --forest: #1f6a45;
+  --pc-ink: #10331f;
+  --pc-green: #1f6a45;
+  --pc-green-2: #2a7a50;
+  --pc-deep: #0f3d26;
+  --pc-muted: #5d7566;
+  --pc-line: #dfe9dc;
+  --pc-tint: #eaf4ea;
+  --pc-tint-2: #f3f8f1;
+  --pc-paper: #fffefa;
+}
+
+/* ── Portal cards ─────────────────────────────────────────── */
+html body #roles .role-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--pc-tint-2) 0, var(--pc-paper) 120px) !important;
+  border: 1px solid var(--pc-line) !important;
+  border-radius: 24px !important;
+  padding: 30px 26px 26px !important;
+  box-shadow: 0 1px 2px rgba(16, 51, 31, .04), 0 14px 34px -18px rgba(16, 51, 31, .28) !important;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease !important;
+}
+html body #roles .role-card::before {
+  content: "";
+  position: absolute; inset: 0 0 auto 0; height: 4px;
+  background: linear-gradient(90deg, var(--pc-green), #4f9a6c);
+}
+html body #roles .role-card:hover {
+  transform: translateY(-4px);
+  border-color: #b9d6bf !important;
+  box-shadow: 0 2px 4px rgba(16, 51, 31, .05), 0 22px 44px -20px rgba(16, 51, 31, .38) !important;
+}
+html body #roles .role-icon-circle {
+  width: 58px !important; height: 58px !important; border-radius: 18px !important;
+  background: var(--pc-tint) !important; color: var(--pc-green) !important;
+  border: 1px solid #d3e6d5;
+  box-shadow: inset 0 1px 0 #fff;
+}
+html body #roles .role-icon-circle svg { color: var(--pc-green) !important; stroke: currentColor !important; }
+html body #roles .role-title { color: var(--pc-ink) !important; letter-spacing: -.015em; }
+html body #roles .role-desc { color: var(--pc-muted) !important; }
+html body #roles .role-features { gap: 10px !important; color: #29473a !important; }
+html body #roles .role-features li { align-items: flex-start !important; gap: 10px !important; line-height: 1.45; }
+html body #roles .role-features li::before {
+  content: "" !important;
+  flex: 0 0 18px; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%;
+  background: var(--pc-tint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f6a45' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 12px no-repeat;
+  border: 1px solid #cfe3d2;
+}
+
+/* Buttons: one green family — solid for the main action, outline for the second */
+html body #roles .role-card .role-action-btn {
+  min-height: 48px;
+  border-radius: 14px !important;
+  border: 1px solid transparent !important;
+  background: linear-gradient(135deg, var(--pc-green-2), var(--pc-deep)) !important;
+  color: #fff !important;
+  font-family: inherit !important;
+  font-size: .95rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em;
+  box-shadow: 0 10px 22px -12px rgba(15, 61, 38, .75), inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+  transition: transform .15s ease, box-shadow .2s ease, filter .2s ease !important;
+}
+html body #roles .role-card .role-action-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+html body #roles .role-card .role-action-btn:active { transform: translateY(0); }
+html body #roles .role-card .role-action-btn:focus-visible { outline: 3px solid #8cc7a0; outline-offset: 2px; }
+html body #roles .role-card .role-action-btn + .role-action-btn {
+  background: var(--pc-paper) !important;
+  color: var(--pc-green) !important;
+  border: 1.5px solid #b9d6bf !important;
+  box-shadow: none !important;
+}
+html body #roles .role-card .role-action-btn + .role-action-btn:hover { background: var(--pc-tint) !important; filter: none; }
+
+/* ── Map figures ribbon ──────────────────────────────────── */
+html body #live-map .map-stat-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--pc-paper) !important;
+  border: 1px solid var(--pc-line) !important;
+  border-left: 1px solid var(--pc-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 1px 2px rgba(16, 51, 31, .04), 0 10px 26px -18px rgba(16, 51, 31, .3) !important;
+}
+html body #live-map .map-stat-card::before {
+  content: "";
+  position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #4f9a6c, var(--pc-green));
+}
+html body #live-map .map-stat-ico {
+  background: var(--pc-tint) !important; color: var(--pc-green) !important;
+  border: 1px solid #d3e6d5;
+}
+html body #live-map .map-stat-ico svg { color: var(--pc-green) !important; stroke: currentColor !important; }
+html body #live-map .map-stat-val { color: var(--pc-ink) !important; }
+html body #live-map .map-stat-lbl { color: var(--pc-green) !important; }
+html body #live-map .map-stat-sub { color: var(--pc-muted) !important; }
+
+@media (min-width: 769px) {
+  html body #live-map .map-stats-ribbon { gap: 18px !important; }
+  html body #live-map .map-stat-card { padding: 18px 20px 18px 22px !important; gap: 16px !important; align-items: center; }
+  html body #live-map .map-stat-ico { width: 50px !important; height: 50px !important; border-radius: 15px !important; }
+  html body #live-map .map-stat-val { font-size: 1.7rem !important; }
+  html body #live-map .map-stat-lbl { font-size: .74rem !important; letter-spacing: .07em !important; line-height: 1.35; }
+  html body #live-map .map-stat-sub { font-size: .8rem !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #roles .role-card, html body #roles .role-card .role-action-btn { transition: none !important; }
+  html body #roles .role-card:hover { transform: none; }
+}
+
+/* ── Activities & Updates: health ring + top species ─────── */
+.pub-insights {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px;
+  max-width: 1180px; margin: 0 auto 30px;
+}
+.pub-card {
+  background: linear-gradient(160deg, var(--pc-paper) 60%, var(--pc-tint-2));
+  border: 1px solid var(--pc-line); border-radius: 24px; padding: 26px 26px 22px;
+  box-shadow: 0 1px 2px rgba(16, 51, 31, .04), 0 14px 34px -18px rgba(16, 51, 31, .28);
+  min-width: 0;
+}
+.pub-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pub-card-title { margin: 0 0 18px; font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; color: var(--pc-ink); }
+.pub-card-head .pub-card-title { margin-bottom: 18px; }
+.pub-card-link { margin-bottom: 18px; color: var(--pc-green); font-weight: 700; font-size: .9rem; text-decoration: none; padding: 6px 12px; border-radius: 999px; }
+.pub-card-link:hover { background: var(--pc-tint); }
+.pub-donut-wrap { display: flex; justify-content: center; padding: 6px 0 22px; border-bottom: 1px solid var(--pc-line); }
+.pub-donut {
+  width: 190px; height: 190px; border-radius: 50%; display: grid; place-items: center;
+  background: #e3ece3; box-shadow: 0 10px 26px -14px rgba(16, 51, 31, .45);
+}
+.pub-donut-hole {
+  width: 132px; height: 132px; border-radius: 50%; background: var(--pc-paper);
+  display: grid; place-content: center; text-align: center; box-shadow: inset 0 2px 6px rgba(16, 51, 31, .08);
+}
+.pub-donut-hole strong { font-size: 2rem; font-weight: 800; color: var(--pc-ink); line-height: 1; letter-spacing: -.02em; }
+.pub-donut-hole span { margin-top: 4px; font-size: .78rem; font-weight: 600; color: var(--pc-muted); }
+.pub-legend { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pub-legend li {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px;
+  background: var(--pc-tint-2); border: 1px solid var(--pc-line); font-size: .86rem; color: var(--pc-ink); min-width: 0;
+}
+.pub-legend-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-legend-n { color: var(--pc-muted); }
+.pub-dot { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.pub-legend .pub-dot { margin-right: 0; }
+.pub-species { width: 100%; border-collapse: collapse; font-size: .9rem; color: var(--pc-ink); }
+.pub-species thead th { text-align: left; font-size: .76rem; font-weight: 600; color: var(--pc-muted); padding: 0 8px 10px; border-bottom: 1px solid var(--pc-line); }
+.pub-species tbody :is(th, td) { padding: 14px 8px; border-bottom: 1px solid #edf3ec; text-align: left; font-weight: 600; }
+.pub-species tbody th { font-weight: 700; white-space: nowrap; }
+.pub-species tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.pub-species .num { text-align: right !important; white-space: nowrap; }
+.pub-species .pub-bar-col { width: 40%; }
+.pub-bar { display: block; height: 8px; border-radius: 999px; background: #e7efe6; overflow: hidden; }
+.pub-bar > span { display: block; height: 100%; border-radius: inherit; }
+.pub-empty { text-align: center !important; color: var(--pc-muted); padding: 24px 8px !important; font-weight: 500 !important; }
+.pub-insights .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .pub-insights { grid-template-columns: 1fr; gap: 14px; margin-bottom: 18px; }
+  .pub-card { padding: 18px 16px 16px; border-radius: 18px; }
+  .pub-card-title { font-size: 1.1rem; margin-bottom: 12px; }
+  .pub-donut { width: 160px; height: 160px; }
+  .pub-donut-hole { width: 112px; height: 112px; }
+  .pub-legend { gap: 8px; }
+  .pub-legend li { padding: 8px 10px; font-size: .8rem; }
+  .pub-species .pub-bar-col { width: 30%; }
+  .pub-species thead th.num:last-child, .pub-species tbody td.num:last-child { padding-left: 4px; }
+}
+@media (max-width: 420px) {
+  .pub-species .pub-bar-col { display: none; }
+}
+@media (max-width: 480px) {
+  .pub-legend-n { display: none; }
+  .pub-legend li { gap: 7px; padding: 8px 10px; }
+}

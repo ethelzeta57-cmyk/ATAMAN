@@ -1,0 +1,309 @@
+/*
+ * ATAMAN UI — premium design layer (Tailwind source).
+ * Builds to src/css/ataman-ui.css, which every app page loads AFTER its own stylesheet.
+ *
+ * Rules of this layer (so no feature breaks):
+ *  - Restyles surfaces, type, colour, spacing and states of shared components.
+ *  - Never changes `display`, `position` or widths of containers — page JS toggles
+ *    visibility with classes like .hide/.hidden and the mobile sidebar slides in/out.
+ *  - Generic elements (tables, inputs, buttons) are scoped to the three app shells:
+ *    admin (.main-content), caretaker (.ct-main-wrapper), adopter (.ad-main-wrapper).
+ *    The public landing page and auth pages keep their own designs.
+ */
+
+/* ───────────────────────── Design tokens ───────────────────────── */
+:root {
+  /* One brand palette for every page (page files had drifted to 3 different greens) */
+  --color-primary: theme('colors.ataman.800');
+  --color-primary-light: theme('colors.ataman.100');
+
+  --ui-bg: #f4f7f5;
+  --ui-surface: #ffffff;
+  --ui-border: rgba(15, 23, 42, 0.08);
+  --ui-border-strong: rgba(15, 23, 42, 0.14);
+  --ui-text: theme('colors.slate.900');
+  --ui-text-muted: theme('colors.slate.500');
+  --ui-radius-card: 16px;
+  --ui-radius-ctl: 10px;
+  --ui-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -8px rgba(15, 23, 42, 0.08);
+  --ui-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 14px 32px -12px rgba(15, 23, 42, 0.16);
+  --ui-ring: 0 0 0 3px rgba(34, 197, 94, 0.18);
+  --ui-sidebar-bg: linear-gradient(180deg, #0c3d23 0%, #082c18 55%, #052010 100%);
+}
+
+/* ───────────────────────── Base typography ───────────────────────── */
+body:has(:is(.sidebar, .ct-sidebar, .ad-sidebar)) {
+  background: var(--ui-bg) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper) {
+  background:
+    radial-gradient(1200px 400px at 85% -120px, rgba(34, 197, 94, 0.07), transparent 70%),
+    var(--ui-bg) !important;
+}
+
+/* Thin, quiet scrollbars */
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper, .sidebar, .ct-sidebar, .ad-sidebar, .table-responsive) {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+/* ───────────────────────── Sidebar (all three shells) ───────────────────────── */
+:is(.sidebar, .ct-sidebar, .ad-sidebar) {
+  background: var(--ui-sidebar-bg) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow: 4px 0 24px -12px rgba(2, 44, 22, 0.5) !important;
+}
+:is(.sidebar-logo, .ct-logo-wrap, .ad-logo-wrap) {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+:is(.sb-brand-name, .ct-brand-text, .ad-brand-text) {
+  letter-spacing: -0.01em;
+}
+.sidebar-section-label {
+  @apply !tw-text-[10.5px] !tw-font-bold !tw-uppercase;
+  letter-spacing: 0.14em !important;
+  color: rgba(187, 247, 208, 0.45) !important;
+}
+
+:is(.nav-link, .ct-nav-link, .ad-nav-link) {
+  @apply !tw-rounded-xl !tw-font-medium;
+  color: rgba(236, 253, 245, 0.72) !important;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+}
+:is(.nav-link, .ct-nav-link, .ad-nav-link):hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+:is(.nav-ico, .ct-nav-ico, .ad-nav-ico) {
+  opacity: 0.85;
+}
+:is(.nav-item.active > .nav-link, .nav-item.active .nav-link, .nav-link.active,
+    .ct-nav-item.active .ct-nav-link, .ct-nav-link.active,
+    .ad-nav-item.active .ad-nav-link, .ad-nav-link.active) {
+  background: linear-gradient(90deg, rgba(74, 222, 128, 0.22) 0%, rgba(74, 222, 128, 0.08) 100%) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 0 0 1px rgba(134, 239, 172, 0.22), 0 6px 16px -10px rgba(34, 197, 94, 0.6) !important;
+}
+:is(.nav-item.active .nav-ico, .ct-nav-item.active .ct-nav-ico, .ad-nav-item.active .ad-nav-ico) {
+  opacity: 1;
+  color: theme('colors.ataman.300') !important;
+}
+
+/* Sidebar footer / user pill */
+:is(.sidebar-user-row, .ct-sidebar-footer) {
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+  background: rgba(0, 0, 0, 0.12) !important;
+}
+:is(.sb-user-avatar, .ct-user-avatar, .ad-user-avatar) {
+  background: linear-gradient(135deg, theme('colors.ataman.400'), theme('colors.ataman.600')) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12) !important;
+  font-weight: 700 !important;
+}
+
+/* ───────────────────────── Top bar ───────────────────────── */
+:is(.topbar, .top-navbar, .ct-header, .ad-header) {
+  background: rgba(255, 255, 255, 0.82) !important;
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid var(--ui-border) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset !important;
+}
+:is(.topbar-title h1, .dash-title, .page-title, .nav-page-title, .ct-header-titles h1, .ad-header-left h1) {
+  color: var(--ui-text) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+}
+:is(.topbar-sub, .topbar-title p, .dash-subtitle, .page-subtitle, .nav-page-subtitle, .ct-header-titles p, .ad-header-left p) {
+  color: var(--ui-text-muted) !important;
+  font-weight: 500 !important;
+}
+
+/* ───────────────────────── Cards ───────────────────────── */
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper) :is(.card, .ct-card, .ad-card) {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: var(--ui-radius-card) !important;
+  box-shadow: var(--ui-shadow-card) !important;
+}
+:is(.card-ttl, .card-title, .section-title, .ct-card-title, .ad-card-title) {
+  color: var(--ui-text) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+}
+
+/* KPI / summary cards: keep their colour accents, upgrade surface + hover */
+:is(.stat-card, .summary-card, .ct-stat-card, .ad-stat-card, .sum-item, .ov-item, .qa-btn) {
+  border-radius: 14px !important;
+  box-shadow: var(--ui-shadow-card) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+:is(.stat-card, .summary-card, .ct-stat-card, .ad-stat-card, .qa-btn):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ui-shadow-hover) !important;
+}
+:is(.stat-value, .ct-stat-number, .ad-stat-value, .sc-value, .ov-val, .impact-val, .s-num) {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em !important;
+}
+:is(.stat-label, .ct-stat-label, .ad-stat-label, .sc-label, .ov-lbl, .impact-label, .s-label) {
+  color: var(--ui-text-muted) !important;
+  font-weight: 600 !important;
+}
+
+/* ── Fix: fixed-column grids overflowed their cards (dashboard Quick Actions,
+      adopter KPI row, etc.). Let them wrap responsively instead. ── */
+:is(.stats-grid, .user-summary-grid, .ad-stats-grid, .ct-stats-grid, .summary-cards-grid, .kpi-grid) {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important;
+}
+.sum-grid {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
+}
+.qa-grid {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)) !important;
+}
+/* Overview tiles stretched to the full card height; keep them content-sized */
+:is(.ov-grid, .ad-impact-grid, .impact-summary-grid) {
+  align-content: start !important;
+}
+
+/* ───────────────────────── Buttons ───────────────────────── */
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper, .topbar, .ct-header, .ad-header) :is(button, .btn, a[class*="btn"]) {
+  white-space: nowrap;
+}
+:is(.btn-primary, .hdr-sync-btn) {
+  background: linear-gradient(180deg, theme('colors.ataman.700') 0%, theme('colors.ataman.800') 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(5, 46, 22, 0.6) !important;
+  border-radius: var(--ui-radius-ctl) !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(5, 46, 22, 0.25), 0 6px 14px -8px rgba(22, 101, 52, 0.7) !important;
+  transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+:is(.btn-primary, .hdr-sync-btn):hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+:is(.btn-primary, .hdr-sync-btn):active {
+  transform: translateY(0);
+  filter: brightness(0.97);
+}
+:is(.btn-outline-sm, .date-range-btn, .btn-page, .filter-pill) {
+  background: #ffffff !important;
+  border: 1px solid var(--ui-border-strong) !important;
+  border-radius: var(--ui-radius-ctl) !important;
+  color: theme('colors.slate.700') !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+:is(.btn-outline-sm, .date-range-btn, .btn-page, .filter-pill):hover:not(:disabled) {
+  background: theme('colors.slate.50') !important;
+  border-color: rgba(15, 23, 42, 0.22) !important;
+}
+:is(.filter-pill.active, .filter-pill.is-active) {
+  background: theme('colors.ataman.800') !important;
+  border-color: theme('colors.ataman.800') !important;
+  color: #ffffff !important;
+}
+.btn-icon {
+  border-radius: var(--ui-radius-ctl) !important;
+}
+:is(button, .btn, a[class*="btn"]):focus-visible {
+  outline: none !important;
+  box-shadow: var(--ui-ring) !important;
+}
+
+/* ───────────────────────── Form controls ───────────────────────── */
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper, .modal-card, .modal-content, [class*="modal"])
+  :is(input[type="text"], input[type="email"], input[type="search"], input[type="number"], input[type="tel"],
+      input[type="password"], input[type="date"], input[type="url"], input:not([type]), select, textarea) {
+  border-color: var(--ui-border-strong) !important;
+  border-radius: var(--ui-radius-ctl) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper, .modal-card, .modal-content, [class*="modal"])
+  :is(input, select, textarea):focus {
+  outline: none !important;
+  border-color: theme('colors.ataman.500') !important;
+  box-shadow: var(--ui-ring) !important;
+}
+:is(.form-group label, .m-label) {
+  color: theme('colors.slate.700') !important;
+  font-weight: 600 !important;
+}
+
+/* ───────────────────────── Tables ───────────────────────── */
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper) table thead th {
+  background: #f8faf9 !important;
+  color: theme('colors.slate.500') !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.07em !important;
+  border-bottom: 1px solid var(--ui-border) !important;
+}
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper) table tbody td {
+  border-bottom-color: rgba(15, 23, 42, 0.06) !important;
+}
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper) table tbody tr {
+  transition: background-color 0.12s ease;
+}
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper) table tbody tr:hover > td {
+  background-color: rgba(240, 253, 244, 0.65);
+}
+/* Pills/badges inside tables should never break across lines (outside tables long pills may wrap) */
+:is(.main-content, .ct-main-wrapper, .ad-main-wrapper) table :is(.status-badge, [class*="-badge"], [class*="badge-"], [class*="-pill"]) {
+  white-space: nowrap;
+}
+
+/* ───────────────────────── Modals & drawers ───────────────────────── */
+:is(.modal-overlay, .modal-backdrop, .drawer-overlay) {
+  background-color: rgba(15, 23, 42, 0.48) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+:is(.modal-card, .modal-content, .modal-box) {
+  border-radius: 20px !important;
+  border: 1px solid var(--ui-border) !important;
+  box-shadow: 0 24px 64px -16px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+}
+.modal-header {
+  border-bottom: 1px solid var(--ui-border) !important;
+}
+.modal-footer {
+  border-top: 1px solid var(--ui-border) !important;
+  background: #fafbfa !important;
+}
+.modal-close-btn {
+  border-radius: 10px !important;
+  transition: background-color 0.15s ease !important;
+}
+.modal-close-btn:hover {
+  background: theme('colors.slate.100') !important;
+}
+
+/* Dropdown menus (profile / notifications) */
+:is(.ct-profile-dropdown, .ct-notif-dropdown, .ad-profile-dropdown, .ad-notif-dropdown) {
+  border-radius: 16px !important;
+  border: 1px solid var(--ui-border) !important;
+  box-shadow: 0 20px 48px -16px rgba(15, 23, 42, 0.3) !important;
+}
+
+/* Toasts */
+.toast {
+  border-radius: 12px !important;
+  box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.35) !important;
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  :is(.stat-card, .summary-card, .ct-stat-card, .ad-stat-card, .qa-btn, .btn-primary, .hdr-sync-btn) {
+    transition: none !important;
+    transform: none !important;
+  }
+}
