@@ -76,6 +76,8 @@ function initFirebaseAuth() {
 
         if (sbUserName) sbUserName.textContent = displayName;
         if (sbUserAvatar) sbUserAvatar.textContent = initials;
+        // Re-sync live Firestore data now that Firebase Auth is confirmed ready
+        try { loadDashboardData(); } catch (_) {}
       }
     });
   } else {

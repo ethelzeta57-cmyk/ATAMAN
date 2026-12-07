@@ -1096,9 +1096,13 @@ function initModals() {
     }
 
     function finalizeMonitoring(photoUrl) {
-      selectedTree.health = selectedHealth.toLowerCase().replace(' ', '');
+      const hl = String(selectedHealth || 'Healthy').toLowerCase();
+      const normStatus = hl.includes('need') ? 'needs-care' : (hl.includes('crit') ? 'critical' : (hl.includes('dead') ? 'dead' : 'healthy'));
+      const uiHealthKey = normStatus === 'needs-care' ? 'needs' : normStatus;
+
+      selectedTree.health = uiHealthKey;
       selectedTree.healthLabel = selectedHealth;
-      selectedTree.status = selectedHealth.toLowerCase() === 'needs care' ? 'needs' : selectedHealth.toLowerCase();
+      selectedTree.status = normStatus;
       selectedTree.lastCheck = getMyTreesRealtimeDate(0);
       selectedTree.nextMonitoring = getMyTreesRealtimeDate(-7);
       if (newHeight) selectedTree.height = `${newHeight} meters`;
@@ -1111,42 +1115,39 @@ function initModals() {
       selectedTree.history.unshift({
         date: getMyTreesRealtimeDate(0),
         health: selectedHealth,
-        class: selectedTree.health,
+        class: uiHealthKey,
         notes: remarks + (photoUrl ? ' (Evidence Photo Attached)' : ''),
         photoUrl: photoUrl || null,
         caretaker: getActiveCaretakerName()
       });
       if (window.ATAMAN_PHOTOS) selectedTree.history = window.ATAMAN_PHOTOS.trimHistory(selectedTree.history);
 
-      // Update main trees cache so adopter can see real-time updates & photo proof
+      const monitoringUpdate = {
+        health: selectedHealth,
+        status: normStatus,
+        lastCheck: selectedTree.lastCheck,
+        lastMon: selectedTree.lastCheck,
+        nextMonitoring: selectedTree.nextMonitoring,
+        latestRemarks: remarks,
+        adopterEvaluationNeeded: isDamagedOrCritical,
+        history: selectedTree.history,
+        updatedAt: new Date().toISOString()
+      };
+      if (photoUrl) monitoringUpdate.latestPhotoUrl = photoUrl;
+      if (newHeight) monitoringUpdate.height = `${newHeight} meters`;
+      if (newDiam) monitoringUpdate.trunkDiam = `${newDiam} cm`;
+
+      // Update local trees cache safely (quota-safe via ATAMAN_DB.setLocalTrees)
       try {
         let allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
         if (Array.isArray(allTrees)) {
           const idx = allTrees.findIndex(t => String(t.id) === String(selectedTree.id));
           if (idx !== -1) {
-            // Save only the monitoring result. The screen record carries display values
-            // (e.g. adopted count as treeCount) that must not overwrite the real batch.
-            const hl = String(selectedHealth || '').toLowerCase();
-            const monitoringUpdate = {
-              health: selectedHealth,
-              status: hl.includes('need') ? 'needs-care' : (hl.includes('crit') ? 'critical' : (hl.includes('dead') ? 'dead' : 'healthy')),
-              lastCheck: selectedTree.lastCheck,
-              lastMon: selectedTree.lastCheck,
-              nextMonitoring: selectedTree.nextMonitoring,
-              latestRemarks: remarks,
-              adopterEvaluationNeeded: isDamagedOrCritical,
-              history: selectedTree.history,
-              updatedAt: new Date().toISOString()
-            };
-            if (photoUrl) monitoringUpdate.latestPhotoUrl = photoUrl;
-            if (newHeight) monitoringUpdate.height = `${newHeight} meters`;
-            if (newDiam) monitoringUpdate.trunkDiam = `${newDiam} cm`;
             allTrees[idx] = { ...allTrees[idx], ...monitoringUpdate };
-            localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
-            localStorage.setItem('saplink_trees_cache', JSON.stringify(allTrees));
-            // Send to the cloud too (queued on the phone while offline, synced when back online)
-            if (window.ATAMAN_DB && typeof window.ATAMAN_DB.updateTree === 'function') {
-              window.ATAMAN_DB.updateTree(selectedTree.id, monitoringUpdate).catch(() => {});
+            if (window.ATAMAN_DB && typeof window.ATAMAN_DB.setLocalTrees === 'function') {
+              window.ATAMAN_DB.setLocalTrees(allTrees);
+            } else {
+              localStorage.setItem('ATAMAN_trees_cache', JSON.stringify(allTrees));
             }
           }
         }
@@ -1161,7 +1162,7 @@ function initModals() {
       if (window.ATAMAN_INCENTIVES && typeof window.ATAMAN_INCENTIVES.recordMonthlyTreeUpdate === 'function') {
         window.ATAMAN_INCENTIVES.recordMonthlyTreeUpdate({
           treeId: selectedTree.id,
-          status: selectedTree.health === 'needs' ? 'needs-care' : selectedTree.health,
+          status: normStatus,
           height: selectedTree.height,
           notes: remarks,
           photoUrl: photoUrl,
@@ -1169,23 +1170,23 @@ function initModals() {
         });
       }
 
+      // Always send full monitoring update (including health, status, remarks, photo, history) to Firestore
       if (window.ATAMAN_DB) {
-        window.ATAMAN_DB.updateTree(selectedTree.id, {
-          status: selectedTree.health === 'needs' ? 'needs-care' : selectedTree.health,
-          health: selectedTree.healthLabel,
-          lastMon: selectedTree.lastCheck,
-          height: selectedTree.height,
-          trunkDiam: selectedTree.diameter,
-          lastCheck: selectedTree.lastCheck,
-          latestPhotoUrl: photoUrl || null
-        });
-        window.ATAMAN_DB.addMonitoringLog({
-          treeId: selectedTree.id,
-          status: selectedTree.health === 'needs' ? 'needs-care' : selectedTree.health,
-          remarks: remarks,
-          photoUrl: photoUrl || null,
-          caretaker: getActiveCaretakerName()
-        });
+        if (typeof window.ATAMAN_DB.updateTree === 'function') {
+          window.ATAMAN_DB.updateTree(selectedTree.id, monitoringUpdate).catch((err) => {
+            console.warn('Firestore updateTree failed:', err);
+          });
+        }
+        if (typeof window.ATAMAN_DB.addMonitoringLog === 'function') {
+          window.ATAMAN_DB.addMonitoringLog({
+            treeId: selectedTree.id,
+            status: normStatus,
+            health: selectedHealth,
+            remarks: remarks,
+            photoUrl: photoUrl || null,
+            caretaker: getActiveCaretakerName()
+          }).catch(() => {});
+        }
       }
       showCtToast(`✅ Monitoring recorded for ${selectedTree.id}! Condition update sent to Adopter.`);
     }

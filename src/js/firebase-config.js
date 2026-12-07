@@ -1535,10 +1535,44 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
     /* ── TREES CRUD ── */
 
+    // Wait briefly for Firebase Auth to restore an existing session before reading protected collections
+    _waitForAuthReady(timeoutMs = 3500) {
+      if (!firebaseAuth || typeof firebaseAuth.onAuthStateChanged !== 'function') {
+        return Promise.resolve(null);
+      }
+      if (firebaseAuth.currentUser) {
+        return Promise.resolve(firebaseAuth.currentUser);
+      }
+      return new Promise((resolve) => {
+        let done = false;
+        let unsub = null;
+        const finish = (u) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (typeof unsub === 'function') {
+            try { unsub(); } catch (_) {}
+          }
+          resolve(u || null);
+        };
+        const timer = setTimeout(() => finish(firebaseAuth.currentUser || null), timeoutMs);
+        try {
+          unsub = firebaseAuth.onAuthStateChanged((u) => {
+            if (u) finish(u);
+          });
+        } catch (_) {
+          finish(null);
+        }
+      });
+    },
+
     // Get all trees (from Firestore or fallback cache)
     async getTrees() {
       if (this.isFirestore && firestoreDb) {
         try {
+          if (firebaseAuth && !firebaseAuth.currentUser) {
+            await this._waitForAuthReady(3500);
+          }
           const snapshot = await firestoreDb.collection('trees').get().catch(() => null);
           if (snapshot) {
             let trees = [];
@@ -1567,7 +1601,7 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       return { data: cached || [], source: 'local' };
     },
 
-    // Real-time listener for trees
+    // Real-time listener for trees (auth-aware so pre-auth permission-denied never kills the listener)
     onTreesChange(callback) {
       // 1. Immediately provide cached local data so UI paints instantly
       const cached = this.getLocalTrees() || [];
@@ -1585,43 +1619,72 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
       let isUnsubscribed = false;
       let unsubscribeSnapshot = null;
+      let unsubscribeAuth = null;
 
-      // 3. Connect Cloud Firestore real-time listener if ready & on http/https
-      if (this.isFirestore && firestoreDb && window.location.protocol.startsWith('http')) {
+      const attachSnapshot = () => {
+        if (isUnsubscribed || unsubscribeSnapshot) return;
+        if (!this.isFirestore || !firestoreDb || !window.location.protocol.startsWith('http')) return;
+        if (typeof firestoreDb.collection !== 'function') return;
         try {
-          if (typeof firestoreDb.collection === 'function') {
-            const unsub = firestoreDb.collection('trees').onSnapshot(
-              snapshot => {
-                if (isUnsubscribed) return;
-                try {
-                  const trees = [];
-                  snapshot.forEach(doc => {
-                    trees.push({ id: doc.id, ...doc.data() });
-                  });
-                  if (trees.length > 0) {
-                    this.setLocalTrees(trees);
-                    if (typeof callback === 'function') callback(trees, 'firestore');
+          unsubscribeSnapshot = firestoreDb.collection('trees').onSnapshot(
+            snapshot => {
+              if (isUnsubscribed) return;
+              try {
+                const trees = [];
+                snapshot.forEach(doc => {
+                  trees.push({ id: doc.id, ...doc.data() });
+                });
+                if (trees.length > 0) {
+                  this.setLocalTrees(trees);
+                  if (typeof callback === 'function') callback(trees, 'firestore');
+                } else {
+                  const local = this.getLocalTrees();
+                  if (local && local.length > 0) {
+                    if (typeof callback === 'function') callback(local, 'local');
                   } else {
-                    const local = this.getLocalTrees();
-                    if (local && local.length > 0) {
-                      if (typeof callback === 'function') callback(local, 'local');
-                    } else {
-                      if (typeof callback === 'function') callback([], 'firestore');
-                    }
+                    if (typeof callback === 'function') callback([], 'firestore');
                   }
-                } catch (parseErr) {
-                  if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
                 }
-              },
-              err => {
-                console.warn("Firestore trees snapshot error:", err);
+              } catch (parseErr) {
                 if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
               }
-            );
-            unsubscribeSnapshot = unsub;
-          }
+            },
+            err => {
+              console.warn("Firestore trees snapshot error:", err);
+              // Clear handle so auth state recovery can cleanly re-attach
+              if (typeof unsubscribeSnapshot === 'function') {
+                try { unsubscribeSnapshot(); } catch (_) {}
+              }
+              unsubscribeSnapshot = null;
+              if (typeof callback === 'function') callback(this.getLocalTrees() || [], 'local');
+            }
+          );
         } catch (subErr) {
           console.warn("Could not attach Firestore onTreesChange listener:", subErr);
+        }
+      };
+
+      // 3. Connect Cloud Firestore real-time listener once Firebase Auth is signed in
+      if (this.isFirestore && firestoreDb && window.location.protocol.startsWith('http')) {
+        if (firebaseAuth && typeof firebaseAuth.onAuthStateChanged === 'function') {
+          if (firebaseAuth.currentUser) {
+            attachSnapshot();
+          }
+          try {
+            unsubscribeAuth = firebaseAuth.onAuthStateChanged((user) => {
+              if (isUnsubscribed) return;
+              if (user) {
+                attachSnapshot();
+              } else if (typeof unsubscribeSnapshot === 'function') {
+                try { unsubscribeSnapshot(); } catch (_) {}
+                unsubscribeSnapshot = null;
+              }
+            });
+          } catch (_) {
+            attachSnapshot();
+          }
+        } else {
+          attachSnapshot();
         }
       }
 
@@ -1629,6 +1692,9 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         isUnsubscribed = true;
         if (typeof unsubscribeSnapshot === 'function') {
           try { unsubscribeSnapshot(); } catch (_) {}
+        }
+        if (typeof unsubscribeAuth === 'function') {
+          try { unsubscribeAuth(); } catch (_) {}
         }
         window.removeEventListener('ATAMAN:trees-updated', localHandler);
       };

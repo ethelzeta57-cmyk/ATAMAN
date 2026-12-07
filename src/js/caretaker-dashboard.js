@@ -547,6 +547,14 @@ function initFirebaseAuth() {
 
       syncAllProfileDisplays(displayName, initials);
       updateGreeting(displayName);
+      // Re-fetch live trees from Firestore once Firebase Auth is confirmed ready
+      if (user && window.ATAMAN_DB && typeof window.ATAMAN_DB.getTrees === 'function') {
+        window.ATAMAN_DB.getTrees().then(res => {
+          if (res && Array.isArray(res.data) && res.data.length > 0) {
+            try { syncCaretakerStats(res.data); } catch (_) {}
+          }
+        }).catch(() => {});
+      }
     });
   }
 
@@ -755,26 +763,70 @@ function initCaretakerActions() {
       e.preventDefault();
       const selectedRadio = document.querySelector('input[name="mHealth"]:checked');
       const newHealthLabel = selectedRadio ? selectedRadio.value : 'Healthy';
-      const newHealthKey = newHealthLabel.toLowerCase().replace(' ', '');
-      const mappedHealth = newHealthKey === 'needscare' ? 'needs' : newHealthKey;
+      const hl = newHealthLabel.toLowerCase();
+      const normSt = hl.includes('need') ? 'needs-care' : (hl.includes('crit') ? 'critical' : (hl.includes('dead') ? 'dead' : 'healthy'));
+      const mappedHealth = normSt === 'needs-care' ? 'needs' : normSt;
+      const isDamagedOrCritical = normSt === 'needs-care' || normSt === 'critical' || normSt === 'dead';
       const heightVal = document.getElementById('monHeight')?.value;
       const diamVal = document.getElementById('monDiameter')?.value;
-      const remarksVal = document.getElementById('monRemarks')?.value || 'Field inspection conducted';
+      const remarksVal = (document.getElementById('monRemarks')?.value || '').trim() || 'Field inspection conducted';
+      const photoInput = document.getElementById('monPhotoInput');
       const caretakerName = localStorage.getItem('ATAMAN_user_name') || 'Caretaker';
       const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+      const todayShort = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-      // Update local cache & mandatory monthly status log / mortality deduction
+      // Read & compress optional monitoring photo
+      let photoUrl = null;
+      const photoFile = photoInput && photoInput.files && photoInput.files[0];
+      if (photoFile) {
+        try {
+          if (window.ATAMAN_PHOTOS && typeof window.ATAMAN_PHOTOS.compress === 'function') {
+            photoUrl = await window.ATAMAN_PHOTOS.compress(photoFile);
+          } else {
+            photoUrl = await new Promise((resolve) => {
+              const r = new FileReader();
+              r.onload = () => resolve(r.result || null);
+              r.onerror = () => resolve(null);
+              r.readAsDataURL(photoFile);
+            });
+          }
+        } catch (_) { photoUrl = null; }
+      }
+
+      // Build complete monitoring update (ALWAYS updates both health AND status so Admin & Caretaker dashboards match)
+      let updatedHistory = [];
+      let updatedCache = null;
       try {
         const raw = localStorage.getItem('ATAMAN_trees_cache');
-        if (raw) {
-          const cache = JSON.parse(raw);
-          const idx = cache.findIndex(t => t.id === currentMonTreeId);
+        const cache = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(cache)) {
+          const idx = cache.findIndex(t => String(t.id) === String(currentMonTreeId));
+          const existingHist = (idx !== -1 && Array.isArray(cache[idx].history)) ? cache[idx].history.slice() : [];
+          existingHist.unshift({
+            date: todayShort,
+            health: newHealthLabel,
+            class: mappedHealth,
+            notes: remarksVal + (photoUrl ? ' (Evidence Photo Attached)' : ''),
+            photoUrl: photoUrl || null,
+            caretaker: caretakerName
+          });
+          updatedHistory = (window.ATAMAN_PHOTOS && typeof window.ATAMAN_PHOTOS.trimHistory === 'function')
+            ? window.ATAMAN_PHOTOS.trimHistory(existingHist)
+            : existingHist.slice(0, 20);
+
           if (idx !== -1) {
-            const normSt = mappedHealth === 'needs' ? 'needs-care' : mappedHealth;
+            cache[idx].health = newHealthLabel;
             cache[idx].status = normSt;
             cache[idx].lastMon = todayStr;
+            cache[idx].lastCheck = todayShort;
+            cache[idx].latestRemarks = remarksVal;
+            cache[idx].adopterEvaluationNeeded = isDamagedOrCritical;
+            cache[idx].history = updatedHistory;
+            cache[idx].updatedAt = new Date().toISOString();
+            if (photoUrl) cache[idx].latestPhotoUrl = photoUrl;
             if (heightVal) cache[idx].height = Number(heightVal);
             if (diamVal) cache[idx].trunkDiam = Number(diamVal);
+            updatedCache = cache;
             if (window.ATAMAN_DB && typeof window.ATAMAN_DB.setLocalTrees === 'function') {
               window.ATAMAN_DB.setLocalTrees(cache);
             } else {
@@ -785,30 +837,46 @@ function initCaretakerActions() {
         if (window.ATAMAN_INCENTIVES && typeof window.ATAMAN_INCENTIVES.recordMonthlyTreeUpdate === 'function') {
           window.ATAMAN_INCENTIVES.recordMonthlyTreeUpdate({
             treeId: currentMonTreeId,
-            status: mappedHealth === 'needs' ? 'needs-care' : mappedHealth,
+            status: normSt,
             height: heightVal ? `${heightVal} meters` : undefined,
             notes: remarksVal,
+            photoUrl: photoUrl || undefined,
             caretakerName: caretakerName
           });
         }
       } catch (_) {}
 
+      const monitoringUpdate = {
+        health: newHealthLabel,
+        status: normSt,
+        lastMon: todayStr,
+        lastCheck: todayShort,
+        latestRemarks: remarksVal,
+        adopterEvaluationNeeded: isDamagedOrCritical,
+        updatedAt: new Date().toISOString()
+      };
+      if (updatedHistory.length > 0) monitoringUpdate.history = updatedHistory;
+      if (photoUrl) monitoringUpdate.latestPhotoUrl = photoUrl;
+      if (heightVal) monitoringUpdate.height = Number(heightVal);
+      if (diamVal) monitoringUpdate.trunkDiam = Number(diamVal);
+
       // Update Firestore if available
       if (window.ATAMAN_DB) {
         if (typeof window.ATAMAN_DB.updateTree === 'function') {
           try {
-            await window.ATAMAN_DB.updateTree(currentMonTreeId, {
-              status: mappedHealth === 'needs' ? 'needs-care' : mappedHealth,
-              lastMon: todayStr
-            });
-          } catch (_) {}
+            await window.ATAMAN_DB.updateTree(currentMonTreeId, monitoringUpdate);
+          } catch (err) {
+            console.warn('Firestore monitoring update error:', err);
+          }
         }
         if (typeof window.ATAMAN_DB.addMonitoringLog === 'function') {
           try {
             await window.ATAMAN_DB.addMonitoringLog({
               treeId: currentMonTreeId,
-              status: mappedHealth,
+              status: normSt,
+              health: newHealthLabel,
               remarks: remarksVal,
+              photoUrl: photoUrl || null,
               caretaker: caretakerName
             });
           } catch (_) {}
@@ -816,7 +884,7 @@ function initCaretakerActions() {
       }
 
       closeRecordModal();
-      syncCaretakerStats();
+      syncCaretakerStats(updatedCache);
       if (typeof window.refreshCaretakerNotifications === 'function') window.refreshCaretakerNotifications();
       showCtToast(`✅ Monitoring recorded for ${currentMonTreeId}! Status: ${newHealthLabel}`);
     });
