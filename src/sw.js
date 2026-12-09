@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.9.93-live-logs-sort';
+const CACHE_NAME = 'ataman-pwa-v2.9.94-cloud-sync-pill';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [

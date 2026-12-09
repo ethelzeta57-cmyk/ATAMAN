@@ -189,13 +189,81 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
   let isFirestoreReady = false;
   let persistenceReadyPromise = Promise.resolve();
   let isStorageReady = false;
+  let pendingCloudWrites = 0;
+  let syncPillTimer = null;
 
-  // Offline: a Firestore write only resolves once the server has it. Don't keep the
-  // screen waiting — the write stays queued on the device and syncs when back online.
-  function settleOrQueue(writePromise, ms = 4000) {
+  // Non-intrusive real-time cloud sync indicator (shows Syncing / Saved to cloud / Queued offline)
+  function showCloudSyncPill(state, text) {
+    try {
+      if (typeof document === 'undefined' || !document.body) return;
+      let pill = document.getElementById('atamanCloudSyncPill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'atamanCloudSyncPill';
+        pill.setAttribute('role', 'status');
+        pill.setAttribute('aria-live', 'polite');
+        pill.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:99999;padding:7px 13px;border-radius:999px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(15,23,42,0.18);transition:opacity .25s ease,transform .25s ease;pointer-events:none;opacity:0;transform:translateY(8px);';
+        document.body.appendChild(pill);
+      }
+      const styles = {
+        syncing: { bg: '#0f172a', color: '#f8fafc', border: '1px solid #334155' },
+        saved:   { bg: '#166534', color: '#ffffff', border: '1px solid #15803d' },
+        queued:  { bg: '#92400e', color: '#fef3c7', border: '1px solid #d97706' },
+        error:   { bg: '#991b1b', color: '#fee2e2', border: '1px solid #dc2626' }
+      };
+      const st = styles[state] || styles.syncing;
+      pill.style.background = st.bg;
+      pill.style.color = st.color;
+      pill.style.border = st.border;
+      pill.textContent = text;
+      pill.style.opacity = '1';
+      pill.style.transform = 'translateY(0)';
+      clearTimeout(syncPillTimer);
+      if (state !== 'syncing') {
+        syncPillTimer = setTimeout(() => {
+          pill.style.opacity = '0';
+          pill.style.transform = 'translateY(8px)';
+        }, state === 'error' ? 5000 : 2800);
+      }
+    } catch (_) {}
+  }
+
+  // Warn user before closing or refreshing the tab while a cloud write is still in progress
+  try {
+    window.addEventListener('beforeunload', (e) => {
+      if (pendingCloudWrites > 0) {
+        e.preventDefault();
+        e.returnValue = 'ATAMAN is still saving your latest update to the cloud. Please wait a moment.';
+        return e.returnValue;
+      }
+    });
+  } catch (_) {}
+
+  // Offline-safe cloud write tracker: tracks pending writes, confirms when saved to Cloud Firestore,
+  // and notifies the user if offline-queued or if a write error occurred.
+  function settleOrQueue(writePromise, ms = 4500) {
+    pendingCloudWrites++;
+    showCloudSyncPill('syncing', '☁️ Saving to cloud...');
+    const tracked = Promise.resolve(writePromise)
+      .then(() => {
+        pendingCloudWrites = Math.max(0, pendingCloudWrites - 1);
+        if (pendingCloudWrites === 0) showCloudSyncPill('saved', '✓ Saved to cloud');
+        return 'firestore';
+      })
+      .catch((err) => {
+        pendingCloudWrites = Math.max(0, pendingCloudWrites - 1);
+        console.warn('[ATAMAN Cloud Sync] Write error:', err);
+        showCloudSyncPill('error', '⚠️ Cloud sync issue — check connection');
+        throw err;
+      });
     let timer;
-    const queued = new Promise(resolve => { timer = setTimeout(() => resolve('queued'), navigator.onLine === false ? 0 : ms); });
-    return Promise.race([writePromise.then(() => 'firestore'), queued]).finally(() => clearTimeout(timer));
+    const queued = new Promise(resolve => {
+      timer = setTimeout(() => {
+        if (pendingCloudWrites > 0) showCloudSyncPill('queued', '⏳ Queued offline — will sync when online');
+        resolve('queued');
+      }, navigator.onLine === false ? 0 : ms);
+    });
+    return Promise.race([tracked, queued]).finally(() => clearTimeout(timer));
   }
 
   // Initialize Firebase SDKs if loaded in global scope
@@ -2417,12 +2485,12 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       // 3. Persist to Cloud Firestore (monitoring_logs + system_logs + tree doc)
       if (this.isFirestore && firestoreDb) {
         try {
-          await firestoreDb.collection('monitoring_logs').doc(logRecord.id).set(logRecord, { merge: true });
+          await settleOrQueue(firestoreDb.collection('monitoring_logs').doc(logRecord.id).set(logRecord, { merge: true }));
         } catch (e) {
           console.warn("Firestore addMonitoringLog error:", e);
         }
         try {
-          await firestoreDb.collection('system_logs').doc(sysLog.id).set(sysLog, { merge: true });
+          await settleOrQueue(firestoreDb.collection('system_logs').doc(sysLog.id).set(sysLog, { merge: true }));
         } catch (e) {
           console.warn("Firestore addSystemLog (monitoring) error:", e);
         }
