@@ -951,9 +951,12 @@ function updateRecentActivities() {
       if (!m) return;
       const inspector = m.caretaker || m.inspector || m.author;
       if (!inspector || inspector.includes('Awaiting') || inspector === 'Unassigned') return;
-      const sp = m.species || 'Native Tree';
-      const count = m.treeCount || 1;
-      const loc = m.barangay || m.location || 'Catbalogan';
+      const matchedT = (currentTrees || []).find(t => t && String(t.id) === String(m.treeId));
+      const sp = m.species
+        || (matchedT && typeof matchedT.species === 'object' ? matchedT.species.common : matchedT?.species)
+        || matchedT?.commonName || 'Native Tree';
+      const count = m.treeCount || (matchedT ? Number(matchedT.takenCount || matchedT.treeCount || 1) : 1);
+      const loc = m.barangay || m.location || matchedT?.barangay || matchedT?.location || 'Catbalogan';
       const healthTxt = m.health || (String(m.status || '').includes('need') ? 'Needs Care' : (String(m.status || '').includes('crit') ? 'Critical' : (String(m.status || '').includes('dead') ? 'Dead' : 'Healthy')));
       const hl = healthTxt.toLowerCase();
       const iconCls = (hl.includes('crit') || hl.includes('dead')) ? 'ai-red' : (hl.includes('need') ? 'ai-amber' : 'ai-green');
@@ -986,7 +989,7 @@ function updateRecentActivities() {
   activities.sort((a, b) => b.ts - a.ts);
 
   let html = '';
-  activities.slice(0, 5).forEach(item => {
+  activities.slice(0, 10).forEach(item => {
     html += `
       <div class="act-item">
         <div class="act-ico ${item.iconClass}">

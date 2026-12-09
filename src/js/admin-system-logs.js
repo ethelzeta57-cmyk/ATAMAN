@@ -930,8 +930,15 @@
       || (rawSt.includes('need') ? 'Needs Care' : (rawSt.includes('crit') ? 'Critical' : (rawSt.includes('dead') ? 'Dead' : 'Healthy')));
     const level = (rawSt.includes('crit') || rawSt.includes('dead')) ? 'error' : (rawSt.includes('need') ? 'warning' : 'info');
     const tsIso = m.timestamp || (m.timestampMs ? new Date(Number(m.timestampMs)).toISOString() : new Date().toISOString());
-    const sp = m.species || 'Native Tree';
-    const brgy = m.barangay || m.location || 'Catbalogan';
+    let matchedTree = null;
+    try {
+      const trees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
+      matchedTree = Array.isArray(trees) ? trees.find(t => t && String(t.id) === String(m.treeId)) : null;
+    } catch (_) {}
+    const sp = m.species
+      || (matchedTree && typeof matchedTree.species === 'object' ? matchedTree.species.common : matchedTree?.species)
+      || matchedTree?.commonName || 'Native Tree';
+    const brgy = m.barangay || m.location || matchedTree?.barangay || matchedTree?.location || 'Catbalogan';
     const ct = m.caretaker || m.inspector || m.author || 'Caretaker';
     return normalizeLogRecord({
       id: m.id ? ('MON-' + String(m.id).replace(/^LOG-/, '')) : ('MON-' + Date.now()),
