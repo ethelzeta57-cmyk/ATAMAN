@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.9.88-admin-login-fix';
+const CACHE_NAME = 'ataman-pwa-v2.9.89-profile-retry';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [
