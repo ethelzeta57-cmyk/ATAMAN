@@ -6,6 +6,47 @@
 (function() {
   'use strict';
 
+  // ── Per-Tab Session Isolation (installed BEFORE any guard reads ATAMAN_logged_in / ATAMAN_user_role) ──
+  (function installPerTabSessionIsolation() {
+    try {
+      if (window.__ATAMAN_TAB_ISOLATION_INSTALLED__) return;
+      const PER_TAB_SESSION_KEYS = new Set([
+        'ATAMAN_logged_in',
+        'ATAMAN_user_role',
+        'ATAMAN_user_email',
+        'ATAMAN_user_name',
+        'ATAMAN_user_id',
+        'ATAMAN_caretaker_id',
+        'ATAMAN_current_user',
+        'ATAMANUser',
+        'saplink_user'
+      ]);
+      const origGet = Storage.prototype.getItem;
+      const origSet = Storage.prototype.setItem;
+      const origRemove = Storage.prototype.removeItem;
+      Storage.prototype.getItem = function (key) {
+        if (this === window.localStorage && PER_TAB_SESSION_KEYS.has(String(key))) {
+          return origGet.call(window.sessionStorage, key);
+        }
+        return origGet.call(this, key);
+      };
+      Storage.prototype.setItem = function (key, value) {
+        if (this === window.localStorage && PER_TAB_SESSION_KEYS.has(String(key))) {
+          return origSet.call(window.sessionStorage, key, value);
+        }
+        return origSet.call(this, key, value);
+      };
+      Storage.prototype.removeItem = function (key) {
+        if (this === window.localStorage && PER_TAB_SESSION_KEYS.has(String(key))) {
+          try { origRemove.call(window.localStorage, key); } catch (_) {}
+          return origRemove.call(window.sessionStorage, key);
+        }
+        return origRemove.call(this, key);
+      };
+      window.__ATAMAN_TAB_ISOLATION_INSTALLED__ = true;
+    } catch (_) {}
+  })();
+
   // Ensure localhost / 127.0.0.1 dev sessions never serve stale JS/CSS from older Service Worker CacheStorage
   try {
     if ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && 'caches' in window) {
@@ -281,9 +322,9 @@
     const isAdminPage = filename === 'dashboard.html' || rawFilename === 'dashboard' || filename.startsWith('admin-');
 
     if (isAdminPage) {
-      const rawRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase();
+      const rawRole = (sessionStorage.getItem('ATAMAN_user_role') || localStorage.getItem('ATAMAN_user_role') || '').toLowerCase();
       const isAdmin = rawRole === 'admin' || rawRole === 'administrator' || rawRole.includes('admin');
-      const isLoggedIn = localStorage.getItem('ATAMAN_logged_in') === 'true';
+      const isLoggedIn = (sessionStorage.getItem('ATAMAN_logged_in') || localStorage.getItem('ATAMAN_logged_in')) === 'true';
 
       if (!isLoggedIn || !isAdmin) {
         console.warn(`[ATAMAN RBAC] Unauthorized admin access to "${filename}". Redirecting to login.html`);
