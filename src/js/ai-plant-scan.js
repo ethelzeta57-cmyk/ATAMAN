@@ -132,12 +132,19 @@
     const notATreeSubject = ['object', 'person_or_animal', 'non_tree_plant'].includes(subjectType);
     // Not a tree / object / non-tree plant / too unclear: no health verdict — ask for a real tree photo instead
     const unusable = !r.demo && (r.photoQuality === 'not_a_tree' || notATreeSubject || (r.photoQuality === 'unclear' && (r.confidence || 0) < 0.5));
-    const cond = !unusable && r.condition && LABELS[r.condition] ? r.condition : null;
+    let cond = !unusable && r.condition && LABELS[r.condition] ? r.condition : null;
+    const issues = Array.isArray(r.issues) ? r.issues : [];
+    const sick = !r.demo && !unusable && (r.sicknessDetected || issues.length > 0);
+    // Guarantee displayed & assigned health status matches detected issue severity
+    if (cond && sick && cond !== 'dead') {
+      const hasSevere = issues.some(i => i && i.severity === 'severe');
+      const modCount = issues.filter(i => i && i.severity === 'moderate').length;
+      if (hasSevere || modCount >= 2) cond = 'critical';
+      else if (cond === 'healthy') cond = 'needs-care';
+    }
     const pct = Math.round((r.confidence || 0) * 100);
     el.dataset.condition = cond || 'unclear';
     el.dataset.subjectType = subjectType || '';
-    const issues = Array.isArray(r.issues) ? r.issues : [];
-    const sick = !r.demo && !unusable && (r.sicknessDetected || issues.length > 0);
     const gemini = !r.demo && /gemini/i.test(r.provider || '');
     const by = gemini ? 'Gemini AI' : 'AI';
     const TYPE = { disease: 'Disease', pest: 'Pest', nutrient: 'Nutrient', water: 'Water', sun: 'Sun', damage: 'Damage', other: 'Other' };
@@ -145,6 +152,40 @@
       tree: 'Tree', sapling: 'Sapling', non_tree_plant: 'Non-tree plant',
       object: 'Object', person_or_animal: 'Person / Animal', unclear: 'Unclear photo'
     };
+    const COND_EMOJI = { healthy: '🟢', 'needs-care': '🟡', critical: '🔴', dead: '⚫' };
+
+    // Automatically assign the scanned health status & AI report into the monitoring form
+    function applyResultToForm(forceRemarks) {
+      if (!cond) return false;
+      let assigned = false;
+      const radio = document.querySelector(`input[name="newHealth"][value="${LABELS[cond]}"]`)
+        || document.querySelector(`input[name="mHealth"][value="${LABELS[cond]}"]`);
+      if (radio) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event('change', { bubbles: true }));
+        assigned = true;
+      }
+      const remarks = $('monRemarks');
+      if (remarks) {
+        const sickText = sick
+          ? 'Issues detected: ' + issues.map(i => `${i.name} (${i.severity || 'moderate'}${i.treatment ? '; treatment: ' + i.treatment : ''})`).join('; ') + '.'
+          : (!r.demo && cond === 'healthy' ? 'No sickness detected.' : '');
+        const spNote = r.speciesMatch === 'mismatch'
+          ? `Species check: possible mismatch (expected ${ctx.species || 'registered'}, looks like ${r.detectedSpecies || 'another species'}).`
+          : (r.speciesMatch === 'match' ? `Species verified (${ctx.species || r.detectedSpecies || 'tree'}).` : '');
+        const text = [spNote, sickText, ...(r.findings || []), ...(r.careSteps || []).map(s => 'Action: ' + s)].filter(Boolean).join(' ');
+        const prefix = r.demo
+          ? '[Photo estimate] '
+          : (gemini ? `[Gemini AI · ${LABELS[cond]}] ` : `[AI · ${LABELS[cond]}] `);
+        if (forceRemarks || !remarks.value.trim() || remarks.value.startsWith('[')) {
+          remarks.value = prefix + (text || r.summary || LABELS[cond]);
+        }
+      }
+      return assigned;
+    }
+
+    // Auto-assign immediately for valid tree/sapling scans (never for non-tree/object photos)
+    const autoAssigned = (!unusable && cond) ? applyResultToForm(false) : false;
 
     let verdict = '';
     if (unusable) {
@@ -153,9 +194,9 @@
         : (r.photoQuality === 'not_a_tree' ? 'No tree was found in this photo — please retake it' : 'The photo is too unclear — please retake it');
       verdict = `<div class="ai-verdict is-sick" role="alert"><span class="ai-verdict-ico" aria-hidden="true">✕</span><div><b>Not a valid tree photo</b><small>${whatText}</small></div></div>`;
     } else if (!r.demo && cond) {
-      if (sick) verdict = `<div class="ai-verdict is-sick" role="alert"><span class="ai-verdict-ico" aria-hidden="true">⚠</span><div><b>Sickness detected by ${by}</b><small>${issues.length} problem${issues.length === 1 ? '' : 's'} found — see below</small></div></div>`;
-      else if (cond === 'healthy') verdict = `<div class="ai-verdict is-ok"><span class="ai-verdict-ico" aria-hidden="true">✓</span><div><b>Approved by ${by}</b><small>No sickness detected</small></div></div>`;
-      else verdict = `<div class="ai-verdict is-warn"><span class="ai-verdict-ico" aria-hidden="true">!</span><div><b>Flagged by ${by}</b><small>${LABELS[cond]} — no specific sickness named</small></div></div>`;
+      if (sick) verdict = `<div class="ai-verdict is-sick" role="alert"><span class="ai-verdict-ico" aria-hidden="true">⚠</span><div><b>Problem detected · Status: ${LABELS[cond]}</b><small>${issues.length} issue${issues.length === 1 ? '' : 's'} found by ${by} — health status automatically assigned</small></div></div>`;
+      else if (cond === 'healthy') verdict = `<div class="ai-verdict is-ok"><span class="ai-verdict-ico" aria-hidden="true">✓</span><div><b>Status: Healthy (Approved by ${by})</b><small>No sickness detected — health status automatically assigned</small></div></div>`;
+      else verdict = `<div class="ai-verdict is-warn"><span class="ai-verdict-ico" aria-hidden="true">!</span><div><b>Status: ${LABELS[cond]} (Flagged by ${by})</b><small>Health status automatically assigned based on scan</small></div></div>`;
     }
 
     // Species & Subject verification banner (when a valid tree/sapling was detected)
@@ -189,10 +230,10 @@
       </div>
       ${verdict}
       ${speciesHtml}
-      ${cond ? `<div class="ai-scan-result"><span class="ai-scan-badge is-${cond}">${LABELS[cond]}</span><span class="ai-scan-conf">${pct}% sure</span></div>` : (unusable ? '' : '<p class="ai-scan-unclear">Couldn’t judge this photo.</p>')}
+      ${cond ? `<div class="ai-scan-result" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="ai-scan-badge is-${cond}">${COND_EMOJI[cond] || ''} ${LABELS[cond]}</span><span class="ai-scan-conf">${pct}% sure</span>${autoAssigned ? '<span style="font-size:11px;font-weight:700;color:#15803d;background:#dcfce7;padding:3px 8px;border-radius:999px;">✓ Auto-assigned</span>' : ''}</div>` : (unusable ? '' : '<p class="ai-scan-unclear">Couldn’t judge this photo.</p>')}
       ${r.summary ? `<p class="ai-scan-summary">${esc(r.summary)}</p>` : ''}
       <div class="ai-scan-actions">
-        ${cond ? '<button type="button" class="ai-scan-use">Use suggestion</button>' : ''}
+        ${cond ? `<button type="button" class="ai-scan-use">${autoAssigned ? 'Status assigned ✓ (Re-apply)' : 'Use suggestion'}</button>` : ''}
         <button type="button" class="ai-scan-retake">Retake photo</button>
       </div>
       ${issuesHtml}
@@ -202,24 +243,10 @@
         ${(r.careSteps || []).length ? `<p class="ai-scan-sub">Suggested care</p><ul>${r.careSteps.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
       </details>` : ''}
       ${r.note ? `<p class="ai-scan-note">${esc(r.note)}</p>` : ''}
-      <p class="ai-scan-foot">${gemini ? `Checked by Google Gemini${r.checkedAt ? ' · ' + esc(new Date(r.checkedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })) : ''}. ` : ''}You confirm the final condition before saving.</p>`;
+      <p class="ai-scan-foot">${gemini ? `Checked by Google Gemini${r.checkedAt ? ' · ' + esc(new Date(r.checkedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })) : ''}. ` : ''}Health status is automatically assigned from the report; you can adjust it before saving.</p>`;
     el.querySelector('.ai-scan-use')?.addEventListener('click', () => {
-      const radio = document.querySelector(`input[name="newHealth"][value="${LABELS[cond]}"]`)
-        || document.querySelector(`input[name="mHealth"][value="${LABELS[cond]}"]`);
-      if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
-      const remarks = $('monRemarks');
-      if (remarks) {
-        const sickText = sick
-          ? 'Sickness detected: ' + issues.map(i => `${i.name} (${i.severity || 'moderate'}${i.treatment ? '; treatment: ' + i.treatment : ''})`).join('; ') + '.'
-          : (!r.demo && cond === 'healthy' ? 'No sickness detected.' : '');
-        const spNote = r.speciesMatch === 'mismatch'
-          ? `Species check: possible mismatch (expected ${ctx.species || 'registered'}, looks like ${r.detectedSpecies || 'another species'}).`
-          : (r.speciesMatch === 'match' ? `Species verified (${ctx.species || r.detectedSpecies || 'tree'}).` : '');
-        const text = [spNote, sickText, ...(r.findings || []), ...(r.careSteps || []).map(s => 'Action: ' + s)].filter(Boolean).join(' ');
-        const prefix = r.demo ? '[Photo estimate] ' : (gemini ? (sick ? '[Gemini AI — sickness detected] ' : cond === 'healthy' ? '[Gemini AI approved] ' : '[Gemini AI] ') : '[AI suggestion] ');
-        if (!remarks.value.trim() || remarks.value.startsWith('[')) remarks.value = prefix + text;
-      }
-      el.querySelector('.ai-scan-use').textContent = 'Suggestion applied ✓';
+      applyResultToForm(true);
+      el.querySelector('.ai-scan-use').textContent = 'Report applied ✓';
     });
     el.querySelector('.ai-scan-retake')?.addEventListener('click', () => openCamera());
   }

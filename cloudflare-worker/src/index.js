@@ -378,6 +378,20 @@ export default {
         }));
 
       result.sicknessDetected = result.issues.length > 0;
+      const CONDS = ["healthy", "needs-care", "critical", "dead"];
+      const COND_LABELS = { healthy: "Healthy", "needs-care": "Needs Care", critical: "Critical", dead: "Dead" };
+      result.condition = CONDS.includes(result.condition) ? result.condition : "healthy";
+      // Guarantee assigned health status always matches detected issues severity for valid trees/saplings
+      if (result.photoQuality !== "not_a_tree" && result.issues.length > 0 && result.condition !== "dead") {
+        const hasSevere = result.issues.some(i => i.severity === "severe");
+        const moderateCount = result.issues.filter(i => i.severity === "moderate").length;
+        if (hasSevere || moderateCount >= 2) {
+          result.condition = "critical";
+        } else if (result.condition === "healthy") {
+          result.condition = "needs-care";
+        }
+      }
+      result.healthStatusLabel = result.photoQuality === "not_a_tree" ? "" : (COND_LABELS[result.condition] || "Healthy");
       result.provider = "Google Gemini";
       result.model = usedModel;
       result.checkedAt = new Date().toISOString();
