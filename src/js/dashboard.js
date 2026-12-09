@@ -876,7 +876,7 @@ function updateRecentActivities() {
           if (seenKeys.has(textKey)) return;
           seenKeys.add(textKey);
 
-          let ts = Date.now();
+          let ts = Date.parse(ad.adoptedAt || ad.createdAt || ad.joinedDate || '2026-12-01T00:00:00Z') || Date.parse('2026-12-01T00:00:00Z');
           if (tItem.adoptedAt) {
             const parsed = new Date(tItem.adoptedAt).getTime();
             if (!isNaN(parsed)) ts = parsed;
@@ -900,9 +900,9 @@ function updateRecentActivities() {
         if (seenKeys.has(textKey)) return;
         seenKeys.add(textKey);
 
-        let ts = Date.now();
-        if (ad.adoptedAt || ad.joinedDate) {
-          const parsed = new Date(ad.adoptedAt || ad.joinedDate).getTime();
+        let ts = Date.parse('2026-12-01T00:00:00Z');
+        if (ad.adoptedAt || ad.createdAt || ad.joinedDate) {
+          const parsed = new Date(ad.adoptedAt || ad.createdAt || ad.joinedDate).getTime();
           if (!isNaN(parsed)) ts = parsed;
         }
 

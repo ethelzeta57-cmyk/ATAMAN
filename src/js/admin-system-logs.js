@@ -222,9 +222,13 @@
         }
       }
 
-      // 4. Date filter
-      if (selectedDateFilter === 'today' && !log.timestamp.startsWith('2026-08-31')) return false;
-      if (selectedDateFilter === 'yesterday' && !log.timestamp.startsWith('2026-08-30')) return false;
+      // 4. Date filter (real dynamic today / yesterday in local ISO date)
+      if (selectedDateFilter === 'today' || selectedDateFilter === 'yesterday') {
+        const ref = new Date();
+        if (selectedDateFilter === 'yesterday') ref.setDate(ref.getDate() - 1);
+        const ymd = ref.toISOString().slice(0, 10);
+        if (!String(log.timestamp || '').startsWith(ymd)) return false;
+      }
 
       // 5. User filter
       if (selectedUserFilter !== 'all' && !log.user.includes(selectedUserFilter)) return false;
@@ -257,7 +261,7 @@
     const errors = allLogs.filter(l => l.level === 'error' || l.level === 'critical').length;
     const security = allLogs.filter(l => l.level === 'security' || l.module === 'Authentication').length;
     const system = allLogs.filter(l => l.userType === 'system' || l.module === 'System' || l.module === 'Database').length;
-    const trees = allLogs.filter(l => l.targetId?.startsWith('TR-') || l.module === 'Tree Registry').length;
+    const trees = allLogs.filter(l => l.targetId?.startsWith('TR-') || l.targetId?.startsWith('EXT-') || l.module === 'Tree Registry' || l.module === 'Monitoring').length;
     const changes = allLogs.filter(l => l.details?.diff).length;
     const media = allLogs.filter(l => l.details?.file || l.actionIcon === '📷').length;
 
@@ -945,15 +949,26 @@
       timestamp: tsIso,
       timestampMs: Number(m.timestampMs) || Date.parse(tsIso) || Date.now(),
       user: ct,
-      role: 'Caretaker',
+      userRole: 'Caretaker',
+      userType: 'caretaker',
       action: m.type ? `Maintenance Logged (${m.type})` : `Field Monitoring: ${healthLabel}`,
+      actionIcon: '🌳',
       module: 'Monitoring',
       targetId: m.treeId || 'TREE',
       level: level,
       status: 'Success',
       ip: m.ip || 'Field Session',
       device: m.device || 'ATAMAN Portal',
-      details: `${ct} updated ${m.treeId || 'tree'} (${sp}, Brgy. ${brgy}) → ${healthLabel}.${m.remarks ? ' Remarks: ' + m.remarks : ''}`
+      location: `Brgy. ${brgy}, Catbalogan City`,
+      details: {
+        treeId: m.treeId || 'TREE',
+        species: sp,
+        barangay: brgy,
+        caretaker: ct,
+        health: healthLabel,
+        remarks: m.remarks || 'Field inspection conducted',
+        summary: `${ct} updated ${m.treeId || 'tree'} (${sp}, Brgy. ${brgy}) → ${healthLabel}.${m.remarks ? ' Remarks: ' + m.remarks : ''}`
+      }
     });
   }
 
