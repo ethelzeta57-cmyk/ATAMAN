@@ -3,7 +3,7 @@
  * Provides offline caching, network-resilient fallbacks, and PWA installation support.
  */
 
-const CACHE_NAME = 'ataman-pwa-v2.9.85-tab-isolation';
+const CACHE_NAME = 'ataman-pwa-v2.9.86-auth-fix';
 
 // Core Application Shell Assets to Pre-cache
 const PRECACHE_ASSETS = [

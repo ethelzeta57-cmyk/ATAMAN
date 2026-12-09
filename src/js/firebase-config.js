@@ -187,6 +187,7 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
   let firebaseStorage = null;
   let isFirebaseReady = false;
   let isFirestoreReady = false;
+  let persistenceReadyPromise = Promise.resolve();
   let isStorageReady = false;
 
   // Offline: a Firestore write only resolves once the server has it. Don't keep the
@@ -210,9 +211,10 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         firebaseAuth = firebase.auth();
         // Use per-tab SESSION persistence so signing into another role in a second tab
         // never hijacks or switches the signed-in account in this tab.
+        // Store the promise so waitForAuthUser / onAuthStateChanged wait for SESSION storage to mount.
         try {
           if (firebase.auth.Auth && firebase.auth.Auth.Persistence && firebase.auth.Auth.Persistence.SESSION) {
-            firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
+            persistenceReadyPromise = firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
           }
         } catch (_) {}
         isFirebaseReady = true;
@@ -763,6 +765,8 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       let normEmail = isEmail ? inputLower : '';
       if (localMatch && localMatch.email) {
         normEmail = localMatch.email.toLowerCase().trim();
+      } else if (inputLower === 'ataman_admin' || inputLower === 'admin') {
+        normEmail = 'admin@ataman.catbalogan.gov.ph';
       } else if (!isEmail) {
         normEmail = `${inputLower}@ataman.local`;
       }
@@ -1118,10 +1122,10 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
     },
 
     waitForAuthUser() {
-      return new Promise(resolve => {
+      return persistenceReadyPromise.then(() => new Promise(resolve => {
         if (!this.isFirebase || !firebaseAuth) { resolve(null); return; }
         const off = firebaseAuth.onAuthStateChanged(u => { off(); resolve(u); });
-      });
+      }));
     },
 
     async verifySession() {
@@ -1156,32 +1160,34 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         callback(null);
         return;
       }
-      firebaseAuth.onAuthStateChanged(async (user) => {
-        if (!user) {
-          this.clearLocalSession();
-          callback(null);
-          return;
-        }
-        const v = await this.verifyUser(user);
-        if (!v.valid) {
-          await this.invalidateSession();
-          callback(null);
-          this.redirectToLogin(v.reason);
-          return;
-        }
-        const role = v.role || this.normalizeRole(localStorage.getItem('ATAMAN_user_role'));
-        const verifiedName = (v.profile && (v.profile.displayName || v.profile.name)) || user.displayName || (user.email ? user.email.split('@')[0] : 'ATAMAN User');
-        this.setLocalSession({
-          uid: user.uid,
-          email: user.email,
-          displayName: verifiedName,
-          role: role,
-          empId: (v.profile && v.profile.empId) || undefined
-        });
-        callback({
-          displayName: verifiedName,
-          email: user.email,
-          role: role
+      persistenceReadyPromise.then(() => {
+        firebaseAuth.onAuthStateChanged(async (user) => {
+          if (!user) {
+            this.clearLocalSession();
+            callback(null);
+            return;
+          }
+          const v = await this.verifyUser(user);
+          if (!v.valid) {
+            await this.invalidateSession();
+            callback(null);
+            this.redirectToLogin(v.reason);
+            return;
+          }
+          const role = v.role || this.normalizeRole(localStorage.getItem('ATAMAN_user_role'));
+          const verifiedName = (v.profile && (v.profile.displayName || v.profile.name)) || user.displayName || (user.email ? user.email.split('@')[0] : 'ATAMAN User');
+          this.setLocalSession({
+            uid: user.uid,
+            email: user.email,
+            displayName: verifiedName,
+            role: role,
+            empId: (v.profile && v.profile.empId) || undefined
+          });
+          callback({
+            displayName: verifiedName,
+            email: user.email,
+            role: role
+          });
         });
       });
     },
@@ -1610,29 +1616,31 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       if (!firebaseAuth || typeof firebaseAuth.onAuthStateChanged !== 'function') {
         return Promise.resolve(null);
       }
-      if (firebaseAuth.currentUser) {
-        return Promise.resolve(firebaseAuth.currentUser);
-      }
-      return new Promise((resolve) => {
-        let done = false;
-        let unsub = null;
-        const finish = (u) => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          if (typeof unsub === 'function') {
-            try { unsub(); } catch (_) {}
-          }
-          resolve(u || null);
-        };
-        const timer = setTimeout(() => finish(firebaseAuth.currentUser || null), timeoutMs);
-        try {
-          unsub = firebaseAuth.onAuthStateChanged((u) => {
-            if (u) finish(u);
-          });
-        } catch (_) {
-          finish(null);
+      return persistenceReadyPromise.then(() => {
+        if (firebaseAuth.currentUser) {
+          return firebaseAuth.currentUser;
         }
+        return new Promise((resolve) => {
+          let done = false;
+          let unsub = null;
+          const finish = (u) => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            if (typeof unsub === 'function') {
+              try { unsub(); } catch (_) {}
+            }
+            resolve(u || null);
+          };
+          const timer = setTimeout(() => finish(firebaseAuth.currentUser || null), timeoutMs);
+          try {
+            unsub = firebaseAuth.onAuthStateChanged((u) => {
+              if (u) finish(u);
+            });
+          } catch (_) {
+            finish(null);
+          }
+        });
       });
     },
 
