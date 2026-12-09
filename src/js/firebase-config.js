@@ -209,14 +209,10 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
       if (firebase.auth) {
         firebaseAuth = firebase.auth();
-        // Use per-tab SESSION persistence so signing into another role in a second tab
-        // never hijacks or switches the signed-in account in this tab.
-        // Store the promise so waitForAuthUser / onAuthStateChanged wait for SESSION storage to mount.
-        try {
-          if (firebase.auth.Auth && firebase.auth.Auth.Persistence && firebase.auth.Auth.Persistence.SESSION) {
-            persistenceReadyPromise = firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
-          }
-        } catch (_) {}
+        // IMPORTANT: Do NOT call setPersistence(SESSION) at page startup — calling it during
+        // initialization in Firebase v10 compat overwrites the restored sessionStorage user with null.
+        // Instead, setPersistence(SESSION) is called only during signIn / signUp, and Firebase Auth
+        // automatically restores the tab's sessionStorage user on every page load.
         isFirebaseReady = true;
       }
 
@@ -777,6 +773,10 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       }
       const rejected = ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/user-not-found'];
       try {
+        // Clear any leftover legacy LOCAL (IndexedDB) user on this tab before switching to per-tab SESSION
+        if (firebaseAuth.currentUser) {
+          await firebaseAuth.signOut().catch(() => {});
+        }
         if (firebase.auth && firebase.auth.Auth && firebase.auth.Auth.Persistence && firebase.auth.Auth.Persistence.SESSION) {
           await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
         }
