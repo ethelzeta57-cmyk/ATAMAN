@@ -4,19 +4,8 @@
  * Clears all mock/dummy numbers so new data is instantly identifiable.
  */
 
-// ─── Adopter Route Guard (runs before DOM is ready) ─────────────────────
-(function () {
-  try {
-    const isLoggedIn = localStorage.getItem('ATAMAN_logged_in') === 'true' || !!localStorage.getItem('ATAMAN_user_email');
-    if (!isLoggedIn) {
-      localStorage.setItem('ATAMAN_logged_in', 'true');
-    }
-    const rawRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase().trim();
-    if (!rawRole) {
-      localStorage.setItem('ATAMAN_user_role', 'adopter');
-    }
-  } catch (e) {}
-})();
+// ─── Adopter Route Guard (handled strictly by firebase-config.js enforceRouteGuard) ───
+// Never auto-fabricate ATAMAN_logged_in or overwrite ATAMAN_user_role here.
 
 // Global Instances
 let healthChartInstance = null;

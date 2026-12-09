@@ -180,17 +180,20 @@ function renderPaginationControls(totalItems, currentPage = 1, pageSize = 10) {
 
 function isCurrentUserAdopter() {
   try {
+    // Always trust the verified authenticated role first — never let URL params or referrer
+    // overwrite a Caretaker or Admin session (or vice versa).
+    const rawRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase().trim();
+    if (rawRole === 'caretaker' || rawRole === 'admin' || rawRole === 'administrator') {
+      return false;
+    }
+    if (rawRole === 'adopter' || rawRole.includes('adopter')) {
+      return true;
+    }
     const params = new URLSearchParams(window.location.search);
     if ((params.get('role') || '').toLowerCase().includes('adopter')) {
-      localStorage.setItem('ATAMAN_user_role', 'adopter');
       return true;
     }
     if ((document.referrer || '').toLowerCase().includes('adopter-dashboard')) {
-      localStorage.setItem('ATAMAN_user_role', 'adopter');
-      return true;
-    }
-    const rawRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase().trim();
-    if (rawRole === 'adopter' || rawRole.includes('adopter')) {
       return true;
     }
     const userEmail = (localStorage.getItem('ATAMAN_user_email') || '').toLowerCase().trim();
@@ -201,7 +204,6 @@ function isCurrentUserAdopter() {
       (userName && (u.displayName || u.name || '').toLowerCase().trim() === userName)
     );
     if (matchedUser && String(matchedUser.role || '').toLowerCase().includes('adopter')) {
-      localStorage.setItem('ATAMAN_user_role', 'adopter');
       return true;
     }
   } catch (e) {}
@@ -249,7 +251,7 @@ function applyAdopterModeUI() {
         </a>
       </li>
       <li class="ct-nav-item">
-        <a href="/pages/adopter/adopter-dashboard.html" class="ct-nav-link">
+        <a href="/pages/adopter/adopter-dashboard.html?action=adopt" class="ct-nav-link">
           <svg class="ct-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
           </svg>
@@ -257,7 +259,7 @@ function applyAdopterModeUI() {
         </a>
       </li>
       <li class="ct-nav-item">
-        <a href="/pages/adopter/adopter-dashboard.html" class="ct-nav-link">
+        <a href="/pages/adopter/adopter-dashboard.html#adHealthActivity" class="ct-nav-link">
           <svg class="ct-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
             <polyline points="14 2 14 8 20 8"/>
@@ -268,7 +270,7 @@ function applyAdopterModeUI() {
         </a>
       </li>
       <li class="ct-nav-item">
-        <a href="/pages/adopter/adopter-dashboard.html" class="ct-nav-link">
+        <a href="/pages/adopter/adopter-dashboard.html#adImpactSummaryCard" class="ct-nav-link">
           <svg class="ct-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
             <path d="m15 9-6 6"/>
@@ -286,7 +288,7 @@ function applyAdopterModeUI() {
         </a>
       </li>
       <li class="ct-nav-item">
-        <a href="/pages/adopter/adopter-dashboard.html" class="ct-nav-link">
+        <a href="/pages/adopter/adopter-dashboard.html#adRecentActivitiesCard" class="ct-nav-link">
           <svg class="ct-nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
             <line x1="16" x2="16" y1="2" y2="6"/>

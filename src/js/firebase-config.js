@@ -13,6 +13,56 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 (function () {
   'use strict';
 
+  // ── Per-Tab Session Isolation ───────────────────────────────────────────
+  // Keep user identity keys strictly isolated per browser tab (sessionStorage)
+  // so opening an Adopter in one tab and a Caretaker/Admin in another tab NEVER
+  // overwrites or switches the other tab's logged-in account.
+  // Shared data caches (trees, adopters, caretakers) remain in localStorage.
+  (function installPerTabSessionIsolation() {
+    try {
+      if (window.__ATAMAN_TAB_ISOLATION_INSTALLED__) return;
+      const PER_TAB_SESSION_KEYS = new Set([
+        'ATAMAN_logged_in',
+        'ATAMAN_user_role',
+        'ATAMAN_user_email',
+        'ATAMAN_user_name',
+        'ATAMAN_user_id',
+        'ATAMAN_caretaker_id',
+        'ATAMAN_current_user',
+        'ATAMANUser',
+        'saplink_user'
+      ]);
+      const origGet = Storage.prototype.getItem;
+      const origSet = Storage.prototype.setItem;
+      const origRemove = Storage.prototype.removeItem;
+
+      // Clear legacy shared-localStorage session keys once per tab if not yet migrated
+      // so a stale account in localStorage never bleeds into a fresh tab.
+      Storage.prototype.getItem = function (key) {
+        if (this === window.localStorage && PER_TAB_SESSION_KEYS.has(String(key))) {
+          return origGet.call(window.sessionStorage, key);
+        }
+        return origGet.call(this, key);
+      };
+      Storage.prototype.setItem = function (key, value) {
+        if (this === window.localStorage && PER_TAB_SESSION_KEYS.has(String(key))) {
+          return origSet.call(window.sessionStorage, key, value);
+        }
+        return origSet.call(this, key, value);
+      };
+      Storage.prototype.removeItem = function (key) {
+        if (this === window.localStorage && PER_TAB_SESSION_KEYS.has(String(key))) {
+          try { origRemove.call(window.localStorage, key); } catch (_) {}
+          return origRemove.call(window.sessionStorage, key);
+        }
+        return origRemove.call(this, key);
+      };
+      window.__ATAMAN_TAB_ISOLATION_INSTALLED__ = true;
+    } catch (isoErr) {
+      console.warn('[ATAMAN] Tab session isolation warning:', isoErr);
+    }
+  })();
+
   // Ensure one-time cache reset runs on every dashboard (even pages that don't load ATAMAN-init.js)
   const INIT_VERSION = 'ATAMAN_production_clean_slate_v20261124_p5';
   if (!localStorage.getItem(INIT_VERSION)) {
@@ -158,6 +208,13 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
 
       if (firebase.auth) {
         firebaseAuth = firebase.auth();
+        // Use per-tab SESSION persistence so signing into another role in a second tab
+        // never hijacks or switches the signed-in account in this tab.
+        try {
+          if (firebase.auth.Auth && firebase.auth.Auth.Persistence && firebase.auth.Auth.Persistence.SESSION) {
+            firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
+          }
+        } catch (_) {}
         isFirebaseReady = true;
       }
 
@@ -715,6 +772,11 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         throw { code: 'auth/network-request-failed', message: 'Sign-in service is unavailable. Check your connection and try again.' };
       }
       const rejected = ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/user-not-found'];
+      try {
+        if (firebase.auth && firebase.auth.Auth && firebase.auth.Auth.Persistence && firebase.auth.Auth.Persistence.SESSION) {
+          await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+        }
+      } catch (_) {}
       let fbUser = null;
       try {
         fbUser = (await firebaseAuth.signInWithEmailAndPassword(normEmail, password)).user;
@@ -806,6 +868,9 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
         throw { code: 'auth/network-request-failed', message: 'Registration service is unavailable. Check your connection and try again.' };
       }
       try {
+        if (firebase.auth && firebase.auth.Auth && firebase.auth.Auth.Persistence && firebase.auth.Auth.Persistence.SESSION) {
+          await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+        }
         const userCredential = await firebaseAuth.createUserWithEmailAndPassword(normEmail, password);
         firebaseUser = userCredential.user;
         isFirebaseAuth = true;
@@ -1105,14 +1170,16 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
           return;
         }
         const role = v.role || this.normalizeRole(localStorage.getItem('ATAMAN_user_role'));
+        const verifiedName = (v.profile && (v.profile.displayName || v.profile.name)) || user.displayName || (user.email ? user.email.split('@')[0] : 'ATAMAN User');
         this.setLocalSession({
           uid: user.uid,
           email: user.email,
-          displayName: user.displayName || localStorage.getItem('ATAMAN_user_name'),
-          role: role
+          displayName: verifiedName,
+          role: role,
+          empId: (v.profile && v.profile.empId) || undefined
         });
         callback({
-          displayName: user.displayName || localStorage.getItem('ATAMAN_user_name') || user.email.split('@')[0],
+          displayName: verifiedName,
           email: user.email,
           role: role
         });
@@ -1138,11 +1205,14 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
           return;
         }
         if (v.role) {
+          const fbU = firebaseAuth && firebaseAuth.currentUser;
+          const verifiedName = (v.profile && (v.profile.displayName || v.profile.name)) || (fbU && fbU.displayName) || localStorage.getItem('ATAMAN_user_name') || 'ATAMAN User';
           this.setLocalSession({
-            uid: firebaseAuth.currentUser && firebaseAuth.currentUser.uid,
-            email: (firebaseAuth.currentUser && firebaseAuth.currentUser.email) || localStorage.getItem('ATAMAN_user_email'),
-            displayName: localStorage.getItem('ATAMAN_user_name'),
-            role: v.role
+            uid: fbU && fbU.uid,
+            email: (fbU && fbU.email) || localStorage.getItem('ATAMAN_user_email'),
+            displayName: verifiedName,
+            role: v.role,
+            empId: (v.profile && v.profile.empId) || undefined
           });
           this.applyRouteGuard();
           // my-trees.html is the shared Tree Monitoring & AI Scan page (accessible to admin, caretaker, adopter);

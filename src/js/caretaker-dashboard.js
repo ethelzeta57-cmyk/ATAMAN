@@ -257,19 +257,8 @@ window.onManualCoordsChange = onManualCoordsChange;
  * ATAMAN Caretaker Dashboard Logic with Universal Authentication
  */
 
-// ─── Caretaker Route Guard (runs before DOM is ready) ─────────────────────
-(function () {
-  try {
-    const isLoggedIn = localStorage.getItem('ATAMAN_logged_in') === 'true' || !!localStorage.getItem('ATAMAN_user_email');
-    if (!isLoggedIn) {
-      localStorage.setItem('ATAMAN_logged_in', 'true');
-    }
-    const rawRole = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase().trim();
-    if (!rawRole) {
-      localStorage.setItem('ATAMAN_user_role', 'caretaker');
-    }
-  } catch (e) {}
-})();
+// ─── Caretaker Route Guard (handled strictly by firebase-config.js enforceRouteGuard) ───
+// Never auto-fabricate ATAMAN_logged_in or overwrite ATAMAN_user_role here.
 
 document.addEventListener('DOMContentLoaded', () => {
   // Always mount the Core Queue & Matrix tables first with complete resilience
@@ -895,7 +884,7 @@ function initCaretakerActions() {
   if (navMonitoring) {
     navMonitoring.addEventListener('click', (e) => {
       // Direct navigation to My Trees & Monitoring management
-      window.location.href = '/pages/adopter/my-trees.html';
+      window.location.href = '/pages/adopter/my-trees.html?role=caretaker';
     });
   }
 
@@ -1133,7 +1122,7 @@ function initCaretakerActions() {
   const viewAllPendingBtn = document.getElementById('viewAllPendingBtn');
   if (viewAllPendingBtn) {
     viewAllPendingBtn.addEventListener('click', () => {
-      window.location.href = '/pages/adopter/my-trees.html';
+      window.location.href = '/pages/adopter/my-trees.html?role=caretaker';
     });
   }
 

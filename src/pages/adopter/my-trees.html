@@ -298,17 +298,27 @@
         <script>
           (function () {
             try {
-              var n = localStorage.getItem('ATAMAN_user_name') || 'Account';
-              var r = (localStorage.getItem('ATAMAN_user_role') || '').toLowerCase();
-              var isAdp = window.location.search.indexOf('role=adopter') !== -1 || r.indexOf('adopter') !== -1;
+              var n = sessionStorage.getItem('ATAMAN_user_name') || localStorage.getItem('ATAMAN_user_name') || 'Account';
+              var r = (sessionStorage.getItem('ATAMAN_user_role') || localStorage.getItem('ATAMAN_user_role') || '').toLowerCase();
+              var isAdp = r ? (r.indexOf('adopter') !== -1) : (window.location.search.indexOf('role=adopter') !== -1);
               var ini = n.split(' ').filter(Boolean).map(function (w) { return w[0]; }).join('').toUpperCase().slice(0, 2) || 'AC';
-              var roleTxt = isAdp ? 'Tree Adopter' : 'Field Caretaker';
+              var roleTxt = isAdp ? 'Tree Adopter' : (r.indexOf('admin') !== -1 ? 'Administrator' : 'Field Caretaker');
               var elN = document.getElementById('ctUserName'); if (elN) elN.textContent = n;
               var elA = document.getElementById('avatarText'); if (elA) elA.textContent = ini;
               var elDN = document.getElementById('ddUserName'); if (elDN) elDN.textContent = n;
               var elDA = document.getElementById('ddAvatarText'); if (elDA) elDA.textContent = ini;
               var elR = document.getElementById('ctUserRole'); if (elR) elR.textContent = roleTxt;
               var elDR = document.getElementById('ddUserRoleBadge'); if (elDR) elDR.textContent = roleTxt;
+              // Prevent any flash of Caretaker sidebar links for Adopters before my-trees.js runs
+              if (isAdp) {
+                var navList = document.querySelector('.ct-nav-list');
+                if (navList) {
+                  navList.querySelectorAll('a[href*="caretaker"]').forEach(function (a) {
+                    var li = a.closest('li');
+                    if (li) li.style.display = 'none';
+                  });
+                }
+              }
             } catch (e) { }
           })();
         </script>
