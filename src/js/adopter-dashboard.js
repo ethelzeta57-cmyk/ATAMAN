@@ -11,6 +11,7 @@
 let healthChartInstance = null;
 let adopterMapInstance = null;
 let adopterMapMarkers = [];
+let adopterLiveMonitoringLogs = [];
 
 /**
  * Strict Adopter Verification:
@@ -1096,7 +1097,7 @@ function renderAdopterMap(data, filterSpecies = 'All Species') {
   }
 }
 
-/* ─── 6. Recent Activities Render ─── */
+/* ─── 6. Recent Activities Render (Live Caretaker Monitoring Updates + Adoptions) ─── */
 function renderRecentActivities(data) {
   const container = document.getElementById('adRecentActivitiesList');
   if (!container) return;
@@ -1113,7 +1114,114 @@ function renderRecentActivities(data) {
   }
 
   let html = '';
-  // Generate activities from the adopter's actual adoptions
+
+  // 1. Live Caretaker Monitoring & Maintenance Updates for this Adopter's Trees
+  try {
+    const myTreeIds = new Set((data.trees || []).map(t => String(t.id || '').trim()).filter(Boolean));
+    const treeById = new Map((data.trees || []).map(t => [String(t.id || '').trim(), t]));
+    let rawMon = Array.isArray(adopterLiveMonitoringLogs) ? adopterLiveMonitoringLogs.slice() : [];
+    try {
+      const cachedMon = JSON.parse(localStorage.getItem('ATAMAN_monitoring_logs') || '[]');
+      if (Array.isArray(cachedMon)) rawMon = rawMon.concat(cachedMon);
+    } catch (_) {}
+
+    // Also pull history entries directly from the live trees cache for each adopted tree
+    try {
+      const allLiveTrees = (window.ATAMAN_STATS && typeof window.ATAMAN_STATS.getTrees === 'function')
+        ? window.ATAMAN_STATS.getTrees()
+        : JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
+      (allLiveTrees || []).forEach(lt => {
+        if (!lt || !myTreeIds.has(String(lt.id || '').trim())) return;
+        const sp = (typeof lt.species === 'object' && lt.species) ? (lt.species.common || 'Native Tree') : (lt.species || lt.commonName || 'Native Tree');
+        if (Array.isArray(lt.history) && lt.history.length > 0) {
+          lt.history.slice(0, 5).forEach(h => {
+            if (!h) return;
+            rawMon.push({
+              treeId: lt.id,
+              species: sp,
+              barangay: lt.barangay || lt.location || 'Catbalogan',
+              caretaker: h.caretaker || lt.caretaker || 'Field Caretaker',
+              health: h.health || lt.health || 'Healthy',
+              status: h.class || lt.status || 'healthy',
+              remarks: h.notes || lt.latestRemarks || 'Field inspection recorded',
+              date: h.date || lt.lastCheck || '',
+              timestamp: h.timestamp || h.date || lt.updatedAt
+            });
+          });
+        } else if (lt.lastCheck || lt.lastMon || lt.latestRemarks) {
+          rawMon.push({
+            treeId: lt.id,
+            species: sp,
+            barangay: lt.barangay || lt.location || 'Catbalogan',
+            caretaker: lt.caretaker || 'Field Caretaker',
+            health: lt.health || 'Healthy',
+            status: lt.status || 'healthy',
+            remarks: lt.latestRemarks || 'Field condition updated',
+            date: lt.lastCheck || lt.lastMon || '',
+            timestamp: lt.updatedAt || lt.lastCheck || lt.lastMon
+          });
+        }
+      });
+    } catch (_) {}
+
+    const seenMon = new Set();
+    const myUpdates = [];
+    rawMon.forEach(m => {
+      if (!m) return;
+      const tid = String(m.treeId || '').trim();
+      if (!tid || !myTreeIds.has(tid)) return;
+      const tMeta = treeById.get(tid);
+      const healthTxt = m.health || (String(m.status || '').includes('need') ? 'Needs Care' : (String(m.status || '').includes('crit') ? 'Critical' : (String(m.status || '').includes('dead') ? 'Dead' : 'Healthy')));
+      const ctName = m.caretaker || tMeta?.caretaker || 'Field Caretaker';
+      const tsMs = Number(m.timestampMs) || Date.parse(m.timestamp || m.date || 0) || 0;
+      const key = `${tid}|${ctName.toLowerCase()}|${healthTxt.toLowerCase()}|${Math.floor(tsMs / 60000)}`;
+      if (seenMon.has(key)) return;
+      seenMon.add(key);
+      myUpdates.push({
+        treeId: tid,
+        species: m.species || tMeta?.species || 'Native Tree',
+        caretaker: ctName,
+        health: healthTxt,
+        remarks: m.remarks || m.notes || 'Field inspection conducted',
+        date: m.date || (tsMs ? new Date(tsMs).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent'),
+        tsMs: tsMs
+      });
+    });
+
+    myUpdates.sort((a, b) => (b.tsMs || 0) - (a.tsMs || 0));
+    const escTxt = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    myUpdates.slice(0, 8).forEach(u => {
+      const hl = u.health.toLowerCase();
+      const badgeStyle = hl.includes('dead')
+        ? 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;'
+        : hl.includes('crit')
+          ? 'background:#fef2f2;color:#dc2626;border:1px solid #fecaca;'
+          : hl.includes('need')
+            ? 'background:#fffbeb;color:#d97706;border:1px solid #fde68a;'
+            : 'background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;';
+      const iconCls = (hl.includes('crit') || hl.includes('dead')) ? 'ai-red' : (hl.includes('need') ? 'ai-amber' : 'ai-green');
+      html += `
+        <div class="ad-act-item">
+          <div class="ad-act-ico ${iconCls}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div class="ad-act-body">
+            <p class="ad-act-title">
+              <strong>Caretaker Update: ${escTxt(u.species)}</strong> (${escTxt(u.treeId)})
+              <span style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;${badgeStyle}">${escTxt(u.health)}</span>
+            </p>
+            <p class="ad-act-author">By ${escTxt(u.caretaker)} • ${escTxt(String(u.remarks).slice(0, 110))}</p>
+          </div>
+          <span class="ad-act-time">${escTxt(u.date)}</span>
+        </div>
+      `;
+    });
+  } catch (_) {}
+
+  // 2. Generate activities from the adopter's actual adoptions
   data.trees.forEach(t => {
     html += `
       <div class="ad-act-item">
@@ -2521,13 +2629,23 @@ function initDataSync() {
     }
   });
 
-  // 2. Custom broadcast events from admin actions
+  // 2. Custom broadcast events from admin/caretaker actions
   window.addEventListener('ATAMAN:adopters-updated', refreshAdopterDashboard);
   window.addEventListener('ATAMAN:trees-updated', refreshAdopterDashboard);
+  window.addEventListener('ATAMAN:monitoring-logs-updated', (e) => {
+    if (e.detail && Array.isArray(e.detail)) adopterLiveMonitoringLogs = e.detail;
+    refreshAdopterDashboard();
+  });
 
   // 3. Firestore live sync if connected
   if (window.ATAMAN_DB && typeof window.ATAMAN_DB.onTreesChange === 'function') {
     window.ATAMAN_DB.onTreesChange(() => {
+      refreshAdopterDashboard();
+    });
+  }
+  if (window.ATAMAN_DB && typeof window.ATAMAN_DB.onMonitoringLogsChange === 'function') {
+    window.ATAMAN_DB.onMonitoringLogsChange((logs) => {
+      if (Array.isArray(logs)) adopterLiveMonitoringLogs = logs;
       refreshAdopterDashboard();
     });
   }

@@ -914,19 +914,112 @@
     retentionForm.addEventListener('submit', handleRetentionSubmit);
 
     // Live Refresh button
-    refreshLogsBtn.addEventListener('click', () => {
+    refreshLogsBtn.addEventListener('click', async () => {
       showToast('Refreshing live audit stream...', '🔄');
-      setTimeout(() => {
-        renderLogs();
-        showToast('Audit stream is up-to-date!', '✓');
-      }, 400);
+      await pullCloudLogsOnce();
+      renderLogs();
+      showToast('Audit stream is up-to-date!', '✓');
     });
+  }
+
+  // Convert a Firestore monitoring_logs record into a unified System Audit Log row
+  function monitoringToAuditLog(m) {
+    if (!m) return null;
+    const rawSt = String(m.status || m.health || 'healthy').toLowerCase();
+    const healthLabel = m.health
+      || (rawSt.includes('need') ? 'Needs Care' : (rawSt.includes('crit') ? 'Critical' : (rawSt.includes('dead') ? 'Dead' : 'Healthy')));
+    const level = (rawSt.includes('crit') || rawSt.includes('dead')) ? 'error' : (rawSt.includes('need') ? 'warning' : 'info');
+    const tsIso = m.timestamp || (m.timestampMs ? new Date(Number(m.timestampMs)).toISOString() : new Date().toISOString());
+    const sp = m.species || 'Native Tree';
+    const brgy = m.barangay || m.location || 'Catbalogan';
+    const ct = m.caretaker || m.inspector || m.author || 'Caretaker';
+    return normalizeLogRecord({
+      id: m.id ? ('MON-' + String(m.id).replace(/^LOG-/, '')) : ('MON-' + Date.now()),
+      timestamp: tsIso,
+      timestampMs: Number(m.timestampMs) || Date.parse(tsIso) || Date.now(),
+      user: ct,
+      role: 'Caretaker',
+      action: m.type ? `Maintenance Logged (${m.type})` : `Field Monitoring: ${healthLabel}`,
+      module: 'Monitoring',
+      targetId: m.treeId || 'TREE',
+      level: level,
+      status: 'Success',
+      ip: m.ip || 'Field Session',
+      device: m.device || 'ATAMAN Portal',
+      details: `${ct} updated ${m.treeId || 'tree'} (${sp}, Brgy. ${brgy}) → ${healthLabel}.${m.remarks ? ' Remarks: ' + m.remarks : ''}`
+    });
+  }
+
+  let cloudSysLogs = [];
+  let cloudMonLogs = [];
+
+  function rebuildMergedLogs() {
+    let localSys = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem('ATAMAN_system_logs') || '[]');
+      if (Array.isArray(saved)) localSys = normalizeLogsList(saved);
+    } catch (_) {}
+
+    const combined = [
+      ...normalizeLogsList(cloudSysLogs),
+      ...cloudMonLogs.map(monitoringToAuditLog).filter(Boolean),
+      ...localSys
+    ];
+
+    // Deduplicate by id or (targetId + user + action + minute bucket)
+    const seen = new Set();
+    const deduped = [];
+    combined.forEach(log => {
+      if (!log) return;
+      const tsMs = Number(log.timestampMs) || Date.parse(log.timestamp || 0) || 0;
+      const minBucket = Math.floor(tsMs / 60000);
+      const key = `${(log.targetId || '').toLowerCase()}|${(log.user || '').toLowerCase()}|${(log.action || '').toLowerCase()}|${minBucket}`;
+      if (seen.has(log.id) || seen.has(key)) return;
+      seen.add(log.id);
+      seen.add(key);
+      deduped.push({ ...log, _tsMs: tsMs });
+    });
+
+    deduped.sort((a, b) => (b._tsMs || 0) - (a._tsMs || 0));
+    allLogs = deduped;
+    try {
+      localStorage.setItem('ATAMAN_system_logs', JSON.stringify(allLogs.slice(0, 200)));
+    } catch (_) {}
+    renderLogs();
+  }
+
+  async function pullCloudLogsOnce() {
+    if (!window.ATAMAN_DB) return;
+    try {
+      if (typeof window.ATAMAN_DB.getSystemLogs === 'function') {
+        const sLogs = await window.ATAMAN_DB.getSystemLogs(200);
+        if (Array.isArray(sLogs)) cloudSysLogs = sLogs;
+      }
+      if (typeof window.ATAMAN_DB.getMonitoringLogs === 'function') {
+        const mLogs = await window.ATAMAN_DB.getMonitoringLogs(150);
+        if (Array.isArray(mLogs)) cloudMonLogs = mLogs;
+      }
+      rebuildMergedLogs();
+    } catch (_) {}
   }
 
   // 11. INITIALIZATION
   function init() {
     setupEventListeners();
     renderLogs();
+    if (window.ATAMAN_DB) {
+      if (typeof window.ATAMAN_DB.onSystemLogsChange === 'function') {
+        window.ATAMAN_DB.onSystemLogsChange((logs) => {
+          if (Array.isArray(logs)) { cloudSysLogs = logs; rebuildMergedLogs(); }
+        });
+      }
+      if (typeof window.ATAMAN_DB.onMonitoringLogsChange === 'function') {
+        window.ATAMAN_DB.onMonitoringLogsChange((logs) => {
+          if (Array.isArray(logs)) { cloudMonLogs = logs; rebuildMergedLogs(); }
+        });
+      }
+      pullCloudLogsOnce();
+    }
   }
 
   // Live cross-tab & custom event listener for instant system audit logs

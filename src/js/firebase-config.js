@@ -2322,38 +2322,291 @@ if (typeof self !== 'undefined') self.solveSimpleChallenge = solveSimpleChalleng
       return true;
     },
 
-    /* ── MONITORING LOGS ── */
+    /* ── MONITORING & SYSTEM LOGS (CLOUD-SYNCED: CARETAKER → ADMIN → ADOPTER) ── */
     async addMonitoringLog(logData) {
+      const nowIso = new Date().toISOString();
+      const nowMs = Date.now();
+      const todayShort = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const rawStatus = String(logData.status || logData.health || 'healthy').toLowerCase();
+      const normStatus = rawStatus.includes('need') ? 'needs-care'
+        : (rawStatus.includes('crit') ? 'critical' : (rawStatus.includes('dead') ? 'dead' : 'healthy'));
+      const healthLabel = logData.health
+        || (normStatus === 'needs-care' ? 'Needs Care' : (normStatus === 'critical' ? 'Critical' : (normStatus === 'dead' ? 'Dead' : 'Healthy')));
+
+      // Enrich with tree metadata (species, barangay, adopter) so Admin & Adopter logs are complete
+      let matchedTree = null;
+      try {
+        const localTrees = this.getLocalTrees() || [];
+        matchedTree = localTrees.find(t => t && String(t.id) === String(logData.treeId));
+      } catch (_) {}
+      const spName = logData.species
+        || (matchedTree && typeof matchedTree.species === 'object' ? matchedTree.species.common : matchedTree?.species)
+        || matchedTree?.commonName || 'Native Tree';
+      const brgy = logData.barangay || matchedTree?.barangay || matchedTree?.location || 'Catbalogan';
+      const cnt = Number(logData.treeCount || matchedTree?.takenCount || matchedTree?.treeCount || 1);
+      const caretakerName = logData.caretaker || localStorage.getItem('ATAMAN_user_name') || 'Caretaker';
+
       const logRecord = {
         ...logData,
-        timestamp: new Date().toISOString(),
-        id: 'LOG-' + Date.now()
-      };
-      const treeUpdates = {
-        status: logData.status || 'healthy',
-        lastCheck: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        ...(logData.height ? { height: logData.height } : {}),
-        ...(logData.trunkDiam ? { trunkDiam: logData.trunkDiam } : {})
+        id: logData.id || ('LOG-' + nowMs),
+        treeId: logData.treeId || '',
+        species: spName,
+        barangay: brgy,
+        location: brgy,
+        treeCount: cnt,
+        caretaker: caretakerName,
+        caretakerEmail: (logData.caretakerEmail || localStorage.getItem('ATAMAN_user_email') || '').toLowerCase(),
+        adopter: matchedTree?.adopter || logData.adopter || '',
+        adopterEmail: (matchedTree?.adopterEmail || logData.adopterEmail || '').toLowerCase(),
+        status: normStatus,
+        health: healthLabel,
+        remarks: logData.remarks || logData.notes || 'Field inspection conducted',
+        date: logData.date || todayShort,
+        timestamp: nowIso,
+        timestampMs: nowMs
       };
 
-      if (this.isFirestore) {
+      const treeUpdates = {
+        status: normStatus,
+        health: healthLabel,
+        lastCheck: todayShort,
+        lastMon: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        latestRemarks: logRecord.remarks,
+        ...(logData.height ? { height: logData.height } : {}),
+        ...(logData.trunkDiam ? { trunkDiam: logData.trunkDiam } : {}),
+        ...(logData.photoUrl ? { latestPhotoUrl: logData.photoUrl } : {})
+      };
+
+      // 1. Save lightweight copy to localStorage ATAMAN_monitoring_logs (strip large inline data URLs if quota tight)
+      try {
+        const existing = JSON.parse(localStorage.getItem('ATAMAN_monitoring_logs') || '[]');
+        const list = Array.isArray(existing) ? existing : [];
+        const cacheCopy = { ...logRecord };
+        if (typeof cacheCopy.photoUrl === 'string' && cacheCopy.photoUrl.length > 60000) cacheCopy.photoUrl = '';
+        list.unshift(cacheCopy);
+        localStorage.setItem('ATAMAN_monitoring_logs', JSON.stringify(list.slice(0, 100)));
+        window.dispatchEvent(new CustomEvent('ATAMAN:monitoring-logs-updated', { detail: list.slice(0, 100) }));
+      } catch (_) {}
+
+      // 2. Build corresponding Admin System Audit Log entry
+      const devInfo = (typeof window.ATAMAN_GET_CLIENT_DEVICE_INFO === 'function')
+        ? window.ATAMAN_GET_CLIENT_DEVICE_INFO()
+        : { ip: 'Client Session', device: 'Web Browser' };
+      const sysLog = {
+        id: 'LOG-MON-' + nowMs,
+        timestamp: nowIso,
+        timestampMs: nowMs,
+        user: caretakerName,
+        role: 'Caretaker',
+        action: logData.type ? `Maintenance Logged (${logData.type})` : `Field Monitoring: ${healthLabel}`,
+        module: 'Monitoring',
+        targetId: logRecord.treeId || 'TREE',
+        level: normStatus === 'critical' || normStatus === 'dead' ? 'error' : (normStatus === 'needs-care' ? 'warning' : 'info'),
+        status: 'Success',
+        ip: devInfo.ip || 'Client Session',
+        device: devInfo.device || 'Web Browser',
+        details: `${caretakerName} updated ${logRecord.treeId} (${spName}, Brgy. ${brgy}) → ${healthLabel}. Remarks: ${logRecord.remarks}`
+      };
+      try {
+        const sysList = JSON.parse(localStorage.getItem('ATAMAN_system_logs') || '[]');
+        const mergedSys = Array.isArray(sysList) ? [sysLog, ...sysList].slice(0, 200) : [sysLog];
+        localStorage.setItem('ATAMAN_system_logs', JSON.stringify(mergedSys));
+        window.dispatchEvent(new CustomEvent('ATAMAN:logs-updated', { detail: mergedSys }));
+      } catch (_) {}
+
+      // 3. Persist to Cloud Firestore (monitoring_logs + system_logs + tree doc)
+      if (this.isFirestore && firestoreDb) {
         try {
-          await firestoreDb.collection('monitoring_logs').add(logRecord);
-          // Also update lastCheck and status on the tree document
-          if (logData.treeId) {
-            await this.updateTree(logData.treeId, treeUpdates);
-          }
+          await firestoreDb.collection('monitoring_logs').doc(logRecord.id).set(logRecord, { merge: true });
         } catch (e) {
           console.warn("Firestore addMonitoringLog error:", e);
         }
+        try {
+          await firestoreDb.collection('system_logs').doc(sysLog.id).set(sysLog, { merge: true });
+        } catch (e) {
+          console.warn("Firestore addSystemLog (monitoring) error:", e);
+        }
       }
 
-      // Update tree in local cache
       if (logData.treeId) {
         await this.updateTree(logData.treeId, treeUpdates);
       }
 
       return logRecord;
+    },
+
+    async getMonitoringLogs(limit = 100) {
+      if (this.isFirestore && firestoreDb) {
+        try {
+          if (firebaseAuth && !firebaseAuth.currentUser) {
+            await this._waitForAuthReady(3500);
+          }
+          const snap = await firestoreDb.collection('monitoring_logs').get().catch(() => null);
+          if (snap) {
+            const logs = [];
+            snap.forEach(doc => logs.push({ id: doc.id, ...doc.data() }));
+            logs.sort((a, b) => {
+              const ta = Number(a.timestampMs) || Date.parse(a.timestamp || a.date || 0) || 0;
+              const tb = Number(b.timestampMs) || Date.parse(b.timestamp || b.date || 0) || 0;
+              return tb - ta;
+            });
+            const trimmed = logs.slice(0, limit);
+            try {
+              const light = trimmed.map(l => (typeof l.photoUrl === 'string' && l.photoUrl.length > 60000) ? { ...l, photoUrl: '' } : l);
+              localStorage.setItem('ATAMAN_monitoring_logs', JSON.stringify(light));
+            } catch (_) {}
+            return trimmed;
+          }
+        } catch (e) {
+          console.warn("Firestore getMonitoringLogs error:", e);
+        }
+      }
+      try {
+        const cached = JSON.parse(localStorage.getItem('ATAMAN_monitoring_logs') || '[]');
+        return Array.isArray(cached) ? cached : [];
+      } catch (_) { return []; }
+    },
+
+    onMonitoringLogsChange(callback) {
+      try {
+        const cached = JSON.parse(localStorage.getItem('ATAMAN_monitoring_logs') || '[]');
+        if (Array.isArray(cached) && typeof callback === 'function') callback(cached, 'local');
+      } catch (_) {}
+
+      const localHandler = (e) => {
+        if (e.detail && Array.isArray(e.detail) && typeof callback === 'function') {
+          try { callback(e.detail, 'local-event'); } catch (_) {}
+        }
+      };
+      window.addEventListener('ATAMAN:monitoring-logs-updated', localHandler);
+
+      let unsub = null;
+      let unsubAuth = null;
+      let stopped = false;
+
+      const attach = () => {
+        if (stopped || unsub || !this.isFirestore || !firestoreDb || !window.location.protocol.startsWith('http')) return;
+        try {
+          unsub = firestoreDb.collection('monitoring_logs').onSnapshot(
+            snap => {
+              if (stopped) return;
+              const logs = [];
+              snap.forEach(doc => logs.push({ id: doc.id, ...doc.data() }));
+              logs.sort((a, b) => {
+                const ta = Number(a.timestampMs) || Date.parse(a.timestamp || a.date || 0) || 0;
+                const tb = Number(b.timestampMs) || Date.parse(b.timestamp || b.date || 0) || 0;
+                return tb - ta;
+              });
+              try {
+                const light = logs.slice(0, 100).map(l => (typeof l.photoUrl === 'string' && l.photoUrl.length > 60000) ? { ...l, photoUrl: '' } : l);
+                localStorage.setItem('ATAMAN_monitoring_logs', JSON.stringify(light));
+              } catch (_) {}
+              if (typeof callback === 'function') callback(logs, 'firestore');
+            },
+            err => {
+              console.warn("Firestore monitoring_logs snapshot error:", err);
+              if (typeof unsub === 'function') { try { unsub(); } catch (_) {} }
+              unsub = null;
+            }
+          );
+        } catch (_) {}
+      };
+
+      if (firebaseAuth && typeof firebaseAuth.onAuthStateChanged === 'function') {
+        if (firebaseAuth.currentUser) attach();
+        try {
+          unsubAuth = firebaseAuth.onAuthStateChanged(u => {
+            if (stopped) return;
+            if (u) attach();
+            else if (typeof unsub === 'function') { try { unsub(); } catch (_) {} unsub = null; }
+          });
+        } catch (_) { attach(); }
+      } else {
+        attach();
+      }
+
+      return () => {
+        stopped = true;
+        if (typeof unsub === 'function') { try { unsub(); } catch (_) {} }
+        if (typeof unsubAuth === 'function') { try { unsubAuth(); } catch (_) {} }
+        window.removeEventListener('ATAMAN:monitoring-logs-updated', localHandler);
+      };
+    },
+
+    async getSystemLogs(limit = 200) {
+      if (this.isFirestore && firestoreDb) {
+        try {
+          if (firebaseAuth && !firebaseAuth.currentUser) {
+            await this._waitForAuthReady(3500);
+          }
+          const snap = await firestoreDb.collection('system_logs').get().catch(() => null);
+          if (snap) {
+            const logs = [];
+            snap.forEach(doc => logs.push({ id: doc.id, ...doc.data() }));
+            logs.sort((a, b) => {
+              const ta = Number(a.timestampMs) || Date.parse(a.timestamp || 0) || 0;
+              const tb = Number(b.timestampMs) || Date.parse(b.timestamp || 0) || 0;
+              return tb - ta;
+            });
+            return logs.slice(0, limit);
+          }
+        } catch (e) {
+          console.warn("Firestore getSystemLogs error:", e);
+        }
+      }
+      try {
+        const cached = JSON.parse(localStorage.getItem('ATAMAN_system_logs') || '[]');
+        return Array.isArray(cached) ? cached : [];
+      } catch (_) { return []; }
+    },
+
+    onSystemLogsChange(callback) {
+      let unsub = null;
+      let unsubAuth = null;
+      let stopped = false;
+
+      const attach = () => {
+        if (stopped || unsub || !this.isFirestore || !firestoreDb || !window.location.protocol.startsWith('http')) return;
+        try {
+          unsub = firestoreDb.collection('system_logs').onSnapshot(
+            snap => {
+              if (stopped) return;
+              const logs = [];
+              snap.forEach(doc => logs.push({ id: doc.id, ...doc.data() }));
+              logs.sort((a, b) => {
+                const ta = Number(a.timestampMs) || Date.parse(a.timestamp || 0) || 0;
+                const tb = Number(b.timestampMs) || Date.parse(b.timestamp || 0) || 0;
+                return tb - ta;
+              });
+              if (typeof callback === 'function') callback(logs, 'firestore');
+            },
+            err => {
+              console.warn("Firestore system_logs snapshot error:", err);
+              if (typeof unsub === 'function') { try { unsub(); } catch (_) {} }
+              unsub = null;
+            }
+          );
+        } catch (_) {}
+      };
+
+      if (firebaseAuth && typeof firebaseAuth.onAuthStateChanged === 'function') {
+        if (firebaseAuth.currentUser) attach();
+        try {
+          unsubAuth = firebaseAuth.onAuthStateChanged(u => {
+            if (stopped) return;
+            if (u) attach();
+            else if (typeof unsub === 'function') { try { unsub(); } catch (_) {} unsub = null; }
+          });
+        } catch (_) { attach(); }
+      } else {
+        attach();
+      }
+
+      return () => {
+        stopped = true;
+        if (typeof unsub === 'function') { try { unsub(); } catch (_) {} }
+        if (typeof unsubAuth === 'function') { try { unsubAuth(); } catch (_) {} }
+      };
     },
 
     /* ── FIREBASE STORAGE: UPLOAD PHOTO ── */

@@ -29,6 +29,7 @@ let currentTrees = [];
 let currentAdopters = [];
 let currentCaretakers = [];
 let currentUsers = [];
+let currentMonitoringLogs = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   initFirebaseAuth();
@@ -917,33 +918,60 @@ function updateRecentActivities() {
     });
   }
 
-  // 3. Real Caretaker Field Monitoring Logs (only verified caretaker entries)
+  // 3. Real Caretaker Field Monitoring Logs (from Firestore monitoring_logs + cached logs + tree.history)
   try {
-    const rawMon = JSON.parse(localStorage.getItem('ATAMAN_monitoring_logs') || '[]');
-    if (Array.isArray(rawMon)) {
-      rawMon.slice(0, 3).forEach(m => {
-        if (!m) return;
-        const inspector = m.caretaker || m.inspector || m.author;
-        if (!inspector || inspector.includes('Awaiting') || inspector === 'Unassigned') return;
-        const sp = m.species || 'Native Tree';
-        const count = m.treeCount || 1;
-        const loc = m.barangay || m.location || 'Catbalogan';
+    let rawMon = Array.isArray(currentMonitoringLogs) && currentMonitoringLogs.length > 0 ? currentMonitoringLogs.slice() : [];
+    try {
+      const cachedMon = JSON.parse(localStorage.getItem('ATAMAN_monitoring_logs') || '[]');
+      if (Array.isArray(cachedMon)) rawMon = rawMon.concat(cachedMon);
+    } catch (_) {}
 
-        const textKey = `mon_${m.treeId || ''}_${inspector}_${m.timestamp || m.date}`.toLowerCase();
-        if (seenKeys.has(textKey)) return;
-        seenKeys.add(textKey);
-
-        const ts = Number(m.timestamp) || Date.now();
-        activities.push({
-          iconClass: 'ai-green',
-          iconSvg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-          desc: `Field Inspection: <strong>${count}x ${sp}</strong> in ${loc}`,
-          actor: `Caretaker: ${inspector} • Status: ${m.health || 'Healthy'}`,
-          time: formatTimeAgo(ts),
-          ts: ts
+    // Also include latest history entries directly from live currentTrees
+    (currentTrees || []).forEach(t => {
+      if (!t || !Array.isArray(t.history) || t.history.length === 0) return;
+      const sp = (typeof t.species === 'object' && t.species) ? (t.species.common || 'Native Tree') : (t.species || t.commonName || 'Native Tree');
+      const brgy = t.barangay || t.location || 'Catbalogan';
+      t.history.slice(0, 2).forEach(h => {
+        if (!h) return;
+        rawMon.push({
+          treeId: t.id,
+          species: sp,
+          barangay: brgy,
+          treeCount: Number(t.takenCount || t.treeCount || 1),
+          caretaker: h.caretaker || t.caretaker || 'Caretaker',
+          health: h.health || t.health || 'Healthy',
+          status: h.class || t.status || 'healthy',
+          remarks: h.notes || t.latestRemarks || '',
+          timestamp: h.timestamp || h.date || t.updatedAt
         });
       });
-    }
+    });
+
+    rawMon.forEach(m => {
+      if (!m) return;
+      const inspector = m.caretaker || m.inspector || m.author;
+      if (!inspector || inspector.includes('Awaiting') || inspector === 'Unassigned') return;
+      const sp = m.species || 'Native Tree';
+      const count = m.treeCount || 1;
+      const loc = m.barangay || m.location || 'Catbalogan';
+      const healthTxt = m.health || (String(m.status || '').includes('need') ? 'Needs Care' : (String(m.status || '').includes('crit') ? 'Critical' : (String(m.status || '').includes('dead') ? 'Dead' : 'Healthy')));
+      const hl = healthTxt.toLowerCase();
+      const iconCls = (hl.includes('crit') || hl.includes('dead')) ? 'ai-red' : (hl.includes('need') ? 'ai-amber' : 'ai-green');
+
+      const ts = Number(m.timestampMs) || Date.parse(m.timestamp || m.date || 0) || Date.now();
+      const textKey = `mon_${m.treeId || ''}_${inspector}_${healthTxt}_${Math.floor(ts / 60000)}`.toLowerCase();
+      if (seenKeys.has(textKey)) return;
+      seenKeys.add(textKey);
+
+      activities.push({
+        iconClass: iconCls,
+        iconSvg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        desc: `Field Monitoring (${m.treeId || 'Tree'}): <strong>${count}x ${sp}</strong> in ${loc} — <strong>${healthTxt}</strong>`,
+        actor: `Caretaker: ${inspector}${m.remarks ? ' • ' + String(m.remarks).slice(0, 70) : ''}`,
+        time: formatTimeAgo(ts),
+        ts: ts
+      });
+    });
   } catch (_) { }
 
   if (activities.length === 0) {
@@ -1162,6 +1190,14 @@ function initRealtimeSync() {
             currentTrees = trees;
           }
           renderAllDashboardMetrics();
+        }
+      });
+    }
+    if (typeof window.ATAMAN_DB.onMonitoringLogsChange === 'function') {
+      window.ATAMAN_DB.onMonitoringLogsChange((logs) => {
+        if (Array.isArray(logs)) {
+          currentMonitoringLogs = logs;
+          updateRecentActivities();
         }
       });
     }
