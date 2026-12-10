@@ -38,10 +38,30 @@ function mapRawTreeToMyTree(t) {
     caretaker: (t.caretaker && t.caretaker !== 'None' && t.caretaker !== 'Unassigned' && !t.caretaker.toLowerCase().includes('awaiting')) ? t.caretaker : (t.caretaker || 'Awaiting Caretaker Claim'),
     gps: (t.lat && t.lng) ? `${Number(t.lat).toFixed(4)}, ${Number(t.lng).toFixed(4)}` : 'Not Set',
     img: t.img && !t.img.includes('ATAMAN_bg') ? t.img : '/assets/tree.jpg',
-    history: t.history && Array.isArray(t.history) && t.history.length > 0 ? t.history : [
-      { date: t.lastCheck || getMyTreesRealtimeDate(0), health: healthLabel, class: health }
-    ]
+    history: buildUnifiedTreeHistory(t, healthLabel, health)
   };
+}
+
+// Unified caretaker update history for My Trees (caretaker + adopter views)
+function buildUnifiedTreeHistory(t, fallbackLabel, fallbackClass) {
+  try {
+    if (window.ATAMAN_STATS && typeof window.ATAMAN_STATS.treeLogs === 'function') {
+      const logs = window.ATAMAN_STATS.treeLogs(t);
+      if (logs.length > 0) {
+        return logs.map(e => ({
+          date: e.date,
+          health: e.health,
+          class: e.healthKey === 'needs-care' ? 'needs' : e.healthKey,
+          notes: e.remarks,
+          caretaker: e.caretaker,
+          photoUrl: e.photoUrl || null,
+          timestampMs: e.ts
+        }));
+      }
+    }
+  } catch (_) {}
+  if (Array.isArray(t.history) && t.history.length > 0) return t.history;
+  return [{ date: t.lastCheck || getMyTreesRealtimeDate(0), health: fallbackLabel, class: fallbackClass }];
 }
 
 function isTreeAssignedToCaretakerOrAdopter(t) {
@@ -542,9 +562,9 @@ function getAdopterUserTrees(allTreesList = null) {
           caretaker: t.caretaker || 'Assigned Caretaker',
           gps: (t.lat && t.lng) ? `${Number(t.lat).toFixed(4)}, ${Number(t.lng).toFixed(4)}` : 'Not Set',
           img: '/assets/ATAMAN_bg.jpg',
-          history: [
-            { date: t.lastCheck || getMyTreesRealtimeDate(0), health: hLabel, class: hKey === 'needs-care' ? 'needs' : hKey }
-          ]
+          latestRemarks: t.latestRemarks || '',
+          latestPhotoUrl: t.latestPhotoUrl || '',
+          history: buildUnifiedTreeHistory(t, hLabel, hKey === 'needs-care' ? 'needs' : hKey)
         });
       }
     });
@@ -637,6 +657,21 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function initDatabaseSync() {
+  // Live caretaker monitoring logs → refresh timelines for both caretaker and adopter views
+  if (window.ATAMAN_DB && typeof window.ATAMAN_DB.onMonitoringLogsChange === 'function') {
+    window.ATAMAN_DB.onMonitoringLogsChange(() => {
+      try {
+        const allTrees = JSON.parse(localStorage.getItem('ATAMAN_trees_cache') || '[]');
+        const adopterMatched = getAdopterUserTrees(allTrees);
+        treesData = adopterMatched !== null ? adopterMatched : allTrees.filter(isTreeAssignedToCaretakerOrAdopter).map(mapRawTreeToMyTree);
+        currentFilteredTrees = treesData;
+        selectedTree = treesData.find(x => selectedTree && x.id === selectedTree.id) || treesData[0] || null;
+        updateSummaryStats(treesData);
+        renderTreeTable(currentFilteredTrees, currentTablePage);
+        updateProfilePanel(selectedTree);
+      } catch (_) {}
+    });
+  }
   if (window.ATAMAN_DB) {
     window.ATAMAN_DB.onTreesChange((trees) => {
       if (trees && Array.isArray(trees)) {
@@ -926,12 +961,17 @@ function updateProfilePanel(tree) {
     if (item.class === 'critical') { tagClass = 'b-critical'; hDot = '🔴'; }
     if (item.class === 'dead') { tagClass = 'b-dead'; hDot = '⚫'; }
 
+    const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const sub = [item.caretaker ? `By ${item.caretaker}` : '', item.notes ? String(item.notes).slice(0, 120) : ''].filter(Boolean).join(' • ');
     row.innerHTML = `
-      <div class="tl-left">
+      <div class="tl-left" style="min-width:0;">
         <span class="tl-dot ${item.class}"></span>
-        <span class="tl-date">${item.date}</span>
+        <span style="display:flex;flex-direction:column;min-width:0;">
+          <span class="tl-date">${escH(item.date)}</span>
+          ${sub ? `<span style="font-size:11px;color:#64748b;line-height:1.35;white-space:normal;">${escH(sub)}</span>` : ''}
+        </span>
       </div>
-      <span class="tl-tag ${tagClass}">${hDot} ${item.health}</span>
+      <span class="tl-tag ${tagClass}">${hDot} ${escH(item.health)}</span>
     `;
     timelineEl.appendChild(row);
   });

@@ -145,6 +145,66 @@
     return s;
   }
 
+  /**
+   * Unified caretaker update log for one tree (newest first).
+   * Merges tree.history, tree.monitoringHistory and the cloud-synced monitoring_logs cache
+   * so Admin, Caretaker and Adopter views all show the same caretaker updates.
+   */
+  function treeLogs(tree, extraLogs) {
+    if (!tree) return [];
+    const tid = String(tree.id || '').trim();
+    const toKey = v => {
+      const s = lc(v);
+      if (/dead|deceased|died|lost/.test(s)) return 'dead';
+      if (/crit|severe|dying/.test(s)) return 'critical';
+      if (/need|warn|moderate|sick|pest|care/.test(s)) return 'needs-care';
+      return 'healthy';
+    };
+    const LABEL = { healthy: 'Healthy', 'needs-care': 'Needs Care', critical: 'Critical', dead: 'Dead' };
+    const toTs = (...vals) => {
+      for (const v of vals) {
+        if (v == null || v === '') continue;
+        if (typeof v === 'number' && isFinite(v)) return v;
+        const d = Date.parse(v);
+        if (!isNaN(d)) return d;
+      }
+      return 0;
+    };
+    const out = [];
+    const push = (e) => {
+      const key = toKey(e.health || e.status || e.class);
+      const ts = toTs(e.timestampMs, e.timestamp, e.date);
+      out.push({
+        ts,
+        date: e.date || (ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Recent'),
+        healthKey: key,
+        health: LABEL[key],
+        caretaker: e.caretaker || e.by || e.inspector || tree.caretaker || 'Caretaker',
+        remarks: e.remarks || e.notes || e.desc || '',
+        height: e.height || '',
+        trunk: e.trunk || e.trunkDiam || '',
+        photoUrl: e.photoUrl || ''
+      });
+    };
+    (Array.isArray(tree.history) ? tree.history : []).forEach(h => h && push(h));
+    (Array.isArray(tree.monitoringHistory) ? tree.monitoringHistory : []).forEach(h => h && push(h));
+    let logs = Array.isArray(extraLogs) ? extraLogs : [];
+    if (!logs.length) logs = readJson('ATAMAN_monitoring_logs');
+    logs.forEach(m => { if (m && String(m.treeId || '').trim() === tid) push(m); });
+
+    // De-duplicate the same update arriving from both tree.history and monitoring_logs
+    const seen = new Set();
+    const deduped = [];
+    out.sort((a, b) => b.ts - a.ts).forEach(e => {
+      const dayKey = e.ts ? new Date(e.ts).toDateString() : e.date;
+      const k = `${e.healthKey}|${lc(e.caretaker)}|${dayKey}|${lc(e.remarks).slice(0, 40)}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      deduped.push(e);
+    });
+    return deduped;
+  }
+
   window.ATAMAN_STATS = { RATE_PER_TREE, getTrees, count, adoptedCount, availableCount, health, caretakerState,
-    currentUser, isCaretakerOf, isAdopterOf, summarize, registry, caretaker, adopter };
+    currentUser, isCaretakerOf, isAdopterOf, summarize, registry, caretaker, adopter, treeLogs };
 })();

@@ -627,6 +627,19 @@ async function initDatabaseSync() {
       if (typeof updateStats === 'function') updateStats();
       console.log(`[ATAMAN] Loaded ${ALL_TREES.length} trees from ${source}.`);
     });
+
+    // Live caretaker monitoring logs → refresh the open tree profile drawer
+    if (typeof window.ATAMAN_DB.onMonitoringLogsChange === 'function') {
+      window.ATAMAN_DB.onMonitoringLogsChange(() => {
+        try {
+          const title = document.getElementById('drawerTopTitle')?.textContent || '';
+          const openId = (title.split(' — ')[0] || '').trim();
+          const drawerOpen = openId && ALL_TREES.some(x => x.id === openId) &&
+            document.querySelector('.drawer.open, .profile-drawer.open, #treeProfileDrawer.open, #profileDrawer.open');
+          if (drawerOpen) openTreeProfile(openId);
+        } catch (_) {}
+      });
+    }
   } else {
     // No Firestore — use localStorage data already loaded at top
     filteredTrees = [...ALL_TREES];
@@ -1453,7 +1466,7 @@ function openTreeProfile(treeId) {
       <div class="profile-data-row"><span class="profile-data-label">Pest / Disease</span><span class="profile-data-val">${t.pest && t.pest !== 'undefined' ? t.pest : 'None detected'}</span></div>
       <div class="profile-data-row"><span class="profile-data-label">Soil Condition</span><span class="profile-data-val">${t.soil && t.soil !== 'undefined' ? t.soil : 'Good / Moist'}</span></div>
       <div class="profile-data-row"><span class="profile-data-label">Watering</span><span class="profile-data-val">${t.watering && t.watering !== 'undefined' ? t.watering : 'Adequate'}</span></div>
-      ${t.remarks ? `<div class="profile-data-row"><span class="profile-data-label">Remarks</span><span class="profile-data-val" style="text-align:right; max-width:200px;">${t.remarks}</span></div>` : ''}
+      ${(t.latestRemarks || t.remarks) ? `<div class="profile-data-row"><span class="profile-data-label">Latest Remarks</span><span class="profile-data-val" style="text-align:right; max-width:220px;">${String(t.latestRemarks || t.remarks).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span></div>` : ''}
       <div style="margin-top:8px; padding-top:8px; border-top:1px solid #e2e8f0;">
         <div style="font-size:12px; color:#64748b; font-weight:600;">Last monitored: <strong style="color:#0f172a;">${t.lastCheck && t.lastCheck !== 'undefined' ? t.lastCheck : (t.savedAt || 'Recently registered')}</strong></div>
         <div style="font-size:12px; color:#64748b; font-weight:600; margin-top:3px;">Monitored by: <strong style="color:#0f172a;">${t.caretaker && t.caretaker !== 'undefined' ? t.caretaker : 'Unassigned'}</strong></div>
@@ -1522,6 +1535,22 @@ function closeDrawer() {
 }
 
 function generateMonitoringHistory(t) {
+  // Unified caretaker updates (tree.history + monitoringHistory + cloud monitoring_logs)
+  const unified = (window.ATAMAN_STATS && typeof window.ATAMAN_STATS.treeLogs === 'function') ? window.ATAMAN_STATS.treeLogs(t) : [];
+  if (unified.length > 0) {
+    const lbl = { healthy: '🟢 Healthy', 'needs-care': '🟡 Needs Care', critical: '🔴 Critical', dead: '⚫ Dead' };
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return unified.slice(0, 10).map(e => `
+      <div style="padding:10px 0; border-bottom:1px solid #f1f5f9;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:12.5px; font-weight:800; color:#0f172a;">${esc(e.date)}</span>
+          <span style="font-size:12px; font-weight:700;">${lbl[e.healthKey] || esc(e.health)}</span>
+        </div>
+        <div style="font-size:12px; color:#64748b; margin-top:3px;">By: <strong style="color:#334155;">${esc(e.caretaker)}</strong>${e.height ? ` · Height: ${esc(e.height)}` : ''}${e.trunk ? ` · Trunk: ${esc(e.trunk)}` : ''}</div>
+        ${e.remarks ? `<div style="font-size:11.5px; color:#475569; margin-top:3px; line-height:1.45;">${esc(String(e.remarks).slice(0, 220))}</div>` : ''}
+      </div>
+    `).join('');
+  }
   if (Array.isArray(t.monitoringHistory) && t.monitoringHistory.length > 0) {
     const statusLabel = (s) => ({ healthy: '🟢 Healthy', 'needs-care': '🟡 Needs Care', critical: '🔴 Critical', dead: '⚫ Dead' }[s] || s);
     return t.monitoringHistory.map(e => `
